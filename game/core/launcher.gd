@@ -4,10 +4,10 @@ extends Control
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color("14121f")
-	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(PRESET_CENTER)
