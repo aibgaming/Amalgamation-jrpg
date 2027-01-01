@@ -1,0 +1,20 @@
+{
+	"street_jacket": {"name": "Street Jacket", "slot": "armor", "armor": 3, "price": 80, "stats": {}},
+	"dive_suit": {"name": "Dive Suit", "slot": "armor", "armor": 4, "price": 80, "stats": {}},
+	"patched_plate": {"name": "Patched Plate", "slot": "armor", "armor": 6, "price": 80, "stats": {}},
+	"layered_coat": {"name": "Layered Coat", "slot": "armor", "armor": 3, "price": 80, "stats": {}},
+	"insulated_coat": {"name": "Insulated Coat", "slot": "armor", "armor": 8, "price": 380, "stats": {}},
+	"millers_mail": {"name": "Miller's Mail", "slot": "armor", "armor": 14, "price": 950, "stats": {"hp": 20}},
+	"mirrored_robe": {"name": "Mirrored Robe", "slot": "armor", "armor": 21, "price": 2100, "stats": {"magic": 3}},
+	"hullplate": {"name": "Hullplate", "slot": "armor", "armor": 30, "price": 4200, "stats": {"endurance": 4}},
+	"merge_mantle": {"name": "Merge Mantle", "slot": "armor", "armor": 40, "price": 8000, "stats": {"hp": 60, "mp": 30}},
+	"spare_fuse": {"name": "Spare Fuse", "description": "Resist volt.", "slot": "accessory", "stats": {}, "affinities": {"volt": "resist"}, "price": 500},
+	"seed_locket": {"name": "Seed Locket", "description": "Resist wind.", "slot": "accessory", "stats": {}, "affinities": {"wind": "resist"}, "price": 500},
+	"glass_bead": {"name": "Glass Bead", "description": "Resist fire.", "slot": "accessory", "stats": {}, "affinities": {"fire": "resist"}, "price": 500},
+	"dry_match": {"name": "Dry Match", "description": "Resist ice.", "slot": "accessory", "stats": {}, "affinities": {"ice": "resist"}, "price": 500},
+	"running_shoes": {"name": "Running Shoes", "description": "Agility +5.", "slot": "accessory", "stats": {"agility": 5}, "affinities": {}, "price": 700},
+	"steel_toecaps": {"name": "Steel Toecaps", "description": "Endurance +5.", "slot": "accessory", "stats": {"endurance": 5}, "affinities": {}, "price": 700},
+	"reading_glasses": {"name": "Reading Glasses", "description": "Magic +5.", "slot": "accessory", "stats": {"magic": 5}, "affinities": {}, "price": 900},
+	"grip_tape": {"name": "Grip Tape", "description": "Strength +5.", "slot": "accessory", "stats": {"strength": 5}, "affinities": {}, "price": 900},
+	"lucky_ticket": {"name": "Lucky Ticket", "description": "Luck +8.", "slot": "accessory", "stats": {"luck": 8}, "affinities": {}, "price": 900}
+}
