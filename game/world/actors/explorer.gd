@@ -1,0 +1,159 @@
+class_name WorldExplorer
+extends CharacterBody3D
+## Town movement and orbit camera, with the rest of the party trailing behind.
+
+const WALK := 2.4
+const RUN := 6.8
+
+var camera: Camera3D
+var figure: WorldFigure
+var yaw := 0.0
+var pitch := -0.2
+var distance := 5.6
+var frozen := false
+var followers: Array[WorldFigure] = []
+var _trail: Array[Vector3] = []
+var _cam_pos := Vector3.ZERO
+var _swoop := 1.0
+var _shape: SphereShape3D
+
+
+func _ready() -> void:
+	add_to_group("player")
+	collision_layer = 2
+	collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	cs.shape = cap
+	cs.position.y = 0.87
+	add_child(cs)
+	_shape = SphereShape3D.new()
+	_shape.radius = 0.25
+	var ids := WorldBridge.party()
+	figure = WorldFigure.make(ids[0])
+	add_child(figure)
+	for i in range(1, ids.size()):
+		var f := WorldFigure.make(ids[i])
+		f.top_level = true
+		add_child(f)
+		f.global_position = global_position
+		followers.append(f)
+	camera = Camera3D.new()
+	camera.top_level = true
+	camera.fov = 62.0
+	camera.far = 600.0
+	add_child(camera)
+	var quad := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2, 2)
+	quad.mesh = qm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://game/world/shaders/ink_outline.gdshader")
+	m.render_priority = 100
+	quad.material_override = m
+	quad.extra_cull_margin = 16384.0
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quad.position.z = -1.0
+	camera.add_child(quad)
+	camera.make_current()
+	_snap_camera()
+
+
+## Drop the camera in from above, continuing the world map's zoom.
+func swoop_in() -> void:
+	_swoop = 0.0
+
+
+func face(target_yaw: float) -> void:
+	yaw = target_yaw
+	figure.rotation.y = target_yaw
+	_snap_camera()
+
+
+func _snap_camera() -> void:
+	_cam_pos = _camera_target()
+	_place_camera(1.0)
+
+
+func _pivot() -> Vector3:
+	return global_position + Vector3.UP * 1.55 + Basis(Vector3.UP, yaw).x * 0.45
+
+
+func _camera_target() -> Vector3:
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	return _pivot() + b.z * distance
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not frozen and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+		yaw -= event.relative.x * 0.0035
+		pitch = clampf(pitch - event.relative.y * 0.003, -1.1, 0.45)
+
+
+func _physics_process(delta: float) -> void:
+	var v := Vector2.ZERO
+	if not frozen and _swoop >= 1.0:
+		v = WorldBridge.move_vector()
+		var look := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		if look.length() > 0.15:
+			yaw -= look.x * delta * 2.8
+			pitch = clampf(pitch - look.y * delta * 2.0, -1.1, 0.45)
+	var dir := Basis(Vector3.UP, yaw) * Vector3(v.x, 0, v.y)
+	var target := dir * (WALK if WorldBridge.down("walk") else RUN)
+	var flat := Vector3(velocity.x, 0, velocity.z).lerp(target, 1.0 - exp(-12.0 * delta))
+	velocity = Vector3(flat.x, velocity.y - 22.0 * delta, flat.z)
+	if is_on_floor() and velocity.y < 0.0:
+		velocity.y = -1.0
+	move_and_slide()
+	if flat.length() > 0.4:
+		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-14.0 * delta))
+		if v.y > -0.5 and v.y < 0.5:
+			yaw -= v.x * delta * 0.7
+	figure.speed = Vector2(velocity.x, velocity.z).length()
+	_follow(delta)
+
+
+func _follow(delta: float) -> void:
+	if _trail.is_empty() or _trail[0].distance_to(global_position) > 0.25:
+		_trail.push_front(global_position)
+		if _trail.size() > 40:
+			_trail.pop_back()
+	for i in followers.size():
+		var f := followers[i]
+		var idx := mini((i + 1) * 6, _trail.size() - 1)
+		var want := _trail[idx]
+		var before := f.global_position
+		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
+		var d := f.global_position - before
+		f.speed = d.length() / maxf(delta, 0.001)
+		if f.speed > 0.4:
+			f.global_rotation.y = lerp_angle(f.global_rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-10.0 * delta))
+
+
+func _process(delta: float) -> void:
+	_cam_pos = _cam_pos.lerp(_camera_target(), 1.0 - exp(-16.0 * delta))
+	if _swoop < 1.0:
+		_swoop = minf(1.0, _swoop + delta / 2.4)
+	_place_camera(delta)
+
+
+func _place_camera(_delta: float) -> void:
+	var pivot := _pivot()
+	var pos := _cam_pos
+	if is_inside_tree():
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = _shape
+		q.transform = Transform3D(Basis.IDENTITY, pivot)
+		q.motion = pos - pivot
+		q.collision_mask = 1
+		var hit := get_world_3d().direct_space_state.cast_motion(q)
+		pos = pivot + (pos - pivot) * maxf(hit[0], 0.12)
+	if _swoop < 1.0:
+		var e := 1.0 - pow(1.0 - _swoop, 3.0)
+		var high := pivot + Vector3(0, 130, 0) + Basis(Vector3.UP, yaw).z * 50.0
+		pos = high.lerp(pos, e)
+		camera.fov = lerpf(40.0, 62.0, e)
+	camera.global_position = pos
+	camera.look_at(pivot, Vector3.UP if absf((pivot - pos).normalized().y) < 0.99 else Vector3.FORWARD)
