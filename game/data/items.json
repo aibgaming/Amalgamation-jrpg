@@ -1,0 +1,16 @@
+{
+	"potion": {"name": "Vending Tonic", "description": "Restores 60 HP to one ally.", "hp": 60, "price": 30},
+	"hi_potion": {"name": "Double Tonic", "description": "Restores 200 HP to one ally.", "hp": 200, "price": 120},
+	"full_potion": {"name": "House Special", "description": "Fully restores one ally's HP.", "hp_percent": 100, "price": 600},
+	"party_potion": {"name": "Shared Flask", "description": "Restores 120 HP to the whole party.", "hp": 120, "target": "all_allies", "price": 350},
+	"ether": {"name": "Cold Brew", "description": "Restores 30 MP to one ally.", "mp": 30, "price": 150},
+	"hi_ether": {"name": "Triple Shot", "description": "Restores 90 MP to one ally.", "mp": 90, "price": 600},
+	"revive": {"name": "Smelling Salts", "description": "Revives a fallen ally with half HP.", "revive": true, "hp_percent": 50, "price": 250},
+	"remedy": {"name": "First Aid Kit", "description": "Cures every ailment on one ally.", "cures": ["burn", "freeze", "shock", "poison", "sleep", "confuse"], "price": 80},
+	"fire_flask": {"name": "Kiln Flask", "description": "Deals fire damage to one enemy.", "target": "one_enemy", "skill": "ember", "price": 90},
+	"ice_flask": {"name": "Brine Flask", "description": "Deals ice damage to one enemy.", "target": "one_enemy", "skill": "frost", "price": 90},
+	"volt_flask": {"name": "Battery Flask", "description": "Deals volt damage to one enemy.", "target": "one_enemy", "skill": "spark", "price": 90},
+	"wind_flask": {"name": "Bellows Flask", "description": "Deals wind damage to one enemy.", "target": "one_enemy", "skill": "gust", "price": 90},
+	"scrap": {"name": "Scrap Metal", "description": "Sells for a little money.", "kind": "material", "price": 40},
+	"afterimage_dust": {"name": "Afterimage Dust", "description": "Shimmers between two colours. Sells well.", "kind": "material", "price": 300}
+}

@@ -1,0 +1,11 @@
+{
+	"kilowatt": {"name": "Kilowatt", "kind": "city", "biome": "neopunk", "scene": "res://game/world/kilowatt/kilowatt.tscn", "map_position": [150, 210], "enemy_level": 1, "unlock_chapter": 1, "bgm": "city_kilowatt"},
+	"substation_zero": {"name": "Substation Zero", "kind": "dungeon", "biome": "neopunk", "scene": "res://game/world/kilowatt/substation_zero.tscn", "map_position": [174, 226], "enemy_level": 4, "unlock_chapter": 1, "bgm": "dungeon_kilowatt"},
+	"windrow": {"name": "Windrow", "kind": "city", "biome": "grass", "scene": "res://game/world/windrow/windrow.tscn", "map_position": [250, 120], "enemy_level": 9, "unlock_chapter": 2, "bgm": "city_windrow"},
+	"hollow_granary": {"name": "Hollow Granary", "kind": "dungeon", "biome": "grass", "scene": "res://game/world/windrow/hollow_granary.tscn", "map_position": [274, 136], "enemy_level": 12, "unlock_chapter": 2, "bgm": "dungeon_windrow"},
+	"ochre": {"name": "Ochre", "kind": "city", "biome": "desert", "scene": "res://game/world/ochre/ochre.tscn", "map_position": [420, 110], "enemy_level": 17, "unlock_chapter": 3, "bgm": "city_ochre"},
+	"annealing_works": {"name": "Annealing Works", "kind": "dungeon", "biome": "desert", "scene": "res://game/world/ochre/annealing_works.tscn", "map_position": [444, 126], "enemy_level": 20, "unlock_chapter": 3, "bgm": "dungeon_ochre"},
+	"undertow": {"name": "Undertow", "kind": "city", "biome": "ocean", "scene": "res://game/world/undertow/undertow.tscn", "map_position": [480, 240], "enemy_level": 26, "unlock_chapter": 4, "bgm": "city_undertow"},
+	"drowned_terminal": {"name": "Drowned Terminal", "kind": "dungeon", "biome": "ocean", "scene": "res://game/world/undertow/drowned_terminal.tscn", "map_position": [504, 256], "enemy_level": 29, "unlock_chapter": 4, "bgm": "dungeon_undertow"},
+	"seam": {"name": "The Seam", "kind": "dungeon", "biome": "seam", "scene": "res://game/world/seam/seam.tscn", "map_position": [320, 180], "enemy_level": 35, "unlock_chapter": 5, "bgm": "dungeon_seam"}
+}
