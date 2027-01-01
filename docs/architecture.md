@@ -104,6 +104,13 @@ half health or better and the world decides where they wake up.
 - **Collision layers** are named in `project.godot`: world, player, enemy, player_hitbox, enemy_hitbox,
   interactable, trigger, grapple_point.
 
+## Dev mode
+
+F1 (or the key left of 1) pauses the game and opens the panel: party levels, stats and equipment, abilities,
+items and money, chapters, places and flags, test battles, and cheats. The Data tab edits any number in
+`game/data` live; edits are kept in `user://dev_overrides.json` and never change the repository.
+Call `DevMode.register_tuning("Combat", resource)` to add a Resource's exported numbers to the Tuning tab.
+
 ## Tests
 
 `tools/check.sh` imports the project, runs `tests/<area>/test_*.gd` and fails on any script error. CI runs the
