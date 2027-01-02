@@ -68,3 +68,16 @@ func test_slow_enemy_walks() -> void:
 	enemy._wander_time = 9.0
 	await steps(20)
 	check_eq(String(enemy.visual._current), "walk", "wandering")
+
+
+func test_walk_key_makes_the_hero_walk() -> void:
+	await open_arena()
+	player.use_device_input = true
+	Input.action_press(&"walk")
+	Input.action_press(&"move_forward")
+	await steps(25)
+	check_eq(_clip(), "walk", "walk key held")
+	Input.action_release(&"walk")
+	await steps(25)
+	check_eq(_clip(), "sprint", "walk key released")
+	Input.action_release(&"move_forward")

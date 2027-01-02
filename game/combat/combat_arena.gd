@@ -112,7 +112,7 @@ func _build_help() -> void:
 	label.modulate.a = 0.75
 	label.add_theme_font_size_override("font_size", 14)
 	var lines := PackedStringArray()
-	for pair: Array in [["Light", &"attack_light"], ["Heavy", &"attack_heavy"], ["Jump", &"jump"],
+	for pair: Array in [["Light", &"attack_light"], ["Heavy", &"attack_heavy"], ["Jump", &"jump"], ["Walk (hold)", &"walk"],
 			["Dodge", &"dodge"], ["Guard / parry", &"guard"], ["Grapple", &"grapple"],
 			["Deathblow / battle", &"engage"], ["Lock on", &"lock_on"], ["Next weapon", &"weapon_next"]]:
 		lines.append("%s  %s" % [Controls.label(pair[1]), pair[0]])
