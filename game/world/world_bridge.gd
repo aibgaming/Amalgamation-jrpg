@@ -8,6 +8,8 @@ const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
 static var arrival := ""
 ## Where the heroes stand on the world map.
 static var map_place: StringName = &"kilowatt"
+## Set when fast travel starts inside a city: the map opens and the party sprints there.
+static var travel_to: StringName = &""
 
 
 static func flag(id: String) -> bool:
@@ -73,8 +75,9 @@ static func go(location: StringName, p_arrival := "") -> void:
 	SceneRouter.go_to_location(location)
 
 
-static func go_map(from: StringName) -> void:
+static func go_map(from: StringName, to: StringName = &"") -> void:
 	map_place = from
+	travel_to = to
 	arrival = "city"
 	GameState.location = &""
 	SceneRouter.show_scene(SceneRouter.WORLD_MAP)

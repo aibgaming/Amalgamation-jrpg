@@ -1,15 +1,29 @@
 class_name WorldMap
 extends Node
-## Pixel-art overworld. The four heroes walk it in a 320x180 view, and entering a city
-## dives the camera into its icon before the 3D scene opens from above.
+## Pixel-art overworld. The party walks it, or any open city can be clicked: after a
+## confirmation they sprint there along the roads, and the camera dives into the city
+## before the 3D scene opens from above.
 
 const ART := "res://assets/environments/worldmap/"
 const SPEED := 62.0
 const ENTER_RANGE := 20.0
-const SHRINK := 4
+## Screen pixels per map pixel: walking, all cities in view, and sprinting.
+const ZOOM_WALK := 4.0
+const ZOOM_ALL := 2.0
+const ZOOM_DASH := 3.0
+const ALL_CENTER := Vector2(472, 322)
+const DASH_SPEED := 300.0
+const FOLLOW_GAP := 15.0
+const WALK_FRAMES := 2
+const RUN_FRAMES := 8
 
 var hud: WorldHud
 var near: StringName
+## City under the mouse, or picked with the stick while all cities are in view.
+var focus: StringName
+var overview := false
+## Path the party would take to `focus`.
+var route := PackedVector2Array()
 var _view: SubViewport
 var _holder: SubViewportContainer
 var _cam: Camera2D
@@ -23,6 +37,16 @@ var _leaving := false
 var _clouds: Array[Sprite2D] = []
 var _names: Dictionary = {}
 var _name_layer := CanvasLayer.new()
+var _overlay: MapOverlay
+var _grid: AStarGrid2D
+var _mouse := Vector2(-1, -1)
+var _zoom_tween: Tween
+var _dashing := false
+var _dash_time := 0.0
+var _dash_len := 0.0
+var _dashed := 0.0
+var _haste := 1.0
+var _blink := 2.0
 
 
 func _ready() -> void:
@@ -34,7 +58,6 @@ func _ready() -> void:
 	_holder = SubViewportContainer.new()
 	_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_holder.stretch = true
-	_holder.stretch_shrink = SHRINK
 	_holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_holder)
@@ -64,9 +87,9 @@ func _ready() -> void:
 			continue
 		var s := Sprite2D.new()
 		s.texture = load(path)
-		s.hframes = 4
+		s.hframes = 14
 		s.vframes = 4
-		s.offset = Vector2(0, -10)
+		s.offset = Vector2(0, -12)
 		s.position = _pos
 		var sh := Sprite2D.new()
 		sh.texture = _shadow_texture()
@@ -85,15 +108,25 @@ func _ready() -> void:
 	_cam.limit_bottom = int(WorldData.MAP_SIZE.y)
 	_view.add_child(_cam)
 	_cam.make_current()
+	_overlay = MapOverlay.new()
+	_overlay.map = self
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name_layer.add_child(_overlay)
+	_name_layer.move_child(_overlay, 0)
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.set_colors(Color("ffd400"), Color.WHITE)
 	Audio.play_bgm(&"world_map")
 	Audio.play_ambience(&"")
 	Audio.play_sfx(&"map_zoom_out")
-	_cam.zoom = Vector2.ONE * 5.0
-	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(_cam, "zoom", Vector2.ONE, 0.9)
+	_cam.zoom = Vector2.ONE * 20.0
+	_zoom_to(ZOOM_WALK, 0.9)
 	ScreenWipe.reveal(self)
+	if WorldBridge.travel_to != &"":
+		var target := WorldBridge.travel_to
+		WorldBridge.travel_to = &""
+		travel(target, 0.5)
 
 
 static func place_pos(id: StringName) -> Vector2:
@@ -115,14 +148,37 @@ func _marker(id: StringName) -> void:
 	_names[id] = l
 
 
+func zoom() -> float:
+	return _cam.zoom.x
+
+
+func leaving() -> bool:
+	return _leaving
+
+
+func to_screen(p: Vector2) -> Vector2:
+	return (p - _cam.get_screen_center_position()) * _cam.zoom + Vector2(_view.size) * 0.5
+
+
+func to_map(p: Vector2) -> Vector2:
+	return (p - Vector2(_view.size) * 0.5) / _cam.zoom + _cam.get_screen_center_position()
+
+
 func _place_names() -> void:
-	var center := _cam.get_screen_center_position()
-	var half := Vector2(_view.size) * 0.5
 	for id: StringName in _names:
 		var l: Label = _names[id]
-		var p := (place_pos(id) + Vector2(0, 22) - center) * _cam.zoom + half
-		l.position = p * SHRINK - Vector2(150, 0)
-		l.modulate.a = clampf(2.0 - _cam.zoom.x, 0.0, 1.0)
+		var big := 1.18 if id == focus else 1.0
+		l.pivot_offset = l.size * 0.5
+		l.scale = l.scale.lerp(Vector2.ONE * big, 0.25)
+		l.position = to_screen(place_pos(id) + Vector2(0, 18)) - Vector2(150, 0)
+		l.modulate.a = clampf(2.0 - zoom() / ZOOM_WALK, 0.0, 1.0)
+
+
+func _zoom_to(z: float, time: float) -> void:
+	if _zoom_tween:
+		_zoom_tween.kill()
+	_zoom_tween = create_tween()
+	_zoom_tween.tween_property(_cam, "zoom", Vector2.ONE * z, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _shadow_texture() -> Texture2D:
@@ -168,88 +224,357 @@ func busy() -> bool:
 
 func _exit_tree() -> void:
 	Menus.locked = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 
 func _process(delta: float) -> void:
-	Menus.locked = busy()
+	Menus.locked = busy() or overview
 	for c in _clouds:
 		c.position.x = fmod(c.position.x + delta * 5.0 + 120.0, 1200.0) - 120.0
-	var v := Vector2.ZERO if busy() else WorldBridge.move_vector()
-	_move(v, delta)
-	if not _leaving:
-		_cam.position = _pos.lerp(_cam.position, exp(-8.0 * delta))
+	if _dashing:
+		_dash(delta)
+	elif not _leaving:
+		_move(Vector2.ZERO if busy() or overview else WorldBridge.move_vector(), delta)
+		_follow_camera(delta)
+		_find_focus()
 	_place_names()
 	near = &""
 	for id in WorldData.ORDER:
 		if _pos.distance_to(place_pos(id) + Vector2(0, 10)) < ENTER_RANGE:
 			near = id
 	var prompt := ""
-	if near != &"" and not busy():
+	if near != &"" and not busy() and not overview:
 		prompt = "Enter " + Db.location(near).name if WorldBridge.is_unlocked(near) else "The way is not open yet"
 		hud.set_colors(WorldData.accent(near), Color.WHITE)
 	hud.set_prompt(prompt)
 	hud.set_objective("" if busy() else WorldBridge.objective())
 
 
+func _follow_camera(delta: float) -> void:
+	var want := _pos
+	if overview:
+		want = ALL_CENTER
+		if focus != &"":
+			want = want.lerp(place_pos(focus), 0.12)
+	# Keep the target inside the map, so the camera never lags behind its own limits.
+	var half := Vector2(_view.size) * 0.5 / _cam.zoom
+	if half.x < WorldData.MAP_SIZE.x * 0.5 and half.y < WorldData.MAP_SIZE.y * 0.5:
+		want = want.clamp(half, WorldData.MAP_SIZE - half)
+	_cam.position = want.lerp(_cam.position, exp(-8.0 * delta))
+
+
+func _find_focus() -> void:
+	if not get_tree().get_nodes_in_group("world_modal").is_empty():
+		return
+	if _mouse.x >= 0.0:
+		_set_focus(city_at(_mouse))
+	elif not overview:
+		_set_focus(&"")
+
+
+func city_at(screen: Vector2) -> StringName:
+	if zoom() > ZOOM_WALK + 0.5:
+		return &""
+	var p := to_map(screen)
+	for id in WorldData.ORDER:
+		if Rect2(place_pos(id) + Vector2(-50, -64), Vector2(100, 96)).has_point(p):
+			return id
+	return &""
+
+
+func _set_focus(id: StringName) -> void:
+	if id == focus:
+		return
+	focus = id
+	route = PackedVector2Array()
+	if id == &"":
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		return
+	Audio.play_sfx(&"ui_move")
+	if _mouse.x >= 0.0:
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
+	if WorldBridge.is_unlocked(id):
+		route = find_route(_pos, place_pos(id) + Vector2(0, 10))
+
+
+func _build_grid() -> void:
+	var roads := (load(ART + "road_mask.png") as Texture2D).get_image()
+	if roads.is_compressed():
+		roads.decompress()
+	_grid = AStarGrid2D.new()
+	_grid.region = Rect2i(Vector2i.ZERO, _mask.get_size())
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.update()
+	for y in _mask.get_height():
+		for x in _mask.get_width():
+			var c := Vector2i(x, y)
+			if _mask.get_pixelv(c).r <= 0.5:
+				_grid.set_point_solid(c)
+			elif roads.get_pixelv(c).r <= 0.5:
+				_grid.set_point_weight_scale(c, 3.0)
+
+
+## Walkable way between two map points that prefers the roads.
+func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	if _grid == null:
+		_build_grid()
+	var out := PackedVector2Array([from])
+	var cells := _grid.get_id_path(Vector2i(from / 4.0), Vector2i(to / 4.0), true)
+	for i in range(1, cells.size() - 1):
+		# Averaging three neighbours rounds off the grid's corners.
+		out.append((Vector2(cells[i - 1] + cells[i] + cells[i + 1]) / 3.0 + Vector2(0.5, 0.5)) * 4.0)
+	out.append(to)
+	return out
+
+
+static func length_of(path: PackedVector2Array) -> float:
+	var n := 0.0
+	for i in path.size() - 1:
+		n += path[i].distance_to(path[i + 1])
+	return n
+
+
+static func sample(path: PackedVector2Array, dist: float) -> Vector2:
+	for i in path.size() - 1:
+		var l := path[i].distance_to(path[i + 1])
+		if dist <= l:
+			return path[i].lerp(path[i + 1], maxf(dist, 0.0) / maxf(l, 0.001))
+		dist -= l
+	return path[-1]
+
+
+func _dir_of(v: Vector2) -> int:
+	if absf(v.x) > absf(v.y):
+		return 1 if v.x < 0 else 2
+	return 3 if v.y < 0 else 0
+
+
 func _move(v: Vector2, delta: float) -> void:
 	var moving := v.length() > 0.15
 	if moving:
+		_mouse = Vector2(-1, -1)
 		var step := v.limit_length(1.0) * SPEED * delta
 		# slide along coasts and mountains one axis at a time
 		if can_walk(_pos + Vector2(step.x, 0)):
 			_pos.x += step.x
 		if can_walk(_pos + Vector2(0, step.y)):
 			_pos.y += step.y
-		if absf(v.x) > absf(v.y):
-			_dir = 1 if v.x < 0 else 2
-		else:
-			_dir = 3 if v.y < 0 else 0
-		if int(_walk + delta * 8.0) % 2 == 0 and int(_walk) % 2 == 1:
+		_dir = _dir_of(v)
+		if int(_walk + delta * 10.0) % 3 == 0 and int(_walk) % 3 == 2:
 			Audio.play_sfx(&"map_step", 0.5, 0.1)
-		_walk += delta * 8.0
+		_walk += delta * 10.0
 		if _trail[0].distance_to(_pos) > 1.0:
 			_trail.push_front(_pos)
 			_trail.resize(mini(_trail.size(), 64))
+	_blink -= delta
+	if _blink < -0.14:
+		_blink = randf_range(1.5, 4.0)
 	for i in _heroes.size():
 		var h := _heroes[i]
-		var target := _pos if i == 0 else _trail[mini(i * 13, _trail.size() - 1)]
+		var target := _pos if i == 0 else _trail[mini(i * 15, _trail.size() - 1)]
 		var d := target - h.position
 		var dir := _dir
 		if i > 0 and d.length() > 0.3:
-			dir = (1 if d.x < 0 else 2) if absf(d.x) > absf(d.y) else (3 if d.y < 0 else 0)
+			dir = _dir_of(d)
 			h.set_meta("dir", dir)
 		elif i > 0:
 			dir = h.get_meta("dir", 0)
 		h.position = h.position.lerp(target, 1.0 if i == 0 else 1.0 - exp(-14.0 * delta))
-		h.frame = dir * 4 + (int(_walk + i) % 4 if moving else 0)
+		var still := 1 if _blink < 0.0 and i == int(_walk) % _heroes.size() else 0
+		h.frame = dir * h.hframes + (WALK_FRAMES + int(_walk + i * 2) % 6 if moving else still)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse = (_overlay.make_input_local(event) as InputEventMouse).position
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _leaving and (WorldBridge.is_confirm(event) or (event is InputEventMouseButton and event.pressed)):
+		_haste = 3.0
 	if busy():
 		return
-	if event.is_action_pressed(&"map"):
-		var m := FastTravelMenu.new()
-		m.here = WorldBridge.map_place
-		m.from_map = true
-		add_child(m)
+	if event is InputEventMouseButton:
+		if event.pressed:
+			_click(event.button_index)
+		return
+	if event.is_action_pressed(&"map") or (overview and WorldBridge.is_cancel(event)):
+		get_viewport().set_input_as_handled()
+		set_overview(not overview)
+	elif overview and WorldBridge.is_confirm(event):
+		get_viewport().set_input_as_handled()
+		ask_travel(focus)
+	elif overview:
+		for a: Array in [[&"ui_left", &"move_left", Vector2.LEFT], [&"ui_right", &"move_right", Vector2.RIGHT], [&"ui_up", &"move_forward", Vector2.UP], [&"ui_down", &"move_back", Vector2.DOWN]]:
+			if event.is_action_pressed(a[0]) or event.is_action_pressed(a[1]):
+				_mouse = Vector2(-1, -1)
+				_step_focus(a[2])
+				break
 	elif WorldBridge.is_confirm(event) and near != &"" and WorldBridge.is_unlocked(near):
 		get_viewport().set_input_as_handled()
 		enter(near)
 
 
-## Dive into the city icon until its pixels fill the screen, then open the 3D scene.
-func enter(id: StringName) -> void:
+func _click(button: int) -> void:
+	match button:
+		MOUSE_BUTTON_LEFT:
+			_set_focus(city_at(_mouse))
+			if focus != &"":
+				ask_travel(focus)
+		MOUSE_BUTTON_RIGHT:
+			if overview:
+				set_overview(false)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			set_overview(true)
+		MOUSE_BUTTON_WHEEL_UP:
+			set_overview(false)
+
+
+## Pulls back until every city is in view.
+func set_overview(on: bool) -> void:
+	if on == overview:
+		return
+	overview = on
+	Audio.play_sfx(&"ui_open" if on else &"ui_close")
+	_zoom_to(ZOOM_ALL if on else ZOOM_WALK, 0.45)
+	if on and focus == &"":
+		_set_focus(near if near != &"" else WorldBridge.map_place)
+
+
+func _step_focus(way: Vector2) -> void:
+	var from := place_pos(focus) if focus != &"" else _pos
+	var best := INF
+	var pick := focus
+	for id in WorldData.ORDER:
+		var d := place_pos(id) - from
+		if id == focus or d.normalized().dot(way) < 0.35:
+			continue
+		var cost := d.length() * (2.0 - d.normalized().dot(way))
+		if cost < best:
+			best = cost
+			pick = id
+	_set_focus(pick)
+
+
+func ask_travel(id: StringName) -> void:
+	if id == &"" or busy():
+		return
+	if not WorldBridge.is_unlocked(id):
+		Audio.play_sfx(&"ui_error")
+		hud.set_colors(WorldData.accent(id), Color.WHITE)
+		hud.notice("The way is not open yet")
+		return
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	TravelConfirm.ask(self, id, travel.bind(id))
+
+
+## The party gathers, hops, then sprints along the roads and straight into the city.
+func travel(id: StringName, wait := 0.0) -> void:
 	if _leaving:
 		return
 	_leaving = true
+	overview = false
+	focus = id
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	WorldLoader.request(id)
+	GameState.respawn_enemies()
+	route = find_route(_pos, place_pos(id) + Vector2(0, 10))
+	_dash_len = length_of(route)
+	if _dash_len < ENTER_RANGE:
+		enter(id)
+		return
+	_zoom_to(ZOOM_DASH, 0.5 + wait)
+	var facing := _dir_of(sample(route, 12.0) - _pos)
+	var tw := create_tween()
+	tw.tween_interval(maxf(wait, 0.01))
+	tw.tween_callback(Audio.play_sfx.bind(&"jump"))
+	tw.set_parallel()
+	tw.tween_property(_cam, "position", _pos, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for i in _heroes.size():
+		var h := _heroes[i]
+		tw.tween_property(h, "position", _pos, 0.3)
+		tw.tween_property(h, "offset:y", -20.0, 0.14).set_delay(i * 0.04).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(h, "offset:y", -12.0, 0.12).set_delay(0.14 + i * 0.04).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(func() -> void: h.frame = facing * h.hframes + RUN_FRAMES).set_delay(0.3)
+	tw.chain().tween_callback(func() -> void:
+		Audio.play_sfx(&"fast_travel")
+		_overlay.rush_dir = (sample(route, 20.0) - _pos).normalized()
+		_dashing = true)
+
+
+func _dash(delta: float) -> void:
+	_dash_time += delta * _haste
+	var total := clampf(_dash_len / DASH_SPEED, 0.9, 2.2)
+	var k := minf(_dash_time / total, 1.0)
+	# Slow first steps, flat out in the middle, no braking before the gate.
+	var eased := k * k * (1.9 - 0.9 * k)
+	var before := _dashed
+	_dashed = eased * _dash_len
+	_walk += delta * (12.0 + 18.0 * k) * _haste
+	var now := sample(route, _dashed)
+	if now.distance_to(_pos) > 0.01:
+		_overlay.rush_dir = _overlay.rush_dir.slerp((now - _pos).normalized(), 1.0 - exp(-10.0 * delta)).normalized()
+	_pos = now
+	_overlay.rush = minf(k * 4.0, 1.0)
+	for i in _heroes.size():
+		var h := _heroes[i]
+		var d := maxf(_dashed - i * FOLLOW_GAP, 0.0)
+		h.position = sample(route, d)
+		var ahead := sample(route, d + 6.0) - h.position
+		if ahead.length() > 0.5:
+			h.frame = _dir_of(ahead) * h.hframes + RUN_FRAMES + int(_walk + i * 2) % 6
+		if int(_dashed / 9.0) != int(before / 9.0) and d > 0.0:
+			_ghost(h, i)
+	_cam.position = (_pos + _overlay.rush_dir * 16.0).lerp(_cam.position, exp(-14.0 * delta))
+	if k >= 1.0:
+		_dashing = false
+		enter(focus, true)
+
+
+## Coloured echo of a running hero, and the dust under their feet.
+func _ghost(h: Sprite2D, i: int) -> void:
+	var g := Sprite2D.new()
+	g.texture = h.texture
+	g.hframes = h.hframes
+	g.vframes = h.vframes
+	g.frame = h.frame
+	g.offset = h.offset
+	g.position = h.position
+	g.modulate = Color(WorldData.SPEAKERS[String(WorldBridge.party()[i])][1], 0.55)
+	h.get_parent().add_child(g)
+	h.get_parent().move_child(g, 0)
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.26)
+	tw.tween_callback(g.queue_free)
+	var p := Polygon2D.new()
+	p.polygon = PackedVector2Array([Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(1.5, 1.5), Vector2(-1.5, 1.5)])
+	p.color = Color(1, 1, 1, 0.8)
+	p.position = h.position + Vector2(randf_range(-4, 4), 2)
+	h.get_parent().add_child(p)
+	var tp := p.create_tween().set_parallel()
+	tp.tween_property(p, "position", p.position - _overlay.rush_dir * 8.0 + Vector2(0, randf_range(-7, -2)), 0.3)
+	tp.tween_property(p, "scale", Vector2.ZERO, 0.3)
+	tp.chain().tween_callback(p.queue_free)
+
+
+## Dive into the city icon until its pixels fill the screen, then open the 3D scene.
+func enter(id: StringName, running := false) -> void:
+	_leaving = true
+	focus = id
 	WorldBridge.map_place = id
+	WorldLoader.request(id)
 	Audio.play_sfx(&"map_zoom_in")
+	create_tween().tween_property(_overlay, "rush", 0.0, 0.35)
+	var gate := place_pos(id) + Vector2(0, 1)
 	var target := place_pos(id) + Vector2(0, -8)
 	for i in _heroes.size():
+		var h := _heroes[i]
 		var tw := create_tween()
-		tw.tween_interval(i * 0.06)
-		tw.tween_property(_heroes[i], "position", place_pos(id) + Vector2(0, 2), 0.35)
-		tw.parallel().tween_property(_heroes[i], "modulate:a", 0.0, 0.35)
+		tw.tween_interval(i * (0.05 if running else 0.08))
+		tw.tween_callback(func() -> void: h.frame = 3 * h.hframes + RUN_FRAMES + i % 6)
+		tw.tween_property(h, "position", gate, 0.22)
+		tw.parallel().tween_property(h, "scale", Vector2.ONE * 0.4, 0.22).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(h, "modulate:a", 0.0, 0.08).set_delay(0.16)
 	var flash := ColorRect.new()
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.color = Color(WorldData.accent(id), 0.0)
@@ -257,11 +582,14 @@ func enter(id: StringName) -> void:
 	layer.layer = 80
 	layer.add_child(flash)
 	add_child(layer)
-	var t := create_tween()
-	t.set_parallel()
-	t.tween_property(_cam, "position", target, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(_cam, "zoom", Vector2.ONE * 26.0, 1.15).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.tween_property(_cam, "rotation", 0.25, 1.15).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	if _zoom_tween:
+		_zoom_tween.kill()
 	_cam.ignore_rotation = false
-	t.tween_property(flash, "color:a", 1.0, 0.3).set_delay(0.85)
-	t.chain().tween_callback(WorldBridge.go.bind(id, "map"))
+	var wait := 0.06 * _heroes.size() + 0.1
+	var t := create_tween().set_parallel()
+	t.tween_property(_cam, "position", target, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(_cam, "zoom", Vector2.ONE * 104.0, 1.05).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(wait)
+	t.tween_property(_cam, "rotation", 0.25, 1.05).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(wait)
+	t.tween_property(flash, "color:a", 1.0, 0.3).set_delay(wait + 0.75)
+	t.chain().tween_callback(func() -> void:
+		WorldLoader.open(get_tree(), id, WorldBridge.go.bind(id, "map")))
