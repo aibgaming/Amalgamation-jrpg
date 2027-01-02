@@ -353,6 +353,14 @@ func begin_finisher(from: CombatPlayer, enemy: CombatEnemy) -> void:
 	fx.finisher_begin(from, enemy, enemy.was_air_stunned())
 
 
+func is_finishing() -> bool:
+	return is_instance_valid(_finishing)
+
+
+func finisher_contact(enemy: CombatEnemy) -> void:
+	fx.finisher_contact(enemy)
+
+
 func finisher_strike(_from: CombatPlayer, enemy: CombatEnemy) -> void:
 	var kills := enemy.can_deathblow()
 	fx.finisher_strike(enemy, kills, enemy.was_air_stunned())

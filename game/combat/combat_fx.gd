@@ -6,6 +6,7 @@ signal punch_requested(amount: float)
 signal flash_requested(color: Color, seconds: float)
 signal cinematic_requested(target: CombatActor, seconds: float, in_air: bool)
 
+const RING := preload("res://game/combat/shaders/impact_ring.gdshader")
 const MARK_PIXEL := 0.005
 ## Distance from the camera at which a warning mark has its full size.
 const MARK_RANGE := 9.0
@@ -63,14 +64,14 @@ func on_hit(hit: CombatHit, outcome: CombatDefs.Outcome) -> void:
 			Audio.play_sfx(&"block")
 		CombatDefs.Outcome.PARRIED:
 			sparks(at, Color("fff2b0"), 22, 9.0)
-			ring(at, 1.6, Color("fff2b0"))
+			ring(at, 1.6, Color("fff2b0"), true)
 			flash_requested.emit(Color(1, 1, 1, 0.18), 0.08)
 			punch_requested.emit(4.0)
 			Feedback.shake(0.25)
 			Feedback.rumble(1.0, 0.5, 0.14)
 			Audio.play_sfx(&"parry")
 		CombatDefs.Outcome.GUARD_BROKEN:
-			ring(at, 2.2, Color("ff4060"))
+			ring(at, 2.2, Color("ff4060"), true)
 			Feedback.shake(0.6)
 			Feedback.rumble(1.0, 1.0, 0.4)
 			Audio.play_sfx(&"guard_break")
@@ -127,7 +128,7 @@ func grapple(from: CombatActor, to: CombatActor) -> void:
 
 
 func slam(at: Vector3) -> void:
-	ring(at + Vector3.UP * 0.1, 3.0, Color("ffd9a0"))
+	ring(at + Vector3.UP * 0.1, 3.0, Color("ffd9a0"), true, true)
 	sparks(at, Color("d8c0a0"), 18, 7.0)
 	Feedback.shake(0.6)
 	Feedback.rumble(0.4, 1.0, 0.25)
@@ -146,16 +147,33 @@ func kill(actor: CombatActor) -> void:
 	Audio.play_sfx(&"kill")
 
 
-func finisher_begin(_from: CombatActor, to: CombatEnemy, in_air: bool) -> void:
+func finisher_begin(from: CombatActor, to: CombatEnemy, in_air: bool) -> void:
+	for mark: Variant in _marks:
+		if is_instance_valid(mark):
+			mark.queue_free()
+	_marks.clear()
 	if not Settings.skip_animations():
-		cinematic_requested.emit(to, 1.05, in_air)
+		cinematic_requested.emit(to, from.state_length, in_air)
 
 
-func finisher_strike(actor: CombatEnemy, kills: bool, in_air: bool) -> void:
-	flash_requested.emit(Color(1, 1, 1, 0.75) if not kills else Color(1, 0.1, 0.2, 0.55), 0.18)
-	ring(actor.center(), 4.0 if in_air else 3.0, Color("ffe14d") if not kills else Color("ff2040"))
-	sparks(actor.center(), Color.WHITE, 30, 11.0)
+## The weapon goes in. The game holds still for a moment on this frame.
+func finisher_contact(actor: CombatEnemy) -> void:
+	flash_requested.emit(Color(1, 1, 1, 0.3), 0.1)
+	ring(actor.center(), 1.5, Color("ffe14d"), true)
+	sparks(actor.center(), Color.WHITE, 16, 7.0)
+	if actor.visual:
+		actor.visual.flash(Color.WHITE, 0.1)
 	Feedback.impact(&"deathblow")
+
+
+## The weapon is torn out again.
+func finisher_strike(actor: CombatEnemy, kills: bool, in_air: bool) -> void:
+	flash_requested.emit(Color(1, 1, 1, 0.3) if not kills else Color(1, 0.1, 0.2, 0.35), 0.16)
+	ring(actor.center(), 3.2 if in_air else 2.5, Color("ffe14d") if not kills else Color("ff2040"), true)
+	sparks(actor.center(), Color.WHITE, 30, 11.0)
+	sound(&"heavy_hit", actor.center())
+	Feedback.shake(0.6)
+	Feedback.rumble(0.6, 1.0, 0.25)
 
 
 func battle_transition(ambushed: bool) -> void:
@@ -241,20 +259,24 @@ static func _dust_material() -> StandardMaterial3D:
 	return material
 
 
-func ring(at: Vector3, radius: float, color: Color) -> void:
-	var node := MeshInstance3D.new()
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.9
-	mesh.outer_radius = 1.0
-	mesh.rings = 32
-	mesh.ring_segments = 4
-	var material := glow_material(color)
+## Thin ring that opens from `at`, turned to the camera or `flat` on the ground. Hard hits add `rays`.
+func ring(at: Vector3, radius: float, color: Color, rays := false, flat := false) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = RING
+	material.set_shader_parameter(&"color", color)
+	material.set_shader_parameter(&"rays", 1.0 if rays else 0.0)
+	material.set_shader_parameter(&"turn", randf() * TAU)
+	material.set_shader_parameter(&"facing", not flat)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * radius * 2.0
 	mesh.material = material
+	var node := MeshInstance3D.new()
 	node.mesh = mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = at
+	if flat:
+		node.rotation.x = -PI / 2.0
 	add_child(node)
-	var tween := node.create_tween().set_parallel()
-	tween.tween_property(node, "scale", Vector3.ONE * radius, 0.28).from(Vector3.ONE * 0.2) \
-			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tween.tween_property(material, "albedo_color:a", 0.0, 0.28)
-	tween.chain().tween_callback(node.queue_free)
+	var tween := node.create_tween()
+	tween.tween_method(func(t: float) -> void: material.set_shader_parameter(&"progress", t), 0.0, 1.0, 0.34)
+	tween.tween_callback(node.queue_free)
