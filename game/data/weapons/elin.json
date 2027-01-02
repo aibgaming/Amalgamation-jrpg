@@ -1,0 +1,4 @@
+{
+	"paper_parasol": {"name": "Paper Parasol", "type": "lance", "power": 5, "stats": {"magic": 1}, "stamina_damage": 0.85, "price": 100},
+	"mourning_parasol": {"name": "Mourning Parasol", "type": "lance", "power": 42, "stats": {"magic": 8}, "stamina_damage": 0.85, "price": 4800, "element": "dark"}
+}

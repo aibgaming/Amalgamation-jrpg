@@ -75,12 +75,30 @@ func _tab_party() -> void:
 		var ids: Array = [&""] + Db.ids(&"gear").filter(func(id): return Db.gear(id).slot == slot)
 		_options(left, slot.capitalize(), ids, m.get(slot), &"gear",
 			func(id): DevMode.force_equip(m, slot, id); _later())
-	_button(left, "Make field leader", func(): GameState.set_leader(m.id))
+	_label(left, _place_of(m.id))
+	var places := _row(left)
+	_button(places, "Field leader", func(): DevMode.add_to_party(m.id, true); _later())
+	if m.id in GameState.active:
+		_button(places, "Take out", func(): DevMode.remove_from_party(m.id); _later()).disabled = GameState.active.size() == 1
+	else:
+		_button(places, "Put in party", func(): DevMode.add_to_party(m.id); _later())
+		var visiting := GameState.guest == m.id
+		_button(places, "End visit" if visiting else "Make guest",
+			func(): GameState.set_guest(&"" if visiting else m.id); _later())
 	var right := _section(cols, "Stat bonus (final value)")
 	var stats := m.stats()
 	for s in Rules.STATS:
 		_spin(right, "%s (%d)" % [_stat_name(s), stats[s]], -999, 9999, m.bonus.get(s, 0),
 			func(v): m.bonus[s] = int(v); m.clamp_vitals(); _party_changed())
+
+
+func _place_of(id: StringName) -> String:
+	if id == GameState.guest:
+		return "Fighting as a guest"
+	var at := GameState.active.find(id)
+	if at >= 0:
+		return "Leading the party" if at == 0 else "In the party, place %d" % (at + 1)
+	return "In reserve" if GameState.has_joined(id) else "Has not joined yet"
 
 
 func _tab_abilities() -> void:

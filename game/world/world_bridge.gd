@@ -2,8 +2,6 @@ class_name WorldBridge
 extends RefCounted
 ## Small helpers over the shared autoloads that world scenes use everywhere.
 
-const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
-
 ## How the player got to the scene being opened: map, post, dungeon, entrance, defeat.
 static var arrival := ""
 ## Where the heroes stand on the world map.
@@ -33,22 +31,12 @@ static func start_story() -> void:
 
 
 static func has_joined(id: StringName) -> bool:
-	return id == &"ivo" or not flag("story_started") or flag("join_" + id)
+	return GameState.has_joined(id)
 
 
 static func sync_party() -> void:
-	if not flag("story_started"):
-		return
-	var active: Array[StringName] = []
-	for id in GameState.active:
-		if has_joined(id):
-			active.append(id)
-	for id in JOIN_ORDER:
-		if has_joined(id) and id not in active and GameState.members.has(id):
-			active.append(id)
-	if active != GameState.active:
-		GameState.active = active
-		Events.party_changed.emit()
+	if flag("story_started"):
+		GameState.sync_party()
 
 
 static func party() -> Array[StringName]:

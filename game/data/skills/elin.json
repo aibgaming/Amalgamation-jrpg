@@ -1,0 +1,13 @@
+{
+	"hush": {"name": "Hush", "description": "Light dark damage to one enemy. May put it to sleep.", "element": "dark", "power": 120, "mp_cost": 4, "target": "one_enemy", "anim": "cast", "ailment": "sleep", "ailment_chance": 0.12},
+	"parasol_jab": {"name": "Parasol Jab", "description": "Two quick pokes at one enemy.", "power": 65, "hits": 2, "hp_cost_percent": 6, "critical": 0.15, "anim": "attack"},
+	"half_a_sandwich": {"name": "Half a Sandwich", "description": "Restores some HP to one ally.", "kind": "heal", "target": "one_ally", "power": 120, "mp_cost": 6},
+	"make_believe": {"name": "Make Believe", "description": "Raises one ally's defense and agility.", "kind": "support", "target": "one_ally", "mp_cost": 12, "buffs": {"defense": 1, "agility": 1}},
+	"lights_out": {"name": "Lights Out", "description": "Light dark damage to all enemies.", "element": "dark", "power": 110, "mp_cost": 11, "target": "all_enemies", "anim": "cast"},
+	"headcount": {"name": "Headcount", "description": "Counts one enemy four times, with the parasol.", "power": 60, "hits": 4, "hp_cost_percent": 12, "critical": 0.15, "anim": "skill"},
+	"tea_party": {"name": "Tea Party", "description": "Restores HP to the whole party.", "kind": "heal", "target": "all_allies", "power": 120, "mp_cost": 20},
+	"empty_chair": {"name": "Empty Chair", "description": "Heavy dark damage to one enemy.", "element": "dark", "power": 245, "mp_cost": 17, "target": "one_enemy", "anim": "cast_big"},
+	"violet_crayon": {"name": "Violet Crayon", "description": "Heavy light damage to one enemy.", "element": "light", "power": 240, "mp_cost": 17, "target": "one_enemy", "anim": "cast_big"},
+	"left_over": {"name": "Left Over", "description": "Passive. Raises max MP by 20%.", "kind": "passive", "target": "self", "passive": {"mp": 20}},
+	"nobodys_half": {"name": "Nobody's Half", "description": "Medium almighty damage to all enemies. Lowers their attack.", "element": "almighty", "power": 200, "mp_cost": 40, "target": "all_enemies", "anim": "summon", "buffs": {"attack": -1}}
+}
