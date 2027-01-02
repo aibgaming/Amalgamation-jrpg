@@ -101,3 +101,16 @@ func test_town_mode_has_no_attacks() -> void:
 	player.press(&"attack_light")
 	await steps(5)
 	check_eq(player.state, CombatActor.State.FREE, "no attack")
+
+
+func test_combat_music_follows_the_fight() -> void:
+	Audio.play_bgm(&"dungeon_kilowatt")
+	await open_arena()
+	Audio.play_bgm(&"dungeon_kilowatt")
+	var enemy := await foe(&"stray", 8.0)
+	enemy.aggro()
+	await steps(2)
+	check_eq(Audio.current_bgm, &"combat", "fight music")
+	enemy.queue_free()
+	await steps(200)
+	check_eq(Audio.current_bgm, &"dungeon_kilowatt", "dungeon music returns")

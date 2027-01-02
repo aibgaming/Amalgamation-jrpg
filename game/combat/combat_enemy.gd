@@ -32,6 +32,8 @@ var _string_index := 0
 var _strafe := 1.0
 var _strafe_time := 0.0
 var _guard_time := 0.0
+var _flinches_in_row := 0
+var _flinch_age := 0.0
 var _air_stun := false
 var _wander := Vector3.ZERO
 var _wander_time := 0.0
@@ -88,6 +90,8 @@ func aggro(spread := true) -> void:
 		return
 	_set_mode(Mode.COMBAT)
 	awareness = 1.0
+	if spread:
+		director.fx.sound(&"aggro", global_position)
 	Events.enemy_aggroed.emit(self)
 	_wait = randf_range(0.5, 1.1)
 	if visual and state == State.FREE:
@@ -105,6 +109,9 @@ func _set_mode(next: Mode) -> void:
 
 func _think(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
+	_flinch_age += delta
+	if _flinch_age > 1.2:
+		_flinches_in_row = 0
 	if not ai_enabled or state == State.DEAD or director.player == null:
 		return
 	var player := director.player
@@ -288,6 +295,12 @@ func _try_defend(hit: CombatHit) -> CombatDefs.Outcome:
 			and not is_airborne() and not hit.move.heavy and randf() < float(pattern.guard_chance):
 		_guard_time = 0.5
 		set_state(State.GUARD)
+	elif _flinches_in_row >= tuning.flinch_limit and ai_enabled and in_front and not is_airborne() \
+			and not hit.move.heavy and state == State.HITSTUN:
+		_flinches_in_row = 0
+		_guard_time = 0.35
+		set_state(State.GUARD)
+		_wait = 0.0
 	if state == State.GUARD and in_front and not hit.move.heavy:
 		_guard_time = maxf(_guard_time, 0.35)
 		set_hp(maxf(hp - hit.damage * 0.15, 1.0))
@@ -311,6 +324,8 @@ func receive_hit(hit: CombatHit) -> CombatDefs.Outcome:
 
 
 func _flinches(hit: CombatHit) -> bool:
+	_flinches_in_row += 1
+	_flinch_age = 0.0
 	if light:
 		return true
 	# Heavy enemies shrug off light hits until they are tired, and never drop a swing to one.

@@ -5,10 +5,13 @@ extends Node3D
 
 signal enemy_defeated(enemy: CombatEnemy)
 signal player_defeated
+## True while any enemy is after the player.
+signal fighting_changed(fighting: bool)
 signal hit_reported(hit: CombatHit, outcome: CombatDefs.Outcome)
 signal field_cleared
 
 const MAX_ATTACKERS := 2
+const COMBAT_BGM := &"combat"
 const GROUP := &"combat_director"
 
 @export var tuning: CombatTuning
@@ -17,9 +20,14 @@ var player: CombatPlayer
 var enemies: Array[CombatEnemy] = []
 var fx: CombatFx
 var in_encounter := false
+var fighting := false
+## Turn off where another track should keep playing, such as scripted scenes.
+var combat_music := true
 
 var _attackers: Array[CombatEnemy] = []
 var _witch_time := 0.0
+var _calm_time := 0.0
+var _calm_bgm: StringName = &""
 var _request: EncounterRequest
 var _in_battle: Array[CombatEnemy] = []
 var _projectiles: Array[CombatProjectile] = []
@@ -57,6 +65,8 @@ func _adopt(enemy: CombatEnemy) -> void:
 	enemy.director = self
 	enemy.tuning = tuning
 	enemy.hit_power = enemy.def.attack_power * tuning.enemy_power_mult
+	enemy.max_stamina = enemy.def.stamina * tuning.enemy_stamina_mult
+	enemy.set_stamina(enemy.max_stamina)
 	enemies.append(enemy)
 	enemy.died.connect(_on_enemy_died)
 	enemy.tree_exited.connect(_on_enemy_left.bind(enemy))
@@ -79,7 +89,39 @@ func remove_enemy(enemy: CombatEnemy) -> void:
 		field_cleared.emit()
 
 
+## Combat music takes over when an enemy notices the player and hands back a few seconds after.
+func _update_fighting(delta: float) -> void:
+	var active := enemies.any(func(e: CombatEnemy) -> bool: return e.is_alive() and e.is_aggroed())
+	_calm_time = 0.0 if active else _calm_time + delta
+	if active and not fighting:
+		fighting = true
+		fighting_changed.emit(true)
+		_play_fight_music()
+	elif fighting and _calm_time > 3.0:
+		fighting = false
+		fighting_changed.emit(false)
+		_play_calm_music()
+
+
+func _play_fight_music() -> void:
+	if combat_music:
+		if Audio.current_bgm != COMBAT_BGM:
+			_calm_bgm = Audio.current_bgm
+		Audio.play_bgm(COMBAT_BGM)
+		Audio.set_intensity(1.0)
+
+
+func _play_calm_music() -> void:
+	if not combat_music:
+		return
+	if _calm_bgm:
+		Audio.play_bgm(_calm_bgm)
+	else:
+		Audio.set_intensity(0.0)
+
+
 func _physics_process(delta: float) -> void:
+	_update_fighting(delta)
 	if _witch_time > 0.0:
 		_witch_time -= delta
 		if _witch_time <= 0.0:
@@ -344,6 +386,8 @@ func start_battle(lead: CombatEnemy, opening: StringName) -> void:
 	if in_encounter or Encounters.is_active():
 		return
 	in_encounter = true
+	if not fighting:
+		_calm_bgm = Audio.current_bgm if Audio.current_bgm != COMBAT_BGM else &""
 	_request = build_request(lead, opening)
 	fx.battle_transition(opening == &"ambushed")
 	# Let the current physics step finish before the field is frozen.
@@ -375,5 +419,15 @@ func _on_encounter_ended(request: EncounterRequest, result: EncounterResult) -> 
 	player.refresh_stats()
 	player.set_stamina(player.max_stamina)
 	player.invulnerable_time = 2.0
+	# The battle changed the track. Pick up whichever one fits the field now.
+	if combat_music and _calm_bgm:
+		Audio.play_bgm(_calm_bgm)
+	elif combat_music:
+		Audio.play_bgm(COMBAT_BGM)
+	if fighting and enemies.any(func(e: CombatEnemy) -> bool: return e.is_aggroed()):
+		_play_fight_music()
+	else:
+		_play_calm_music()
+		fighting = false
 	if result.outcome == &"defeat":
 		player_defeated.emit()
