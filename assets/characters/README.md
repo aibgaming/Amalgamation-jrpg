@@ -22,8 +22,10 @@ visual.play("light_1")             # weapon-aware, see below. play(clip, blend :
 visual.has_clip("light_1")
 visual.clip_info("light_1")        # {length, loop, hits: [[start, end]], cancel, lunge}  seconds / metres
 visual.set_weapon("lance")         # sword lance axe gauntlet magic none
-visual.set_expression("angry")     # neutral angry hurt closed smile shout
+visual.set_expression("angry")     # neutral angry hurt closed smile shout auto
 visual.flash(Color.WHITE, 0.08)    # hit flash
+visual.set_tint(color)             # regional recolour
+visual.set_weapon_visible(true)    # otherwise hidden only in `relax`
 visual.set_dissolve(0.0..1.0)      # death dissolve
 visual.socket("weapon_r")          # Node3D: weapon_r weapon_l weapon_tip hand_l head chest muzzle
 visual.anim                        # the AnimationPlayer
@@ -33,6 +35,8 @@ visual.clip_finished               # signal(clip)
 
 `play("attack")` first looks for `<weapon>_attack`, then `attack`. So ask for the plain name and the
 equipped weapon decides the motion. A missing clip returns `false` and changes nothing.
+Faces change with the clip by themselves until `set_expression()` is called; `"auto"` gives control back.
+`<weapon>_run`, `_sprint`, `_walk` and `_walk_slow` carry a drawn sword, lance or axe; `set_weapon("none")` for towns.
 
 ## Hero clips
 
@@ -48,7 +52,7 @@ Shared:
 - Field: `dodge_f` `dodge_b` `dodge_l` `dodge_r` `perfect_dodge` `grapple_throw` `grapple_pull` (loop, flying to target)
   `grapple_reel` (yanking a light enemy in) `deathblow` `guard_hit` `guard_break` `hit_light` `hit_heavy` `knockdown` `getup`
 - Battle: `ready_skill` `ready_shoot` `ready_defend` `ready_item` (each moves into a held pose) `cast` `cast_big` `shoot`
-  `item` `guard_battle` (loop) `evade` `hit` `down` (loop) `revive` `low_hp` (loop) `summon` `victory` `victory_hold` (loop, `victory_loop` also works) `walk_slow` (loop)
+  `item` `guard_battle` (loop) `evade` `hit` `down` (loop) `revive` `low_hp` (loop) `summon` `victory` `victory_loop` (loop) `walk_slow` (loop)
 
 ## Enemy clips (every enemy and boss)
 
@@ -61,3 +65,13 @@ Shared:
 `Root > Hips > Spine > Chest > UpperChest > Neck > Head`, and for each side
 `Shoulder > UpperArm > LowerArm > Hand > Fingers, Thumb` and `UpperLeg > LowerLeg > Foot > Toes`, prefixed `Left` / `Right`.
 Weapons ride on `WeaponR` / `WeaponL`. Hair, coat and cape bones start with `Sway` and are moved by springs at run time.
+
+## Rebuilding
+
+```sh
+python3 tools/characters/build.py [ids...] [--weapons]      # models, clips, faces, scenes (numpy, Chromium for faces)
+GODOT=godot python3 tools/characters/art.py [ids...]        # portraits, cut-ins, splash art (after a Godot import)
+```
+
+`geo.py` mesh tools, `body.py` bodies and clothes, `heroes.py` and `enemies.py` the cast, `rig.py` pose solver,
+`clips.py` every animation as key poses, `weapons.py`, `faces.py`, `art.py`.
