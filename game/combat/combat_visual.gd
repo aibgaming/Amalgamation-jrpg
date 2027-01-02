@@ -1,0 +1,271 @@
+class_name CombatVisual
+extends Node3D
+## Drives a CharacterVisual from combat states and fits its clips to the move timings. While a
+## model is still a StandInVisual, a weapon bar and body tilt show what is happening instead.
+
+## Names tried in order, because heroes and enemies have different clip lists.
+const CLIPS := {
+	&"hit_light": [&"hit_light", &"hit"], &"hit_heavy": [&"hit_heavy", &"hit"],
+	&"launched": [&"launched", &"hit_heavy"], &"air_hit": [&"air_hit", &"hit_light"],
+	&"knockdown": [&"slammed", &"knockdown"], &"getup": [&"getup"],
+	&"stunned": [&"stunned", &"guard_break"], &"airborne": [&"airborne", &"fall"],
+	&"guard_hit": [&"guard_hit", &"guard"], &"death": [&"death", &"down", &"knockdown"],
+	&"run": [&"run"], &"walk": [&"walk"], &"idle": [&"idle"], &"fall": [&"fall", &"airborne"],
+}
+
+var model: Node3D
+var time_scale := 1.0
+
+var _stand_in: bool
+var _frozen := false
+var _clip_speed := 1.0
+var _current: StringName = &""
+var _hold := 0.0
+## Clip speed to switch to once the hit lands, so wind-up and follow-through both fit.
+var _after_speed := 1.0
+var _after_in := -1.0
+var _weapon_bar: MeshInstance3D
+var _pivot: Node3D
+var _trail: CombatTrail
+var _pose: Tween
+
+
+static func create(from: Node3D, size: float, color: Color) -> CombatVisual:
+	var out := CombatVisual.new()
+	out.model = from
+	out._stand_in = from is StandInVisual
+	out.add_child(from)
+	if out._stand_in:
+		out._build_stand_in(size, color)
+	return out
+
+
+func _build_stand_in(size: float, _color: Color) -> void:
+	_pivot = Node3D.new()
+	_pivot.position = Vector3(0.0, 1.1 * size, 0.0)
+	add_child(_pivot)
+	_weapon_bar = MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.07, 0.07, 1.3) * size
+	_weapon_bar.mesh = box
+	_weapon_bar.position = Vector3(0.25 * size, 0.0, -0.95 * size)
+	_pivot.add_child(_weapon_bar)
+	_pivot.rotation = Vector3(0.9, -0.5, 0.0)
+
+
+func _ready() -> void:
+	_trail = CombatTrail.new()
+	add_child(_trail)
+
+
+func set_weapon(type: StringName) -> void:
+	model.set_weapon(type)
+	_current = &""
+	if _trail:
+		_trail.color = CombatDefs.weapon_color(type)
+	if _stand_in:
+		var size: Vector3 = {
+			&"sword": Vector3(0.06, 0.12, 1.2), &"lance": Vector3(0.06, 0.06, 2.2),
+			&"axe": Vector3(0.08, 0.45, 1.3), &"gauntlet": Vector3(0.28, 0.28, 0.35),
+			&"magic": Vector3(0.3, 0.3, 0.3),
+		}.get(type, Vector3(0.06, 0.12, 1.2))
+		var scale_by: float = _pivot.position.y / 1.1
+		(_weapon_bar.mesh as BoxMesh).size = size * scale_by
+		_weapon_bar.position.z = -(0.35 + size.z * 0.5) * scale_by
+		(_weapon_bar.mesh as BoxMesh).material = CombatFx.glow_material(CombatDefs.weapon_color(type))
+
+
+func flash(color: Color, seconds: float) -> void:
+	model.flash(color, seconds)
+
+
+func set_dissolve(amount: float) -> void:
+	model.set_dissolve(amount)
+
+
+func set_frozen(frozen: bool) -> void:
+	_frozen = frozen
+	_apply_speed()
+	if _pose and _pose.is_valid():
+		if frozen:
+			_pose.pause()
+		else:
+			_pose.play()
+
+
+func _apply_speed() -> void:
+	if model.anim:
+		model.anim.speed_scale = 0.0 if _frozen else _clip_speed * time_scale
+
+
+func _process(delta: float) -> void:
+	if _frozen:
+		return
+	_hold -= delta * time_scale
+	if _after_in > 0.0:
+		_after_in -= delta * time_scale
+		if _after_in <= 0.0:
+			_clip_speed = _after_speed
+	_apply_speed()
+	if _pose and _pose.is_valid():
+		_pose.set_speed_scale(time_scale)
+
+
+## Plays the first clip the model has. With a length, the clip is stretched to fit it.
+func play_action(action: StringName, length := 0.0, blend := 0.08) -> void:
+	_after_in = -1.0
+	_trail.stop()
+	_hold = length if length > 0.0 else 0.3
+	if _stand_in:
+		_pose_action(action, _hold)
+		return
+	for clip: StringName in CLIPS.get(action, [action]):
+		if model.has_clip(clip):
+			_clip_speed = 1.0
+			var info: Dictionary = model.clip_info(clip)
+			if length > 0.0 and not info.get("loop", false):
+				_clip_speed = clampf(float(info.length) / length, 0.4, 3.0)
+			model.anim.stop()
+			model.play(clip, blend)
+			_current = clip
+			_apply_speed()
+			return
+
+
+func play_move(move: CombatMove) -> void:
+	_hold = move.total
+	_trail.start(move.startup * 0.6, move.active + move.startup * 0.4 + 0.05, _tip())
+	if _stand_in:
+		_pose_move(move)
+		return
+	var clip := move.clip
+	if not model.has_clip(clip):
+		clip = &"attack_heavy" if move.heavy and model.has_clip(&"attack_heavy") else &"light_1"
+	if not model.has_clip(clip):
+		return
+	var info: Dictionary = model.clip_info(clip)
+	var hits: Array = info.get("hits", [])
+	var contact: float = hits[0][0] if not hits.is_empty() else float(info.length) * 0.35
+	_clip_speed = clampf(contact / move.startup, 0.2, 5.0)
+	_after_speed = clampf((float(info.length) - contact) / (move.active + move.recovery), 0.2, 5.0)
+	_after_in = move.startup
+	model.anim.stop()
+	model.play(clip, 0.06)
+	_current = clip
+	_apply_speed()
+
+
+func play_dodge(direction: Vector3, facing: Vector3, length: float) -> void:
+	var forward := direction.dot(facing)
+	var side := direction.dot(facing.cross(Vector3.UP))
+	var clip := &"dodge_f" if forward > 0.0 else &"dodge_b"
+	if absf(side) > absf(forward):
+		clip = &"dodge_r" if side > 0.0 else &"dodge_l"
+	play_action(clip, length, 0.04)
+
+
+## Looping clips for states that have no one-shot playing.
+func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborne: bool) -> void:
+	if _hold > 0.0:
+		return
+	var action := &"idle"
+	match state:
+		CombatActor.State.GUARD: action = &"guard"
+		CombatActor.State.STUNNED: action = &"stunned"
+		CombatActor.State.LAUNCHED: action = &"airborne"
+		CombatActor.State.KNOCKDOWN: action = &"getup"
+		CombatActor.State.GRAPPLE, CombatActor.State.HELD, CombatActor.State.FINISHER, \
+		CombatActor.State.GUARD_BREAK, CombatActor.State.DODGE:
+			return
+		_:
+			if airborne and absf(rise) > 0.5:
+				action = &"fall"
+			elif speed > 2.6:
+				action = &"run"
+			elif speed > 0.3:
+				action = &"walk"
+	if _stand_in:
+		if _current != action:
+			_current = action
+			_pose_action(action, 0.15)
+		return
+	for clip: StringName in CLIPS.get(action, [action]):
+		if model.has_clip(clip):
+			if _current != clip:
+				_current = clip
+				_clip_speed = 1.0
+				model.play(clip, 0.15)
+			return
+
+
+func _tip() -> Node3D:
+	return _weapon_bar if _stand_in else model.socket(&"weapon_tip") as Node3D
+
+
+# --- Stand-in poses ----------------------------------------------------------
+
+func _new_pose() -> Tween:
+	if _pose:
+		_pose.kill()
+	_pose = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	return _pose
+
+
+func _pose_move(move: CombatMove) -> void:
+	var back := Vector3(0.4, -1.9, 0.0)
+	var through := Vector3(0.0, 1.6, 0.0)
+	match move.style:
+		&"slash_l":
+			back.y = 1.9
+			through.y = -1.6
+		&"overhead", &"slam":
+			back = Vector3(2.3, 0.0, 0.0)
+			through = Vector3(-0.7, 0.0, 0.0)
+		&"rising", &"uppercut", &"thrust_up", &"kick":
+			back = Vector3(-1.0, 0.0, 0.0)
+			through = Vector3(1.9, 0.0, 0.0)
+		&"spin":
+			back = Vector3(0.0, -0.6, 0.0)
+			through = Vector3(0.0, TAU, 0.0)
+		&"thrust", &"punch_r", &"punch_l", &"cast", &"cast_l":
+			back = Vector3(0.0, 0.5 if move.style in [&"punch_l", &"cast_l"] else -0.5, 0.0)
+			through = Vector3.ZERO
+		&"cast_up":
+			back = Vector3(0.3, 0.0, 0.0)
+			through = Vector3(1.5, 0.0, 0.0)
+	var poke := move.style in [&"thrust", &"punch_r", &"punch_l", &"cast", &"cast_l", &"thrust_up"]
+	var tween := _new_pose()
+	tween.tween_property(_pivot, "rotation", back, move.startup * 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(_pivot, "position:z", 0.5 if poke else 0.0, move.startup * 0.8)
+	tween.parallel().tween_property(model, "rotation:x", 0.15, move.startup * 0.8)
+	tween.tween_property(_pivot, "rotation", through, move.startup * 0.2 + move.active)
+	tween.parallel().tween_property(_pivot, "position:z", -0.7 if poke else 0.0, move.startup * 0.2 + move.active)
+	tween.parallel().tween_property(model, "rotation:x", -0.3, move.startup * 0.2 + move.active)
+	tween.tween_property(_pivot, "rotation", Vector3(0.9, -0.5, 0.0), move.recovery).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(_pivot, "position:z", 0.0, move.recovery)
+	tween.parallel().tween_property(model, "rotation:x", 0.0, move.recovery)
+
+
+func _pose_action(action: StringName, length: float) -> void:
+	var body := Vector3.ZERO
+	var arm := Vector3(0.9, -0.5, 0.0)
+	match action:
+		&"run": body.x = -0.22
+		&"guard", &"guard_hit": arm = Vector3(0.2, 1.3, 0.0)
+		&"parry": arm = Vector3(0.9, 1.3, 0.0)
+		&"hit_light", &"parried": body.x = 0.3
+		&"hit_heavy", &"guard_break", &"stagger": body.x = 0.55
+		&"launched", &"air_hit", &"airborne": body.x = 1.2
+		&"knockdown", &"death", &"slammed": body.x = 1.5
+		&"stunned": body = Vector3(-0.35, 0.0, 0.25)
+		&"dodge_f": body.x = -0.6
+		&"dodge_b": body.x = 0.4
+		&"dodge_l": body.z = 0.6
+		&"dodge_r": body.z = -0.6
+		&"grapple_throw", &"grapple_pull", &"grapple_reel": arm = Vector3(0.0, 0.0, 0.0)
+		&"deathblow": arm = Vector3(2.0, 0.0, 0.0)
+	_current = action
+	var tween := _new_pose().set_parallel()
+	tween.tween_property(model, "rotation", body, minf(length, 0.12))
+	tween.tween_property(_pivot, "rotation", arm, minf(length, 0.1))
+	tween.tween_property(_pivot, "position:z", 0.0, 0.08)
