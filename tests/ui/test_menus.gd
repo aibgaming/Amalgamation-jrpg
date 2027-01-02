@@ -163,3 +163,44 @@ func test_every_hero_stands_in_the_menu() -> void:
 		check_eq(live._resting, "hurt" if Menus.pause.hero.id == &"bram" else "auto", "looks how they feel")
 		Menus.pause._turn_hero(1)
 	_close(field)
+
+
+func test_reserve_hero_joins_the_party() -> void:
+	var field := _field()
+	GameState.active.assign([&"ivo", &"maren", &"bram"])
+	Menus.open("party")
+	var menu := Menus.pause
+	check_eq(menu._heroes[3].id, &"samira", "the reserve comes last")
+	menu._enter_section()
+	menu._set_hero(1)
+	menu._show_mode("hero")
+	menu._on_chosen(1)
+	check_eq(menu.mode, "swap", "asks who to switch with")
+	check_eq(menu.list.index, 3, "starts on the reserve")
+	menu._on_chosen(3)
+	check_eq(GameState.active, [&"ivo", &"samira", &"bram"] as Array[StringName], "took the place")
+	check_eq(menu._heroes[3].id, &"maren", "and the other waits")
+	menu._set_hero(3)
+	menu._show_mode("hero")
+	menu._on_chosen(1)
+	check_eq(GameState.active.size(), 4, "a free place needs no trade")
+	_close(field)
+
+
+func test_picks_a_test_party() -> void:
+	var field := _field()
+	GameState.active.assign([&"ivo", &"maren", &"bram", &"samira"])
+	var done := [false]
+	Menus.pick_party(func() -> void: done[0] = true)
+	var p := Menus.picker
+	for id: StringName in [&"ivo", &"bram"]:
+		p._on_chosen(p._ids.find(id))
+	p._on_chosen(p._ids.find(&"ivo"))
+	check(not done[0], "waits for the start row")
+	p._on_chosen(p._ids.size())
+	check(done[0] and not Menus.is_open(), "starts")
+	check_eq(GameState.active, [&"maren", &"samira", &"ivo"] as Array[StringName], "in the order they were picked")
+	Menus.pick_party(func() -> void: done[0] = false)
+	Menus.close()
+	check(done[0], "backing out starts nothing")
+	_close(field)
