@@ -1,6 +1,9 @@
 extends TestCase
 ## Plays the main story from the first parcel to the ending, with real boss battles.
 
+## "<place>/<Ovi beaten>" for each battle where a guest fought, with who it was.
+var _guest_in := {}
+
 
 func _press(action: StringName) -> void:
 	for down in [true, false]:
@@ -18,6 +21,8 @@ func _play_until(done: Callable, what: String) -> bool:
 			return true
 		if Encounters.is_active() and SceneRouter.current and SceneRouter.current.get("menu"):
 			var battle: Node = SceneRouter.current
+			if battle.engine.guest:
+				_guest_in["%s/%s" % [GameState.location, WorldBridge.flag("ovi_clear")]] = battle.engine.guest.id
 			if battle.menu.active:
 				await _press(&"battle_attack")
 				if battle.menu.active:
@@ -76,6 +81,11 @@ func test_whole_story() -> void:
 		for m: PartyMember in GameState.members.values():
 			m.set_level(99)
 			m.restore()
+		var elin: String = {&"drowned_terminal": "elin_aboard", &"seam": "elin_in_seam"}.get(s[4], "")
+		if elin != "":
+			if not await _play_until(func() -> bool: return WorldBridge.flag(elin) and not SceneRouter.current.busy(), elin):
+				return
+			check_eq(GameState.guest, &"elin", "guest in " + s[4])
 		for f: String in s[5]:
 			var d := SceneRouter.current as DungeonBase
 			for k: String in d.bosses:
@@ -90,6 +100,10 @@ func test_whole_story() -> void:
 				return
 	check_eq(GameState.chapter, 5, "last chapter")
 	check_eq(GameState.active.size(), 4, "full party")
+	check_eq(_guest_in.keys(), ["drowned_terminal/false", "seam/false"], "Elin fights as a guest on the ferry and against Ovi")
+	check_eq(GameState.guest, &"", "no longer a guest")
+	check(&"elin" in GameState.roster() and &"elin" not in GameState.active, "Elin waits in reserve for the last fight")
+	check(GameState.member(&"elin").level > 50, "at the party's level")
 	for i in 90:
 		await get_tree().process_frame
 	check(SceneRouter.current is WorldMap, "ends on the world map")

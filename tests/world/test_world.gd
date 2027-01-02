@@ -148,7 +148,7 @@ func _walkable(city: CityBase) -> Dictionary:
 	var shape := SphereShape3D.new()
 	shape.radius = 0.36
 	q.shape = shape
-	q.collision_mask = 1
+	q.collision_mask = 1 | WorldKit.RAIL
 	var seen := {}
 	var todo: Array[Vector2i] = [Vector2i(roundi(city.spawn.x / STEP), roundi(city.spawn.z / STEP))]
 	while not todo.is_empty():
@@ -370,3 +370,25 @@ func test_dialogue_speakers() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+func test_party_keeps_out_of_the_lens() -> void:
+	GameState.new_game()
+	for f in ["story_started", "intro_done", "join_maren", "join_bram", "join_samira", "ut_arrive"]:
+		WorldBridge.set_flag(f)
+	WorldBridge.go(&"undertow")
+	await _frames(5)
+	var city := get_tree().get_first_node_in_group("player").get_parent() as CityBase
+	var p := city.player as WorldExplorer
+	p._swoop = 1.0
+	for w: Dictionary in city._walkers:
+		check(w["fig"].global_position.distance_to(p.global_position) > 6.0, "nobody stands on the arrival spot")
+	check(p.followers.size() == 3, "three companions")
+	Input.action_press(&"move_forward")
+	await _frames(150)
+	Input.action_release(&"move_forward")
+	check(p.figure.speed > 5.0, "the party runs: %.1f" % p.figure.speed)
+	for f: WorldFigure in p.followers:
+		check(f.visual.weapon == "none", f.id + " has the weapon put away")
+		var behind := (Basis(Vector3.UP, p.yaw).inverse() * (f.global_position - p.global_position)).z
+		check(absf(behind) < 2.4, "%s keeps up: %.2f behind" % [f.id, behind])

@@ -5,6 +5,9 @@ extends Node3D
 
 ## Past this distance a figure's animation stops, to keep crowds cheap.
 const SLEEP_RANGE := 45.0
+## A body dissolves as the lens comes this close, so nobody fills the screen.
+const LENS_FAR := 2.6
+const LENS_NEAR := 1.7
 ## Metres per second each clip covers, for models whose clips.json does not say.
 const GROUND_SPEED := {"walk": 0.95, "run": 3.6, "sprint": 7.0}
 
@@ -15,6 +18,7 @@ var acting := ""
 var visual: CharacterVisual
 var _pose := "relax"
 var _clip := ""
+var _faded := 0.0
 
 
 static func make(p_id: String, look: Dictionary = {}, seed_value := -1) -> WorldFigure:
@@ -34,6 +38,7 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if visual.anim:
 		visual.anim.active = cam == null or cam.global_position.distance_to(global_position) < SLEEP_RANGE
+	_clear_lens(cam)
 	var want := acting if acting != "" else _pose
 	if speed > 0.3:
 		# The gap between the two limits keeps a steady speed from flickering between clips.
@@ -50,3 +55,14 @@ func _process(_delta: float) -> void:
 	_clip = want
 	if not visual.play(want, 0.2) and not visual.play("relax", 0.2):
 		visual.play("idle", 0.2)
+
+
+func _clear_lens(cam: Camera3D) -> void:
+	var fade := 0.0
+	if cam:
+		var p := cam.global_position
+		var body := Vector3(global_position.x, clampf(p.y, global_position.y, global_position.y + 1.7), global_position.z)
+		fade = 1.0 - smoothstep(LENS_NEAR, LENS_FAR, p.distance_to(body))
+	if fade != _faded:
+		_faded = fade
+		visual.set_dissolve(fade)

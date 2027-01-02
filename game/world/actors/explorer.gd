@@ -4,6 +4,10 @@ extends CharacterBody3D
 
 const WALK := 2.0
 const RUN := 6.8
+## Each companion's place: metres to the side of the leader, and how far back on the trail.
+const PLACES: Array[Vector2] = [Vector2(-1.4, 0.6), Vector2(1.5, 0.9), Vector2(-2.6, 1.4), Vector2(2.7, 1.7)]
+## Metres between trail points.
+const STEP := 0.25
 
 var camera: Camera3D
 var figure: WorldFigure
@@ -22,7 +26,7 @@ var _last_yaw := 0.0
 func _ready() -> void:
 	add_to_group("player")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | WorldKit.RAIL
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -33,10 +37,10 @@ func _ready() -> void:
 	_shape = SphereShape3D.new()
 	_shape.radius = 0.25
 	var ids := WorldBridge.walkers()
-	figure = WorldFigure.make(ids[0])
+	figure = _walker(ids[0])
 	add_child(figure)
 	for i in range(1, ids.size()):
-		var f := WorldFigure.make(ids[i])
+		var f := _walker(ids[i])
 		f.top_level = true
 		add_child(f)
 		f.global_position = global_position
@@ -62,6 +66,13 @@ func _ready() -> void:
 	_snap_camera()
 
 
+## Heroes walk through towns with their weapons put away.
+func _walker(id: String) -> WorldFigure:
+	var f := WorldFigure.make(id)
+	f.visual.set_weapon("none")
+	return f
+
+
 ## Drop the camera in from above, continuing the world map's zoom.
 func swoop_in() -> void:
 	_swoop = 0.0
@@ -73,9 +84,10 @@ func face(target_yaw: float) -> void:
 	_trail.clear()
 	var back := Basis(Vector3.UP, target_yaw)
 	for i in 30:
-		_trail.append(global_position + back.z * i * 0.08)
+		_trail.append(global_position + back.z * i * STEP)
 	for i in followers.size():
-		followers[i].global_position = _beside(_trail[(i + 1) * 6], back.x * [-1.35, 1.45, -2.5, 2.6][i % 4])
+		var place := PLACES[i % 4]
+		followers[i].global_position = _beside(_trail[roundi(place.y / STEP)], back.x * place.x)
 		followers[i].global_rotation.y = target_yaw
 	_snap_camera()
 
@@ -130,16 +142,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _follow(delta: float) -> void:
-	if _trail.is_empty() or _trail[0].distance_to(global_position) > 0.25:
+	if _trail.is_empty() or _trail[0].distance_to(global_position) > STEP:
 		_trail.push_front(global_position)
 		if _trail.size() > 40:
 			_trail.pop_back()
 	for i in followers.size():
 		var f := followers[i]
-		var idx := mini((i + 1) * 6, _trail.size() - 1)
-		# fan out to the sides so nobody stands between the camera and the leader
-		var side: float = [-1.35, 1.45, -2.5, 2.6][i % 4]
-		var want := _beside(_trail[idx], Basis(Vector3.UP, yaw).x * side)
+		# Fan out to the sides so nobody stands between the camera and the leader.
+		var place := PLACES[i % 4]
+		var idx := mini(roundi(place.y / STEP), _trail.size() - 1)
+		var want := _beside(_trail[idx], Basis(Vector3.UP, yaw).x * place.x)
+		# Easing toward a moving spot trails behind it by speed / 7, so aim ahead by that much.
+		var lead := Vector3(velocity.x, 0, velocity.z) / 7.0
+		if lead.length() > 0.05:
+			want = _beside(want, lead)
 		var before := f.global_position
 		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
 		var d := f.global_position - before
@@ -156,7 +172,7 @@ func _beside(from: Vector3, offset: Vector3) -> Vector3:
 	q.shape = _shape
 	q.transform.origin = from + Vector3.UP * 0.8
 	q.motion = offset
-	q.collision_mask = 1
+	q.collision_mask = 1 | WorldKit.RAIL
 	return from + offset * get_world_3d().direct_space_state.cast_motion(q)[0]
 
 

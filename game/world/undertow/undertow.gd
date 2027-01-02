@@ -124,7 +124,7 @@ func _decks() -> void:
 				var n := Vector3(d.x, 0, d.y)
 				var s := Vector3.UP.cross(n)
 				var e := c + n * 1.9
-				kit.collider(e + n * 0.2 + Vector3.UP, Vector3(4, 3, 0.3), atan2(n.x, n.z))
+				kit.collider(e + n * 0.2 + Vector3.UP, Vector3(4, 3, 0.3), atan2(n.x, n.z), true)
 				for k: float in [-1.9, 0.0]:
 					kit.beam("toon", e + s * k, e + s * k + Vector3.UP * 1.0, 0.13, Color("fff4e4"))
 				kit.cable(e - s * 1.9 + Vector3.UP * 0.95, e + Vector3.UP * 0.95, 0.06, Color("ff7a66"), 0.07)
