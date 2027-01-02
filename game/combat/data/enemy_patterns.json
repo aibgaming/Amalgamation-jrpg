@@ -44,7 +44,7 @@
   "strings":[["hew", "back"], ["hew", "back", "crush"], ["crush"]]
  },
  "mauler": {
-  "guard_chance": 0.45, "cooldown": 1.8, "ring": 4.2, "scale": 1.25,
+  "guard_chance": 0.45, "cooldown": 1.8, "ring": 4.2, "scale": 1.4,
   "moves":{
    "stab":{"style": "punch_r", "t": [0.62, 0.1, 0.4], "damage": 1.1, "stamina": 22, "reach": 2.8, "arc": 80, "lunge": 1.4, "push": 4, "ai_range": 3.8, "clip": "attack_1"},
    "double":{"style": "punch_l", "t": [0.36, 0.1, 0.55], "damage": 1.1, "stamina": 22, "reach": 2.8, "arc": 80, "lunge": 1.4, "push": 4, "ai_range": 3.8, "clip": "attack_2"},

@@ -35,6 +35,8 @@ static func create(from: Node3D, size: float, color: Color) -> CombatVisual:
 	out.model = from
 	out._stand_in = from is StandInVisual
 	out.add_child(from)
+	if color != Color.WHITE and from.has_method(&"set_tint"):
+		from.set_tint(color)
 	if out._stand_in:
 		out._build_stand_in(size, color)
 	return out
@@ -125,7 +127,6 @@ func play_action(action: StringName, length := 0.0, blend := 0.08) -> void:
 			var info: Dictionary = model.clip_info(clip)
 			if length > 0.0 and not info.get("loop", false):
 				_clip_speed = clampf(float(info.length) / length, 0.4, 3.0)
-			model.anim.stop()
 			model.play(clip, blend)
 			_current = clip
 			_apply_speed()
@@ -149,7 +150,6 @@ func play_move(move: CombatMove) -> void:
 	_clip_speed = clampf(contact / move.startup, 0.2, 5.0)
 	_after_speed = clampf((float(info.length) - contact) / (move.active + move.recovery), 0.2, 5.0)
 	_after_in = move.startup
-	model.anim.stop()
 	model.play(clip, 0.06)
 	_current = clip
 	_apply_speed()
@@ -165,7 +165,8 @@ func play_dodge(direction: Vector3, facing: Vector3, length: float) -> void:
 
 
 ## Looping clips for states that have no one-shot playing.
-func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborne: bool) -> void:
+## Calm characters lower their weapon.
+func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborne: bool, calm := false) -> void:
 	if _hold > 0.0:
 		return
 	var action := &"idle"
@@ -184,6 +185,8 @@ func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborn
 				action = &"run"
 			elif speed > 0.3:
 				action = &"walk"
+			elif calm and model.has_clip(&"relax"):
+				action = &"relax"
 	if _stand_in:
 		if _current != action:
 			_current = action

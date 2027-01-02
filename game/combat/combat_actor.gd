@@ -343,7 +343,7 @@ func _apply_lunge(current: CombatMove, airborne: bool) -> void:
 	var speed := current.lunge / window
 	var dir := facing
 	if is_instance_valid(target):
-		var gap := flat_distance_to(target) - body_radius - target.body_radius - 0.5
+		var gap := flat_distance_to(target) - body_radius - target.body_radius - 0.75
 		# Stop short of the target, and stretch a little to reach one that is just out of range.
 		var wanted := clampf(gap, 0.0, current.lunge * 1.6)
 		speed = minf(wanted / maxf(window - state_time, 0.05), current.lunge * 1.6 / window * 1.5)
@@ -493,4 +493,8 @@ func _react(hit: CombatHit) -> void:
 func _update_visual(_delta: float) -> void:
 	if visual == null or state in [State.ATTACK, State.HITSTUN, State.DEAD]:
 		return
-	visual.set_locomotion(state, Vector3(velocity.x, 0.0, velocity.z).length(), velocity.y, is_airborne())
+	visual.set_locomotion(state, Vector3(velocity.x, 0.0, velocity.z).length(), velocity.y, is_airborne(), _is_calm())
+
+
+func _is_calm() -> bool:
+	return false

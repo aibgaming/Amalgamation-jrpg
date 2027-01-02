@@ -53,6 +53,11 @@ func _ready() -> void:
 			_adopt(node)
 
 
+func _exit_tree() -> void:
+	if _finishing or in_encounter:
+		Menus.locked = false
+
+
 ## Called by every enemy; does nothing until a player exists.
 static func register(enemy: CombatEnemy) -> void:
 	for node in enemy.get_tree().get_nodes_in_group(GROUP):
@@ -327,6 +332,7 @@ func stunned_enemy_near(from: CombatActor) -> CombatEnemy:
 
 func begin_finisher(from: CombatPlayer, enemy: CombatEnemy) -> void:
 	_finishing = enemy
+	Menus.locked = true
 	for other in enemies:
 		if other != enemy:
 			other.ai_enabled = false
@@ -346,6 +352,7 @@ func finisher_strike(_from: CombatPlayer, enemy: CombatEnemy) -> void:
 
 func end_finisher(_from: CombatPlayer, enemy: CombatEnemy) -> void:
 	_finishing = null
+	Menus.locked = false
 	for other in enemies:
 		other.ai_enabled = true
 	if is_instance_valid(enemy) and enemy.is_alive():
@@ -386,6 +393,7 @@ func start_battle(lead: CombatEnemy, opening: StringName) -> void:
 	if in_encounter or Encounters.is_active():
 		return
 	in_encounter = true
+	Menus.locked = true
 	if not fighting:
 		_calm_bgm = Audio.current_bgm if Audio.current_bgm != COMBAT_BGM else &""
 	_request = build_request(lead, opening)
@@ -396,7 +404,9 @@ func start_battle(lead: CombatEnemy, opening: StringName) -> void:
 	# On fx, because it keeps running while the fighters are frozen and ends with the scene.
 	var tween := fx.create_tween().set_ignore_time_scale()
 	tween.tween_interval(pause)
-	tween.tween_callback(func() -> void: Encounters.start(_request))
+	tween.tween_callback(func() -> void:
+		Menus.locked = false
+		Encounters.start(_request))
 
 
 func _on_encounter_ended(request: EncounterRequest, result: EncounterResult) -> void:

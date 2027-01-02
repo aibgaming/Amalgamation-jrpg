@@ -7,6 +7,7 @@ const MOUSE_SENSITIVITY := 0.0028
 const STICK_SPEED := 2.9
 ## Sideways offset that keeps the target visible past the character.
 const SHOULDER := 0.75
+const LOCK_ANGLE := 0.24
 
 var player: CombatPlayer
 var distance := 5.6
@@ -85,7 +86,7 @@ func _process(delta: float) -> void:
 	var lock := player.lock_target
 	if is_instance_valid(lock):
 		var offset := lock.global_position - player.global_position
-		yaw = lerp_angle(yaw, atan2(-offset.x, -offset.z), 1.0 - exp(-7.0 * delta))
+		yaw = lerp_angle(yaw, atan2(-offset.x, -offset.z) + LOCK_ANGLE, 1.0 - exp(-7.0 * delta))
 		pitch = lerpf(pitch, -0.34 + clampf(offset.y * 0.08, -0.2, 0.35), 1.0 - exp(-5.0 * delta))
 		wanted_focus = wanted_focus.lerp(lock.center(), 0.3)
 		wanted_distance += minf(offset.length() * 0.18, 2.0)

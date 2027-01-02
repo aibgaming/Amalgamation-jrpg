@@ -91,7 +91,7 @@ func _bar(at: Vector2, length: float, height: float, ratio: float, color: Color,
 
 
 func _text(at: Vector2, text: String, font_size: int, color: Color, centered := false) -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiKit.font()
 	if centered:
 		at.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5
 	_canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.03, 0.03, 0.07, color.a * 0.9))
