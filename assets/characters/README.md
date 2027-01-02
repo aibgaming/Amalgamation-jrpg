@@ -74,4 +74,4 @@ GODOT=godot python3 tools/characters/art.py [ids...]        # portraits, cut-ins
 ```
 
 `geo.py` mesh tools, `body.py` bodies and clothes, `heroes.py` and `enemies.py` the cast, `rig.py` pose solver,
-`clips.py` every animation as key poses, `weapons.py`, `faces.py`, `art.py`.
+`clips.py` every animation as key poses, `enemies.py` Remnants, `creatures.py` the hound's four-legged rig and the flicker, `bosses.py` the guardians, `weapons.py`, `faces.py`, `art.py`.
