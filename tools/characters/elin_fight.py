@@ -75,6 +75,9 @@ def clips(own):
     idle = {**c['magic_idle'].base, **FL, **D(hr=(-10, 0, 0), s=(0, 0, 0), hd=(0, 4, 5), r=(-.20, -.50, .84, .58), rw=(-.16, .93, -.33), l=(.52, -.80, .15, .80), lw=(.3, .2, .9), g=(1, .1))}
     bob = [(.75, D(h=(.006, .075, 0), hr=(-8, 0, 2), lf=(.050, .04, .10, 6, 32), rf=(-.050, -.05, .080, -6, 46), rw=(-.10, .94, -.33))), (1.5, D(h=(0, .088, 0), hd=(0, 2, -4), lf=(.050, .03, .112, 6, 30), rf=(-.050, -.05, .092, -6, 48), rw=(-.20, .92, -.34))), (2.25, D(h=(-.006, .070, 0), hr=(-12, 0, -2), lf=(.050, .02, .095, 6, 30), rf=(-.050, -.06, .075, -6, 46)))]
     c['magic_idle'] = c['magic_battle_idle'] = Clip(3.0, idle, bob, loop=True, breathe=.6)
+    # drifting down under the open parasol, both hands on the handle, feet dangling; the skirt hangs as always
+    gl = {**DEFAULT, **D(h=(0, .035, 0), hr=(0, 2, 0), s=(0, -3, 0), hd=(0, 8, 4), r=(-.02, .42, .78, .66), rw=(0, 1, -.06), lo=(1, -.11), l=(.1, .3, .8, .6), g=(1, 1), lf=(0.045, -0.030, 0.025, 6, 52), rf=(-0.045, -0.118, -0.005, -6, 60))}
+    c['magic_glide'] = Clip(2.4, gl, [(.6, D(hr=(3, 2, 3), hd=(0, 9, -2), lf=(0.045, -0.006, 0.035, 6, 48), rf=(-0.045, -0.134, 0.005, -6, 64))), (1.2, D(h=(0, .050, 0), hd=(0, 6, -4), lf=(0.045, -0.038, 0.030, 6, 54), rf=(-0.045, -0.102, 0.005, -6, 58))), (1.8, D(hr=(-3, 2, -3), hd=(0, 9, 2), lf=(0.045, -0.070, 0.005, 6, 60), rf=(-0.045, -0.046, 0.025, -6, 52)))], loop=True)
     st = {**c['lance_idle'].base}; c['lance_idle'] = c['lance_battle_idle'] = Clip(2.6, st, [(1.3, D(h=(0, -.035, 0), hd=(0, 2, 4)))], loop=True, breathe=.9)
     # knocked down: she folds onto her knees inside the skirt, never onto her back
     b = {**C.STANCE['lance'], **D(lo=(0, 0))}; b = {k: _soft(k, v, False) if k in ('h', 'hr', 's', 'hd', 'lf', 'rf') else v for k, v in b.items()}

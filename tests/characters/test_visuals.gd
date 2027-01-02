@@ -105,6 +105,7 @@ func test_townsfolk_and_elin() -> void:
 			check(elin.resolve(c) == StringName(w + "_" + c), "elin has %s_%s" % [w, c])
 	for c: String in HERO_CLIPS:
 		check(elin.has_clip(c), "elin has " + c)
+	check(elin.resolve("glide") == &"magic_glide" and elin.clip_info("glide").loop, "elin glides under her open parasol")
 	# her skirt must always hang and cover her, so no clip may tip her over
 	var hips := elin.skeleton.find_bone("Hips")
 	for c: String in elin._info:
