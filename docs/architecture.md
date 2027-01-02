@@ -140,4 +140,4 @@ same script. A test extends `TestCase`, has `test_*` methods that may `await`, a
 | `sync_party()` | Matches the party to those flags and fills free places |
 | `guest`, `set_guest(id)`, `guest_member()` | One hero who fights beside the party without a place. Raised to the party's level. Setting their `join_<id>` flag ends the visit. Saved |
 
-A hero who joins late wears `join_weapon` and `join_armor` from their data and starts at the party's level.
+A hero who joins starts at the party's level. From `Rules.LATE_JOIN_LEVEL` they also wear `join_weapon` and `join_armor` from their data.

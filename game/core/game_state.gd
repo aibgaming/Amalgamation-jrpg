@@ -129,7 +129,7 @@ func set_guest(id: StringName) -> void:
 		return
 	guest = id
 	if id:
-		_catch_up(member(id))
+		catch_up(member(id))
 	Events.party_changed.emit()
 
 
@@ -137,10 +137,14 @@ func guest_member() -> PartyMember:
 	return members.get(guest)
 
 
-func _catch_up(m: PartyMember) -> void:
+## Raises a hero to the party's level and rests them. Late in the game they also bring better gear.
+func catch_up(m: PartyMember) -> void:
 	if m.level < party_level():
 		m.set_level(party_level())
 	var d := m.def()
+	if m.level < Rules.LATE_JOIN_LEVEL:
+		m.restore()
+		return
 	if d.join_weapon and m.weapon == d.start_weapon:
 		m.weapon = d.join_weapon
 	if d.join_armor and m.armor == d.start_armor:
@@ -279,7 +283,7 @@ func set_flag(flag: StringName, value: Variant = true) -> void:
 		if id == guest:
 			guest = &""
 		if members.has(id) and id not in active:
-			_catch_up(member(id))
+			catch_up(member(id))
 	Events.flag_changed.emit(flag, value)
 
 

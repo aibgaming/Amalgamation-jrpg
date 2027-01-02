@@ -90,6 +90,8 @@ func jump_to_chapter(number: int, match_level := true) -> void:
 
 ## Puts any hero in the party, whatever the story says. A full party gives up its last place.
 func add_to_party(id: StringName, lead := false) -> void:
+	if id not in GameState.active:
+		GameState.catch_up(GameState.member(id))
 	GameState.set_flag(StringName("dev_" + id))
 	if GameState.guest == id:
 		GameState.set_guest(&"")

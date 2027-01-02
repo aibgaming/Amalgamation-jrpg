@@ -3,6 +3,7 @@ extends RefCounted
 ## Shared game constants and the two weapon triangles. No state.
 
 const PARTY_SIZE := 4
+const LATE_JOIN_LEVEL := 20                ## from here, newcomers wear their join_weapon and join_armor
 const LEVEL_CAP := 99
 
 const STATS: Array[StringName] = [&"hp", &"mp", &"strength", &"magic", &"endurance", &"agility", &"luck"]
