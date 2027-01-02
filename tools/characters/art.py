@@ -8,12 +8,12 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); GODOT = os.environ.get('GODOT', 'godot'); PROJECT = os.environ.get('PROJECT', ROOT)
 def render(jobs):
     f = tempfile.mktemp('.json'); json.dump(jobs, open(f, 'w'))
-    subprocess.run(['xvfb-run', '-a', GODOT, '--path', PROJECT, '--rendering-method', 'gl_compatibility', '--audio-driver', 'Dummy', '--fixed-fps', '60', '--script', os.path.join(PROJECT, 'art_render.gd') if PROJECT != ROOT else 'res://tools/characters/art_render.gd', '--', f], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=110)
+    subprocess.run(['xvfb-run', '-a', GODOT, '--path', PROJECT, '--rendering-method', 'gl_compatibility', '--audio-driver', 'Dummy', '--fixed-fps', '60', '--script', os.path.join(PROJECT, 'art_render.gd') if PROJECT != ROOT else 'res://tools/characters/art_render.gd', '--', f], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
 def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(p, 'rb').read()).decode()
 def halftone(i, c, x, y, w, h, ang, step=26, r0=11):
     o = ''
     n = int(w/step); m = int(h/step)
-    for a in range(n):
+    for a in range(2, n):
         for b in range(m):
             r = r0*(1-a/n)**.8*(.55+.45*(b/m)); o += f'<circle cx="{a*step+(b%2)*step/2:.0f}" cy="{b*step:.0f}" r="{r:.1f}"/>' if r > .8 else ''
     return f'<g transform="translate({x} {y}) rotate({ang})" fill="{c}">{o}</g>'
@@ -35,11 +35,13 @@ def main(ids):
     for c in ids:
         base = f'res://assets/characters/{c}/{c}.tscn'
         for kind, (w, h) in (('portrait', (1200, 1500)), ('splash', (1920, 1080))):
-            _, ex, yaw, y, dist, fov, roll, x, sun = heroes.ART[c][kind][:9]; jobs.append(dict(scene=base, clip='art_'+kind, expr=ex, yaw=yaw, y=y, dist=dist, fov=fov, roll=roll, x=x, sun=sun, w=w, h=h, out=f'{t}/{c}_{kind}.png', weapon=heroes.WEAPON[c]))
+            _, ex, yaw, y, dist, fov, roll, x, sun = heroes.ART[c][kind][:9]; jobs.append(dict(scene=base, clip='art_'+kind, expr=ex, yaw=yaw, y=y, dist=dist, fov=fov, roll=roll, x=x, sun=sun, w=w, h=h, out=f'{t}/{c}_{kind}.png', weapon='none' if kind == 'portrait' and heroes.WEAPON[c] == 'magic' else heroes.WEAPON[c]))
         yaw = heroes.ART[c]['portrait'][2]; sun = heroes.ART[c]['portrait'][8]
         jobs.append(dict(scene=base, clip='art_portrait', expr='neutral', yaw=yaw, y=.10, x=0, el=-2, on_head=True, dist=1.5, fov=16, roll=3, sun=sun, w=640, h=640, out=f'{t}/{c}_face.png', weapon='none'))
         jobs.append(dict(scene=base, clip='art_portrait', expr='angry', yaw=yaw*.5-4, y=.085, x=0, el=0, on_head=True, dist=1.2, fov=5.2, roll=5, sun=sun, w=1920, h=440, out=f'{t}/{c}_cut.png', weapon='none'))
-    for i in range(0, len(jobs), 4): render(jobs[i:i+4])
+    subprocess.run([GODOT, '--headless', '--path', PROJECT, '--import'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as ex: list(ex.map(render, [jobs[i:i+4] for i in range(0, len(jobs), 4)]))
     out = []
     for c in ids:
         d = f'{ROOT}/assets/splash/{c}'; os.makedirs(d, exist_ok=True); acc = heroes.PALETTE[c][0]; ink = heroes.ART[c].get('ink', '#14131c')
