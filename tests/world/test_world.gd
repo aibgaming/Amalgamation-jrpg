@@ -494,3 +494,62 @@ func test_falling_out_of_a_dungeon_brings_you_back() -> void:
 				var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(dir.x, 0, dir.y) * 6.0, CombatActor.LAYER_WORLD)
 				check(not space.intersect_ray(ray).is_empty(), "%s: open above the wall at %s" % [id, cell])
 		await _close()
+
+
+## From wherever the leader can stand, the close view of a townsperson has nothing in the way.
+func test_talk_camera_sees_every_townsperson() -> void:
+	for id in LOCATIONS:
+		GameState.new_game()
+		for flag: String in ["story_started", "intro_done", "elin_aboard"]:
+			WorldBridge.set_flag(flag)
+		var city := await _open(id)
+		await _talk_through()
+		var leader: WorldExplorer = city.player
+		leader.set_physics_process(false)
+		for it in city._items:
+			if it.talk.is_empty() or SpeakerStage.has_model(it.figure.id):
+				continue
+			var stood := 0
+			for a in 8:
+				var dir := Vector3.BACK.rotated(Vector3.UP, TAU * a / 8.0)
+				var at := it.global_position + dir * 1.8
+				if leader._beside(it.global_position + dir * 0.4, dir * 1.4).distance_to(at) > 0.1:
+					continue
+				stood += 1
+				leader.global_position = at
+				var cam := TalkCamera.start(city, it.figure, "", null)
+				check_eq(cam.open_rays, TalkCamera.RAYS, "%s: clear view in '%s' from side %d" % [id, it.prompt, a])
+				cam.free()
+			check(stood >= 2, "%s: room to stand in '%s'" % [id, it.prompt])
+		await _close()
+
+
+func test_talk_camera_comes_and_goes() -> void:
+	WorldBridge.start_story()
+	WorldBridge.set_flag("intro_done")
+	var city := await _open(&"kilowatt")
+	await _talk_through()
+	var leader: WorldExplorer = city.player
+	for who: String in ["the off-duty guard", "Auntie Fuse"]:
+		var it: WorldInteractable = city._items.filter(func(i: WorldInteractable) -> bool: return i.prompt == "Talk to " + who)[0]
+		for a in 8:
+			var dir := Vector3.BACK.rotated(Vector3.UP, TAU * a / 8.0)
+			leader.global_position = it.global_position + dir * 0.9 + Vector3.UP * 0.1
+			if leader._beside(leader.global_position, dir).distance_to(leader.global_position) > 0.9:
+				break
+		await _frames(5)
+		it.used.emit()
+		check(city.talk_cam.current, "%s: the close view takes over" % who)
+		await _frames(50)
+		check(leader.global_position.distance_to(it.global_position) > 1.2, "%s: the leader steps back" % who)
+		var ahead := -leader.figure.global_basis.z
+		check(ahead.dot((it.global_position - leader.global_position).normalized()) > 0.9, "%s: the leader looks at them" % who)
+		await _talk_through()
+		if who == "Auntie Fuse":
+			await _frames(50)
+			check(Menus.shop != null and city.talk_cam.current, "the view stays on the keeper while the shop is open")
+			Menus.close()
+		await _frames(50)
+		check(leader.camera.current, "%s: the view goes back behind the leader" % who)
+		check(not is_instance_valid(city.talk_cam), "%s: the close camera is gone" % who)
+	await _close()

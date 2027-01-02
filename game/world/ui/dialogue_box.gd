@@ -191,6 +191,15 @@ func _next() -> void:
 	_show_speaker("ovi" if who == "masked" else who, l.get("mood", "auto"))
 
 
+## Name shown on the current line.
+func voice() -> String:
+	return _panel.speaker
+
+
+func typing() -> bool:
+	return not _panel.done() and _panel.hold <= 0.0
+
+
 ## Two small stages take turns, so the speaker who leaves stays alive until gone.
 func _show_speaker(who: String, mood: String) -> void:
 	if _skipping:

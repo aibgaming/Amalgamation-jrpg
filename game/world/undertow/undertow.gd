@@ -382,7 +382,7 @@ func _people() -> void:
 	person("", at(9.2, 9.65), 0.0, "the fishmonger", [["", "ut_fish_1"], ["undertow_clear", "ut_fish_2"]], {"kind": "worker", "pose": "work", "coat": "ff7a66", "trim": "fff8ec", "legs": "2a5a70", "skin": "c08a60", "hair": "2a1a14"})
 	person("", at(4, 11.2), -1.0, "Grandmother Sol", [["", "ut_gran_1"], ["undertow_clear", "ut_gran_2"]], {"kind": "dress", "pose": "relax", "coat": "12a8a8", "trim": "ffc04a", "legs": "0e4a56", "skin": "7a4a30", "hair": "f0f4f8", "h": 0.9})
 	person("", at(20.5, 12.6), 1.4, "the lighthouse keeper", [["", "ut_light_1"], ["undertow_clear", "ut_light_2"]], {"kind": "raincoat", "pose": "look", "coat": "ffe08a", "trim": "ff5a4a", "legs": "4a5a6a", "skin": "f0c8a8", "hair": "c85a2a", "h": 1.06})
-	person("", at(10.3, 20.6), 0.4, "the ticket boy", [["", "ut_boy_1"], ["ut_harbour", "ut_boy_2"]], {"kind": "boy", "pose": "wave", "coat": "2a6a9a", "trim": "ffffff", "legs": "1a3a5a", "skin": "a0683e", "hair": "1a1018"})
+	person("", at(13.3, 20.6), 0.4, "the ticket boy", [["", "ut_boy_1"], ["ut_harbour", "ut_boy_2"]], {"kind": "boy", "pose": "wave", "coat": "2a6a9a", "trim": "ffffff", "legs": "1a3a5a", "skin": "a0683e", "hair": "1a1018"})
 	if WorldBridge.guest() == &"":
 		person("elin", at(13.3, 0.6), 2.7, "???", [["", "ut_elin_1"], ["undertow_clear", "ut_elin_2"]], {}, "join_elin")
 

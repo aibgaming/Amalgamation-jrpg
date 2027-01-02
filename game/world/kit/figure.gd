@@ -60,7 +60,8 @@ func _process(_delta: float) -> void:
 
 func _clear_lens(cam: Camera3D) -> void:
 	var fade := 0.0
-	if cam and not cam.is_in_group("close_up"):
+	# In a conversation everyone but the person in view still gets out of the way.
+	if cam and (not cam.is_in_group("close_up") or (cam is TalkCamera and cam.subject != self)):
 		var p := cam.global_position
 		var body := Vector3(global_position.x, clampf(p.y, global_position.y, global_position.y + 1.7), global_position.z)
 		fade = 1.0 - smoothstep(LENS_NEAR, LENS_FAR, p.distance_to(body))
