@@ -32,7 +32,6 @@ var _targets: Array[BattleUnit] = []
 var _target_index := 0
 var _targeting := false
 var _from_list := false
-var _analyze := false
 var _skipping := false
 var _playing := false
 var _last_command := {}
@@ -40,6 +39,7 @@ var _last_skill := {}
 var _snapshot := {}
 var _defeat: DefeatScreen
 var _cut_in: CutIn
+var _notes: FieldNotes
 var _cut_in_art := {}
 ## One cut-in a phase, so it stays a treat.
 var _cut_in_ready := true
@@ -98,13 +98,16 @@ func _build_hud() -> void:
 	results = ResultScreen.new()
 	_defeat = DefeatScreen.new()
 	_cut_in = CutIn.new()
-	for c: Control in [overlay, strip, icons, menu, list, _cut_in, finisher_overlay, results, _defeat]:
+	_notes = FieldNotes.new()
+	for c: Control in [overlay, strip, icons, menu, list, _notes, _cut_in, finisher_overlay, results, _defeat]:
 		hud.add_child(c)
 	menu.hovered.connect(_on_command_hovered)
 	menu.chosen.connect(_on_command_chosen)
 	list.hovered.connect(_on_skill_hovered)
 	list.chosen.connect(_on_skill_chosen)
 	list.cancelled.connect(_back_to_menu)
+	_notes.shown.connect(_on_notes_shown)
+	_notes.closed.connect(_on_notes_closed)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	menu.hide()
@@ -112,7 +115,7 @@ func _build_hud() -> void:
 
 func _layout() -> void:
 	UiKit.fit(hud)
-	for c: Control in [overlay, _cut_in, finisher_overlay, results, _defeat]:
+	for c: Control in [overlay, _notes, _cut_in, finisher_overlay, results, _defeat]:
 		c.size = hud.size
 	strip.position = Vector2(hud.size.x - 24, hud.size.y - 128)
 	icons.position = Vector2(hud.size.x - 70, 66)
@@ -124,6 +127,7 @@ func _begin() -> void:
 		a.queue_free()
 	actors.clear()
 	_roused.clear()
+	overlay.boss_status = {}
 	_place(engine.party, PARTY_Z, 0.0, 2.1)
 	_place(engine.enemies, ENEMY_Z, PI, 2.6)
 	strip.setup(engine.party)
@@ -266,6 +270,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var used := true
 	if results.handle(event) or _defeat.handle(event):
 		pass
+	elif _notes.handle(event):
+		pass
+	elif _choosing() and (event.is_action_pressed(&"battle_analyze") \
+			or UiInput.clicked(event) and overlay.help_rect().has_point(UiInput.at(hud, event))):
+		_open_notes()
 	elif _targeting:
 		used = _target_input(event)
 	elif menu.active and menu.handle(event):
@@ -274,12 +283,51 @@ func _unhandled_input(event: InputEvent) -> void:
 		Audio.play_sfx(&"ui_move")
 	elif _playing and event.is_action_pressed(&"skip_animation"):
 		_skipping = true
-	elif event.is_action_pressed(&"battle_analyze"):
-		_analyze = not _analyze
 	else:
 		used = false
 	if used:
 		get_viewport().set_input_as_handled()
+
+
+# --- Field notes ---
+
+func _choosing() -> bool:
+	return _targeting or menu.active or list.active
+
+
+func _open_notes() -> void:
+	Audio.play_sfx(&"ui_open")
+	menu.hide()
+	list.hide()
+	overlay.set_targets([])
+	strip.hide()
+	overlay.hint = ""
+	vfx.aura_off()
+	_notes.open(engine, _targets[_target_index] if _targeting else null)
+
+
+func _on_notes_shown(u: BattleUnit) -> void:
+	_show_only(null)
+	for other: BattleActor in actors.values():
+		if other.unit.is_party != u.is_party and other.unit.is_party:
+			other.hide()
+	var a := actor(u)
+	var out := -signf(a.home.z)
+	var look := a.center()
+	# Stand the subject in the left third, clear of the sheet.
+	camera.shot(_back(look + Vector3(0.9 * out, 0.1, 3.9 * out), look, a.height) + Vector3(1.3 * out, 0, 0), look + Vector3(1.3 * out * clampf(a.height / 2.4, 1.0, 1.6), 0, 0), 46, 8.0)
+
+
+func _on_notes_closed() -> void:
+	Audio.play_sfx(&"ui_close")
+	strip.show()
+	_show_only(_hero)
+	if _targeting:
+		_show_target()
+	elif list.active:
+		list.resume()
+	else:
+		menu.resume()
 
 
 # --- Choosing a command ---
@@ -297,6 +345,8 @@ func _open_menu(u: BattleUnit) -> void:
 
 
 func _process(delta: float) -> void:
+	overlay.help = _choosing() and not _notes.active
+	overlay.quiet = _notes.active or results.visible or finisher_overlay.visible
 	if _hero and (menu.visible or list.visible):
 		# The commands hang beside the hero and follow the camera.
 		var a := actor(_hero)
@@ -473,7 +523,7 @@ func _show_target() -> void:
 	var entries: Array[Dictionary] = []
 	for t in chosen:
 		entries.append({"unit": t, "node": actor(t).visual, "height": actor(t).height, "accent": _hero.color,
-			"affinity": engine.known_affinity(_hero, t, _skill), "analyze": _analyze})
+			"affinity": engine.known_affinity(_hero, t, _skill)})
 	overlay.set_targets(entries)
 	strip.target_ids = chosen.map(func(t: BattleUnit) -> String: return String(t.id))
 	var focus := Vector3.ZERO
@@ -517,9 +567,6 @@ func _target_input(event: InputEvent) -> bool:
 	elif UiInput.pressed(event, "cancel", false) or UiInput.clicked(event, MOUSE_BUTTON_RIGHT):
 		Audio.play_sfx(&"ui_cancel")
 		_cancel_target()
-	elif event.is_action_pressed(&"battle_analyze"):
-		_analyze = not _analyze
-		_show_target()
 	else:
 		return false
 	return true
@@ -634,6 +681,9 @@ func _play(events: Array[Dictionary]) -> void:
 				await _play_escape(e.success)
 			"battle_end":
 				pass
+			"gimmick":
+				_show_result(e)
+				await _wait(0.7 if e.text != "" else 0.0)
 			_:
 				_show_result(e)
 				await _wait(0.3)
@@ -837,6 +887,15 @@ func _show_result(e: Dictionary) -> void:
 			overlay.number(at, str(e.amount), UiKit.AILMENT_COLORS.get(String(e.ailment), UiKit.PAPER))
 		"recover":
 			a.rest()
+		"gimmick":
+			overlay.boss_status = e.status
+			if e.text != "":
+				overlay.callout(e.text, UiKit.HEAL if e.good else UiKit.ALERT)
+				vfx.lift(a, UiKit.HEAL if e.good else UiKit.ALERT, not e.good)
+				Audio.play_sfx(&"stun" if e.good else &"peril")
+		"note":
+			overlay.note(e.text)
+			Audio.play_sfx(&"quest_update")
 
 
 func _callout_for(group: Array[Dictionary]) -> void:

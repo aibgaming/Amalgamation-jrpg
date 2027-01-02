@@ -19,6 +19,8 @@ var outcome := ""
 var last_actor: BattleUnit
 ## "solo" or "party". Which finisher the scene should show on victory.
 var finisher := ""
+## The puzzle of a boss fight, or null.
+var gimmick: BossGimmick
 var _order: Array[BattleUnit] = []
 var _turn := 0
 var _acted := {}
@@ -50,6 +52,7 @@ func setup(p_party: Array[BattleUnit], p_enemies: Array[BattleUnit], p_opening: 
 	enemies = p_enemies
 	opening = p_opening
 	opener_id = p_opener
+	gimmick = BossGimmick.for_foes(enemies)
 	if p_seed != 0:
 		rng.seed = p_seed
 	else:
@@ -104,9 +107,19 @@ func known_affinity(user: BattleUnit, target: BattleUnit, skill: BattleSkill) ->
 	if skill.kind != &"attack":
 		return ""
 	var type := BattleMath.attack_type_of(user, skill)
-	if target.known.has(type) or type in [&"almighty", &"shot"]:
-		return BattleMath.reaction(user, target, skill)
-	return "unknown"
+	var usual := BattleMath.reaction(user, target, skill)
+	var twisted := reaction(user, target, skill)
+	if twisted != usual and gimmick.knows(gimmick.react_note()):
+		return twisted
+	return usual if target.known.has(type) or type in [&"almighty", &"shot"] else &"unknown"
+
+
+## The reaction right now, including whatever a boss is up to.
+func reaction(user: BattleUnit, target: BattleUnit, skill: BattleSkill) -> StringName:
+	var usual := BattleMath.reaction(user, target, skill)
+	if gimmick and target == gimmick.boss:
+		return gimmick.react(BattleMath.attack_type_of(user, skill), skill, usual)
+	return usual
 
 
 func use(user: BattleUnit, skill: BattleSkill, target: BattleUnit = null) -> Array[Dictionary]:
@@ -224,12 +237,18 @@ func _apply(user: BattleUnit, skill: BattleSkill, t: BattleUnit, ev: Array[Dicti
 
 
 func _apply_damage(user: BattleUnit, skill: BattleSkill, t: BattleUnit, ev: Array[Dictionary]) -> String:
-	var aff := String(BattleMath.reaction(user, t, skill))
-	t.learn(BattleMath.attack_type_of(user, skill))
+	var aff := String(reaction(user, t, skill))
+	var type := BattleMath.attack_type_of(user, skill)
+	var puzzle := gimmick if gimmick and t == gimmick.boss else null
+	# A blow the puzzle stopped says nothing about the foe's own nature.
+	if aff != "null" or BattleMath.reaction(user, t, skill) == &"null":
+		t.learn(type)
 	if t.guarding and aff == "weak":
 		aff = "normal"
 	if aff == "null":
 		ev.append({"type": "null", "target": t})
+		if puzzle:
+			puzzle.blocked(type, ev)
 		return "null"
 	var landed := 0
 	var any_crit := false
@@ -243,7 +262,12 @@ func _apply_damage(user: BattleUnit, skill: BattleSkill, t: BattleUnit, ev: Arra
 		any_crit = any_crit or crit
 		landed += 1
 		var victim := user if aff == "repel" else t
-		var dmg := maxi(1, roundi(BattleMath.damage(user, victim, skill, crit) * rng.randf_range(0.95, 1.05)))
+		var scale := rng.randf_range(0.95, 1.05)
+		if puzzle and aff not in ["repel", "drain"]:
+			scale *= puzzle.hit(type, skill, ev)
+		if gimmick and user == gimmick.boss:
+			scale *= gimmick.fury
+		var dmg := maxi(1, roundi(BattleMath.damage(user, victim, skill, crit) * scale))
 		if aff == "drain":
 			dmg = mini(dmg, t.max_hp - t.hp)
 			t.hp += dmg
@@ -257,6 +281,8 @@ func _apply_damage(user: BattleUnit, skill: BattleSkill, t: BattleUnit, ev: Arra
 	if aff in ["repel", "drain"]:
 		return aff
 	if t.alive():
+		if puzzle:
+			puzzle.struck(type, skill, landed, ev)
 		if skill.ailment:
 			_try_ailment(skill, t, ev)
 		_apply_buffs(skill, t, ev)
@@ -359,8 +385,13 @@ func _begin_phase(is_party_phase: bool) -> Array[Dictionary]:
 	if party_phase:
 		count += bonus_icons
 		bonus_icons = 0
+	elif gimmick and gimmick.lost_icons > 0:
+		count = maxi(1, count - gimmick.lost_icons)
+		gimmick.lost_icons = 0
 	icons.start(count)
 	var ev: Array[Dictionary] = [{"type": "phase", "party": party_phase, "round": round_number}, _icons_event("start")]
+	if gimmick and gimmick.boss.alive():
+		gimmick.phase_started(party_phase, round_number, ev)
 	ev.append_array(_settle_turn())
 	return ev
 
