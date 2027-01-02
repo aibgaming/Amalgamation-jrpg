@@ -36,13 +36,17 @@ func _init() -> void:
 
 ## Brings a hero on stage. Badly hurt heroes look it.
 func cast(m: PartyMember) -> void:
-	if not _cast.has(m.id):
-		var model := Assets.character_model(m.id)
+	show_hero(m.id, "hurt" if m.hp <= m.max_hp() * 0.25 else "auto")
+
+
+func show_hero(id: StringName, resting := "auto") -> void:
+	if not _cast.has(id):
+		var model := Assets.character_model(id)
 		model.rotation.y = PI - 0.16
 		add_child(model)
-		_cast[m.id] = model
-	var next: Node3D = _cast[m.id]
-	_resting = "hurt" if m.hp <= m.max_hp() * 0.25 else "auto"
+		_cast[id] = model
+	var next: Node3D = _cast[id]
+	_resting = resting
 	if next == _now:
 		if _mood <= 0.0:
 			_now.set_expression(_resting)
