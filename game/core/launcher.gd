@@ -5,7 +5,6 @@ extends Control
 const BOSSES := [[&"night_shift", &"substation_zero", 1], [&"tenant", &"hollow_granary", 2],
 	[&"mother_crucible", &"annealing_works", 3], [&"last_ferry", &"drowned_terminal", 4],
 	[&"ovi", &"seam", 5], [&"partition", &"seam", 5]]
-const ENDING := "res://game/world/ending/ending.tscn"
 const PHOTOS := "res://assets/environments/postcards/%s.jpg"
 
 var menu: ShardList
@@ -47,7 +46,9 @@ func _ready() -> void:
 			"hint": "Walk around any city or dungeon."},
 		{"label": "World map", "photo": &"world_map", "accent": Color("5fbf3a"), "run": _go.bind(SceneRouter.WORLD_MAP),
 			"hint": "Travel between the cities."},
-		{"label": "Ending", "hero": &"elin", "accent": Color("c9a0ff"), "run": _go.bind(ENDING),
+		{"label": "Prologue", "boss": &"ovi", "accent": Color("8a5cff"), "run": _prologue,
+			"hint": "How the story opens: the night the worlds met."},
+		{"label": "Ending", "hero": &"elin", "accent": Color("c9a0ff"), "run": _go.bind(Ending.PATH),
 			"hint": "How the story closes, credits included. Spoilers."},
 		{"label": "Dev mode", "hero": &"samira", "accent": Color("ff4f5e"), "run": DevMode.toggle,
 			"hint": "Levels, skills, gear and cheats. %s opens it anywhere." % Controls.label(&"dev_mode")},
@@ -140,6 +141,11 @@ func _close() -> void:
 func _go(path: String) -> void:
 	SaveManager.practice = true
 	SceneRouter.travel(path, _now.accent)
+
+
+func _prologue() -> void:
+	GameState.new_game()
+	_go(Prologue.PATH)
 
 
 func _leave() -> void:
