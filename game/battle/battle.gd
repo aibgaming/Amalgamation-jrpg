@@ -243,16 +243,34 @@ func _process(delta: float) -> void:
 		var chest := a.global_position + Vector3.UP * 1.45
 		if not camera.is_position_behind(chest):
 			var p := camera.unproject_position(chest) / hud.scale + Vector2(150, -170)
-			p = p.clamp(Vector2(520, 150), Vector2(hud.size.x - 720, hud.size.y - 640))
+			p = p.clamp(Vector2(430, 150), Vector2(hud.size.x - 720, hud.size.y - 640))
 			menu.position = UiKit.damp2(menu.position, p, 12.0, UiKit.real(delta))
 			list.position = menu.position + Vector2(20, 10)
 
 
 func _command_shot() -> void:
 	_show_only(_hero)
-	var a := actor(_hero)
-	var p := a.home
-	camera.shot(p + Vector3(1.25, 1.75, 3.5), Vector3(p.x * 0.75 + 0.75, _eye_line(), -2.2), 46, 7.0, 0.0, 0.06)
+	_frame_hero(Vector3.ZERO, 7.0)
+
+
+## Hero on the left, commands beside them, foes clear of the commands on the right.
+## The camera swings further round for the wider skill list.
+func _frame_hero(nudge: Vector3, rate: float) -> void:
+	var foes := engine.living(engine.enemies)
+	var middle := Vector3(0, 0, ENEMY_Z)
+	if not foes.is_empty():
+		middle = Vector3.ZERO
+		for f in foes:
+			middle += actor(f).home / foes.size()
+	var home := actor(_hero).home
+	var ahead := (middle - home).normalized()
+	var swing := deg_to_rad(50.0 + (6.0 if foes.size() > 1 else 0.0) + (10.0 if list.active else 0.0))
+	var eye := home - ahead.rotated(Vector3.UP, swing) * 3.7 + Vector3.UP * 1.75
+	# Turn from the hero until they stand near the left edge.
+	var to_hero := Vector3(home.x - eye.x, 0, home.z - eye.z).normalized()
+	var look := eye + to_hero.rotated(Vector3.UP, -deg_to_rad(25.0)) * 6.0
+	look.y = _eye_line()
+	camera.shot(eye + nudge, look, 46, rate, nudge.x * 0.05, 0.06)
 
 
 ## Look a little higher while the foes hang in the air.
@@ -271,12 +289,11 @@ func _on_command_hovered(command: String) -> void:
 	a.ready_up(COMMAND_READY[command])
 	Audio.play_sfx(&"ui_stance", 0.8)
 	# Each option leans the camera a little, so moving the cursor moves the scene.
-	var p := a.home
 	var nudge: Vector3 = {
 		"attack": Vector3(0.0, -0.25, -0.35), "skill": Vector3(0.3, 0.2, 0.1),
 		"shoot": Vector3(0.45, -0.05, -0.5), "defend": Vector3(-0.1, -0.35, 0.25),
 	}.get(command, Vector3.ZERO)
-	camera.shot(p + Vector3(1.25, 1.75, 3.5) + nudge, Vector3(p.x * 0.75 + 0.75, _eye_line(), -2.2), 46, 8.0, nudge.x * 0.05, 0.06)
+	_frame_hero(nudge, 8.0)
 	overlay.hint = {
 		"attack": "Strike with your %s." % _hero.weapon_type, "skill": "Use a learned skill.",
 		"shoot": BattleSkill.basic_shoot().description, "defend": "Halve damage, hide your weakness and recover a little MP.",
@@ -348,6 +365,7 @@ func _on_skill_hovered(s: BattleSkill) -> void:
 	a.ready_up("ready_item" if s.item else ("ready_attack" if s.is_melee() else "ready_skill"))
 	vfx.aura(a, UiKit.element_color(s, _hero.color))
 	overlay.hint = s.description
+	_frame_hero(Vector3.ZERO, 8.0)
 
 
 func _on_skill_chosen(s: BattleSkill) -> void:
