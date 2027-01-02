@@ -143,7 +143,8 @@ func finisher_strike(actor: CombatEnemy, kills: bool, in_air: bool) -> void:
 
 
 func battle_transition(ambushed: bool) -> void:
-	flash_requested.emit(Color("ff3355") if ambushed else Color.WHITE, 0.45)
+	# Kept soft, because the screen shatters right after.
+	flash_requested.emit(Color(Color("ff3355") if ambushed else Color.WHITE, 0.4), 0.3)
 	Feedback.rumble(0.5, 1.0, 0.3)
 	Audio.play_sfx(&"battle_start")
 
