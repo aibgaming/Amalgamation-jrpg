@@ -17,6 +17,9 @@ var _open := 0.0
 var _clock := 0.0
 var _notice := ""
 var _notice_t := 9.0
+var _leaving := false
+var _title := ""
+var _title_t := 0.0
 
 
 func _ready() -> void:
@@ -99,11 +102,23 @@ func _say(text: String) -> void:
 	_notice_t = 0.0
 
 
+## Folds the screen away and frees it. It takes no more input.
+func leave() -> void:
+	_leaving = true
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_process_unhandled_input(false)
+	sections.leave()
+	list.leave()
+
+
 func _process(delta: float) -> void:
 	delta = UiKit.real(delta)
 	_clock += delta
 	_notice_t += delta
-	_open = UiKit.damp(_open, 1.0, 9.0, delta)
+	_title_t += delta
+	_open = UiKit.damp(_open, 0.0 if _leaving else 1.0, 16.0 if _leaving else 9.0, delta)
+	if _leaving and _open < 0.03:
+		queue_free()
 	_accent = _accent.lerp(_accent_to, 1.0 - exp(-9.0 * delta))
 	_mat.set_shader_parameter("accent", _accent)
 	_mat.set_shader_parameter("open", _open)
@@ -116,16 +131,23 @@ func _process(delta: float) -> void:
 func draw_title(title: String) -> void:
 	# Long names shrink to stay on the ink side of the seam.
 	var px := int(minf(120.0, 120.0 * 680.0 / UiKit.text_width(title.to_upper(), 120)))
-	UiKit.rot(self, Vector2(620 - (1.0 - _open) * 500, 166), -0.045)
-	UiKit.text(self, Vector2(7, 7), title.to_upper(), px, _accent)
-	UiKit.text(self, Vector2.ZERO, title.to_upper(), px, UiKit.PAPER, 0, 14)
+	if title != _title:
+		_title = title
+		_title_t = 0.0
+	# A new title lands like a stamp: large and tilted, then square on its mark.
+	var land := exp(-_title_t * 16.0)
+	UiKit.rot(self, Vector2(620 - (1.0 - _open) * 900 - land * 40.0, 166), -0.045 - land * 0.09, Vector2.ONE * (1.0 + land * 0.28))
+	var ink := 1.0 - land * 0.7
+	var shift := 7.0 + land * 26.0
+	UiKit.text(self, Vector2(shift, shift), title.to_upper(), px, Color(_accent, ink))
+	UiKit.text(self, Vector2.ZERO, title.to_upper(), px, Color(UiKit.PAPER, ink), 0, 14, Color(UiKit.INK, ink))
 	UiKit.rot_end(self)
 	if list.rows.is_empty():
 		UiKit.text(self, Vector2(660, 300), "Nothing here", 40, UiKit.ASH)
 
 
 func draw_footer() -> void:
-	var y := size.y - 74
+	var y := size.y - 74 + (1.0 - _open) * 130.0
 	if hint != "":
 		var w := UiKit.text_width(hint, 30) + 90
 		UiKit.shard(self, Vector2(470, y), Vector2(w, 50), UiKit.INK)

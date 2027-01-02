@@ -23,6 +23,11 @@ var _top := 0
 var _open := 0.0
 var _slide := {}
 var _time := 0.0
+## The scroll position on screen, easing toward _top.
+var _view := 0.0
+## Runs down from 1 on the row that was just chosen.
+var _flash := 0.0
+var _leaving := false
 
 
 func _ready() -> void:
@@ -36,6 +41,14 @@ func fill(p_rows: Array[Dictionary], start := 0, animate := true) -> void:
 	if animate:
 		_open = 0.0
 		_slide.clear()
+		_view = _top
+		_flash = 0.0
+
+
+## Slides the rows back out.
+func leave() -> void:
+	active = false
+	_leaving = true
 
 
 func focus(on := true) -> void:
@@ -74,6 +87,7 @@ func confirm() -> void:
 	if rows[index].get("dim", false):
 		Audio.play_sfx(&"ui_error")
 	else:
+		_flash = 1.0
 		chosen.emit(index)
 
 
@@ -129,7 +143,9 @@ func _process(delta: float) -> void:
 		return
 	delta = UiKit.real(delta)
 	_time += delta
-	_open = UiKit.damp(_open, 1.0, 13.0, delta)
+	_open = UiKit.damp(_open, 0.0 if _leaving else 1.0, 13.0, delta)
+	_view = UiKit.damp(_view, _top, 20.0, delta)
+	_flash = UiKit.damp(_flash, 0.0, 9.0, delta)
 	for i in rows.size():
 		_slide[i] = UiKit.damp(_slide.get(i, 0.0), 1.0 if i == index else 0.0, 22.0, delta)
 	queue_redraw()
@@ -141,24 +157,25 @@ func _lean(y: float) -> float:
 
 func _draw() -> void:
 	var shown := mini(visible_rows, rows.size())
-	for k in shown:
-		_draw_row(_top + k, k)
+	# While it scrolls, a row sliding in or out at either end is drawn faded.
+	for i in range(floori(_view), mini(ceili(_view) + shown, rows.size())):
+		_draw_row(i, i - _view, clampf(minf(i - _view, shown - 1.0 - i + _view) + 1.0, 0.0, 1.0))
 	if seam and shown > 0:
 		var h := step() * shown
 		draw_line(Vector2(_lean(h) - 16, h), Vector2(_lean(h * (1.0 - _open)) - 16, h * (1.0 - _open)), accent if active else UiKit.ASH, 4.0, true)
 	if rows.size() > visible_rows:
 		var h := step() * visible_rows
-		var a := h * _top / rows.size()
-		var b := h * (_top + visible_rows) / rows.size()
+		var a := h * _view / rows.size()
+		var b := h * (_view + visible_rows) / rows.size()
 		draw_line(Vector2(_lean(a) + row_size.x + 34, a), Vector2(_lean(b) + row_size.x + 34, b), UiKit.ASH, 5.0, true)
 
 
-func _draw_row(i: int, k: int) -> void:
+func _draw_row(i: int, k: float, shade: float) -> void:
 	var r := rows[i]
 	var on: float = _slide.get(i, 0.0) if active else 0.0
 	# While focus is elsewhere, the chosen row only keeps its coloured edge.
 	var held: float = 0.0 if active else _slide.get(i, 0.0)
-	var late := clampf(_open * 1.9 - k * 0.09, 0.0, 1.0)
+	var late := clampf(_open * 1.9 - k * 0.09, 0.0, 1.0) * shade
 	var dim: bool = r.get("dim", false)
 	var tint: Color = r.get("color", accent)
 	var y := k * step()
@@ -168,6 +185,8 @@ func _draw_row(i: int, k: int) -> void:
 	UiKit.shard(self, pos, row_size, Color(UiKit.INK.lerp(UiKit.PAPER, on), 0.92 * late), UiKit.LEAN, 14)
 	if held > 0.03:
 		UiKit.shard(self, pos, Vector2(12, row_size.y), Color(tint, held * late))
+	if _flash > 0.02 and i == index:
+		UiKit.shard(self, pos, row_size, Color(tint, _flash * late), UiKit.LEAN, 14)
 	var ink := Color((UiKit.ASH if dim else UiKit.PAPER).lerp(UiKit.INK if not dim else UiKit.ASH, on), late)
 	var base := pos.y + row_size.y * 0.5 + font_size * 0.36
 	var x := pos.x + 34.0
