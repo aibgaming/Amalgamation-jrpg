@@ -1,0 +1,103 @@
+{
+	"oc_arrive": [
+		{"who": "bram", "text": "Hot."},
+		{"who": "maren", "text": "Bram has been saying that for two hours."},
+		{"who": "ivo", "text": "That thing over the square. Is it a window?"},
+		{"who": "bram", "text": "It's a lens. It's looking at us."},
+		{"flag": "oc_arrive"}
+	],
+	"ochre_locked": [
+		{"who": "narrator", "text": "The furnace doors are open. Nobody is guarding them. That's the worrying part."},
+		{"who": "ivo", "text": "Whoever makes glass in this city knows what's behind this. Let's find them first."}
+	],
+	"oc_samira": [
+		{"who": "samira", "text": "Don't touch that, don't touch that, and if you touch that we'll both be extremely famous. Hello! Samira Quill. I'm hiding."},
+		{"who": "ivo", "text": "You're standing in the main square."},
+		{"who": "samira", "text": "Nobody looks at the person in the main square. It's working beautifully. Except on you. Oh no."},
+		{"who": "maren", "text": "Partition lenses. Did you make them?"},
+		{"who": "samira", "text": "...I made one. One! It was supposed to be for doctors. You look through it and see where a person was joined, in the Merge. A little bright line. It's beautiful. Everybody has one."},
+		{"who": "samira", "text": "Then they ground an edge on it.", "choices": [{"text": "They're cutting people along that line.", "then": [{"who": "samira", "text": "They call it annealing. Two Remnants out of every one person. I heard it through the wall. I told myself that it was the furnace for, um. Eleven days."}]}, {"text": "Can it be undone?", "then": [{"who": "samira", "text": "If the halves are kept close. If somebody's quick. If I'd said something on day one rather than day eleven."}]}]},
+		{"who": "samira", "text": "Hold still, courier, let me just... That's odd."},
+		{"who": "ivo", "text": "What?"},
+		{"who": "samira", "text": "Nothing. Dust on the lens."},
+		{"who": "narrator", "text": "It is a very clean lens."},
+		{"who": "samira", "text": "My Afterimage says I talk when I'm frightened. She's a much better draft of me. She says I should go and break my machine."},
+		{"who": "bram", "text": "Then we'll hold the door. Sandwich?"},
+		{"flag": "join_samira"},
+		{"who": "narrator", "text": "Samira Quill joined the party."}
+	],
+	"oc_carpet_1": [
+		{"who": "The carpet seller", "text": "This one is from a world where they never invented stairs. Very flat. Very sincere."},
+		{"who": "The carpet seller", "text": "For you, courier, half price! For the large gentleman, full price. He'll wear it out."}
+	],
+	"oc_carpet_2": [
+		{"who": "The carpet seller", "text": "The chimneys have stopped! Do you know what this does to the price of white carpets? I could kiss you."}
+	],
+	"oc_foreman_1": [
+		{"who": "The Works foreman", "text": "Restricted. Glass hazard. Also heat hazard, and, between us, moral hazard."}
+	],
+	"oc_foreman_2": [
+		{"who": "The Works foreman", "text": "Miss Quill. I'm supposed to stop you."},
+		{"who": "samira", "text": "Are you going to?"},
+		{"who": "The Works foreman", "text": "I'm on my break. I've just decided that it's a long one."}
+	],
+	"oc_foreman_3": [
+		{"who": "The Works foreman", "text": "We're making windows again. Just windows. You look through them and see outside."}
+	],
+	"oc_water_1": [
+		{"who": "The water carrier", "text": "Before the Merge this was a seabed. Ask the fish. They're in the walls."},
+		{"who": "The water carrier", "text": "The Eye drags its light round the square every day. Stand in it and you'll feel your other self turn over in bed."},
+		{"who": "ivo", "text": "And if you don't feel anything?"},
+		{"who": "The water carrier", "text": "Then you're standing in the shade, friend."}
+	],
+	"oc_water_2": [
+		{"who": "The water carrier", "text": "I stood in the Eye at noon. We had a good talk, she and I. We've agreed on lunch."}
+	],
+	"oc_clerk_1": [
+		{"who": "The clerk in grey", "text": "The Partition Office thanks you for your patience. Have you ever felt that you were meant to be someone else?", "choices": [{"text": "Hasn't everyone?", "then": [{"who": "The clerk in grey", "text": "Yes! That's in our leaflet!"}]}, {"text": "No.", "then": [{"who": "The clerk in grey", "text": "How interesting. Could you say that again, closer to the lens?"}]}]}
+	],
+	"oc_clerk_2": [
+		{"who": "The clerk in grey", "text": "I read the whole file last night. Not the leaflet. The file."},
+		{"who": "The clerk in grey", "text": "I've resigned. I'm wearing the suit because it's my only suit."}
+	],
+	"oc_elin_1": [
+		{"who": "elin", "text": "It's too bright. Everyone here has a line down the middle."},
+		{"who": "ivo", "text": "Do I?"},
+		{"who": "elin", "text": "No. You're like me."},
+		{"who": "elin", "text": "...Not like me. I'm nobody's half. You're a whole one that's missing a whole one."}
+	],
+	"oc_elin_2": [
+		{"who": "elin", "text": "The man who cries was here. He looked at the broken machine for a long time. Then he folded his gloves."},
+		{"who": "elin", "text": "He calls me Elin. Is that who I am, or who he lost?"}
+	],
+	"oc_boss_pre": [
+		{"bgm": "story_tension"},
+		{"who": "samira", "text": "That's her. Mother Crucible. I built the pouring arm. Somebody has given her a face."},
+		{"who": "narrator", "text": "Molten glass climbs out of the furnace and turns its head. In its chest hangs a lens with a very fine edge."},
+		{"who": "thole", "text": "Miss Quill. I did hope you would come back for your notes."},
+		{"who": "samira", "text": "Director Thole. I've come back for the whole thing, actually."},
+		{"who": "thole", "text": "Twenty-two years ago, a great many people were finished without being asked. I am only offering to ask. Do you know how rare that is?"},
+		{"who": "bram", "text": "You had them in cages, sir."},
+		{"who": "thole", "text": "Yes. I think about it every day. Good evening."},
+		{"who": "narrator", "text": "He walks out through the other door, and he holds it open for a clerk. The furnace does not hold anything open for you."}
+	],
+	"oc_boss_post": [
+		{"who": "samira", "text": "It's going to crack. Cooling too fast. Everyone get down!"},
+		{"who": "narrator", "text": "A hundred lenses burst at once. For a second, the air is full of bright lines, and then they close."},
+		{"who": "samira", "text": "They're rejoining. The ones who were kept close. Look. Look! Oh, I'm going to cry on my good goggles."},
+		{"who": "maren", "text": "Teo! Is there a Teo? Teo Sol!"},
+		{"who": "narrator", "text": "A woman with a scorched sleeve shakes her head. 'Tall lad? Talked about boats? They couldn't cut him. They put him on the ferry instead.'"},
+		{"who": "maren", "text": "There's no ferry. The ferry sank the night I was... It sank twenty-two years ago."},
+		{"who": "masked", "text": "And it sails tonight."},
+		{"who": "ivo", "text": "You again. What do you want?"},
+		{"who": "masked", "text": "To see what you do when the next one has your name on it."}
+	],
+	"oc_after": [
+		{"who": "samira", "text": "I've stolen my own notes, my second-best goggles, and a kettle. I'm ready to be a fugitive."},
+		{"who": "maren", "text": "The last ferry out of Undertow. My mother was on it. Gran always said she'd just missed the next boat."},
+		{"who": "bram", "text": "Then we'll go and meet it."},
+		{"who": "ivo", "text": "Samira. What did you actually see, when you looked at me through that lens?"},
+		{"who": "samira", "text": "...No line. Everybody has a line, Ivo. You're the only person I've ever seen who's just one person.", "choices": [{"text": "Is that bad?", "then": [{"who": "samira", "text": "I don't know. It's very tidy."}]}, {"text": "I already knew. I've never heard a voice.", "then": [{"who": "samira", "text": "You could have said! I'd have talked LESS! ...No, I wouldn't."}]}]},
+		{"flag": "oc_after_done"}
+	]
+}

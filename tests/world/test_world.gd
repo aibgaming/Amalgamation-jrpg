@@ -1,0 +1,219 @@
+extends TestCase
+## Plans are solvable, the map connects, story scenes exist and every location opens.
+
+const LOCATIONS: Array[StringName] = [&"kilowatt", &"windrow", &"ochre", &"undertow"]
+const DUNGEONS: Array[StringName] = [&"substation_zero", &"hollow_granary", &"annealing_works", &"drowned_terminal", &"seam"]
+
+
+func _dungeon(id: StringName) -> DungeonBase:
+	return (load(Db.location(id).scene.replace(".tscn", ".gd")) as GDScript).new()
+
+
+func _find(d: DungeonBase, ch: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in d.plan.size():
+		for x in d.plan[y].length():
+			if d.tile(x, y) == ch:
+				out.append(Vector2i(x, y))
+	return out
+
+
+func _reach(d: DungeonBase, closed: String) -> Dictionary:
+	var seen := {}
+	var todo := _find(d, "S")
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		var t := d.tile(c.x, c.y)
+		if seen.has(c) or t == " " or closed.contains(t):
+			continue
+		seen[c] = true
+		for s: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			todo.append(c + s)
+	return seen
+
+
+func test_dungeons_can_be_finished() -> void:
+	for id in DUNGEONS:
+		var d := _dungeon(id)
+		var closed := "Gg"
+		for step in 2:
+			for c: Vector2i in _reach(d, closed):
+				var t := d.tile(c.x, c.y)
+				if t == "l":
+					closed = closed.replace("g", "")
+				elif t == "L":
+					closed = closed.replace("G", "")
+		var open := _reach(d, closed)
+		for y in d.plan.size():
+			for x in d.plan[y].length():
+				if d.tile(x, y) != " ":
+					check(open.has(Vector2i(x, y)), "%s: %s,%s is unreachable" % [id, x, y])
+		var boss := _find(d, d.bosses.keys()[-1])[0]
+		check(not _reach(d, "G").has(boss), "%s: boss is behind the gate" % id)
+		check_eq(_find(d, "T").size(), d.loot.size(), "%s chests" % id)
+		for l: Array in d.loot:
+			check(d.item_name(l[0]) != String(l[0]), "%s loot %s exists" % [id, l[0]])
+		for k: String in d.groups:
+			check(not _find(d, k).is_empty(), "%s group %s is placed" % [id, k])
+			for e: String in d.groups[k]:
+				check(Db.has_def(&"enemies", StringName(e)), "%s enemy %s" % [id, e])
+		for k: String in d.bosses:
+			check(Db.has_def(&"enemies", d.bosses[k]["id"]), "%s boss" % id)
+			for s: String in ["pre", "post"]:
+				check(DialogueBox.scenes().has(d.bosses[k][s]), "scene %s" % d.bosses[k][s])
+		d.free()
+
+
+func test_map_connects_every_city() -> void:
+	var map := WorldMap.new()
+	map._mask = (load(WorldMap.ART + "walk_mask.png") as Texture2D).get_image()
+	var start := Vector2i(WorldMap.place_pos(&"kilowatt") / 4.0) + Vector2i(0, 3)
+	var seen := {}
+	var todo: Array[Vector2i] = [start]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		if seen.has(c) or not map.can_walk(Vector2(c) * 4.0 + Vector2(2, 2)):
+			continue
+		seen[c] = true
+		for s: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			todo.append(c + s)
+	for id in WorldData.ORDER:
+		check(seen.has(Vector2i(WorldMap.place_pos(id) / 4.0) + Vector2i(0, 3)), "%s can be walked to" % id)
+	map.free()
+
+
+func test_story_references_exist() -> void:
+	var re := RegEx.create_from_string("\"((?:kw|wr|oc|ut|sm)_[a-z_0-9]+)\"")
+	var set_flags := {"kilowatt_clear": true, "windrow_clear": true, "ochre_clear": true, "undertow_clear": true, "ovi_clear": true, "game_clear": true}
+	for id: String in DialogueBox.scenes():
+		for l: Dictionary in DialogueBox.scenes()[id]:
+			if l.has("flag"):
+				set_flags[l["flag"]] = true
+	for id in LOCATIONS + DUNGEONS:
+		var text := FileAccess.get_file_as_string(Db.location(id).scene.replace(".tscn", ".gd"))
+		for m in re.search_all(text):
+			var s := m.get_string(1)
+			check(DialogueBox.scenes().has(s) or set_flags.has(s), "%s uses %s" % [id, s])
+	for c in LOCATIONS:
+		check(DialogueBox.scenes().has(c + "_locked"), c + "_locked")
+	for o: Array in WorldData.OBJECTIVES:
+		check(set_flags.has(o[0]), "objective %s can be met" % o[0])
+
+
+func test_party_joins_with_the_story() -> void:
+	WorldBridge.start_story()
+	check_eq(GameState.active, [&"ivo"] as Array[StringName], "Ivo starts alone")
+	WorldBridge.set_flag("join_maren")
+	check_eq(GameState.active, [&"ivo", &"maren"] as Array[StringName], "Maren joins")
+	for c in range(2, 6):
+		check(Db.chapter(c).flags.has("story_started"), "chapter %d jump keeps the story going" % c)
+
+
+func _open(id: StringName) -> CityBase:
+	WorldBridge.go(id)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	return SceneRouter.current as CityBase
+
+
+func _close() -> void:
+	SceneRouter.current.queue_free()
+	SceneRouter.current = null
+	await get_tree().process_frame
+
+
+func _talk_through(tries := 400) -> void:
+	for i in tries:
+		var modal := get_tree().get_first_node_in_group("world_modal") as DialogueBox
+		if modal == null:
+			return
+		modal.advance()
+		if i % 20 == 0:
+			await get_tree().process_frame
+
+
+func test_every_location_opens() -> void:
+	for id in LOCATIONS + DUNGEONS:
+		GameState.new_game()
+		var scene := await _open(id)
+		check(scene != null and scene.player != null, "%s opens with a player" % id)
+		await _close()
+
+
+## Flood-fills the ground with a player-sized probe, from the spawn point outwards.
+func _walkable(city: CityBase) -> Dictionary:
+	const STEP := 0.6
+	var space := city.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.36
+	q.shape = shape
+	q.collision_mask = 1
+	var seen := {}
+	var todo: Array[Vector2i] = [Vector2i(roundi(city.spawn.x / STEP), roundi(city.spawn.z / STEP))]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		if seen.has(c) or absi(c.x) > 120 or absi(c.y) > 120:
+			continue
+		seen[c] = false
+		q.transform.origin = Vector3(c.x * STEP, 0.9, c.y * STEP)
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		seen[c] = true
+		for s: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			todo.append(c + s)
+	return seen
+
+
+func test_people_can_be_reached_and_speak() -> void:
+	for id in LOCATIONS:
+		GameState.new_game()
+		var city := await _open(id)
+		await _talk_through()
+		var open := _walkable(city)
+		for it in city._items:
+			var ok := false
+			for c: Vector2i in open:
+				if open[c] and Vector2(c.x * 0.6 - it.global_position.x, c.y * 0.6 - it.global_position.z).length() < it.radius - 0.2:
+					ok = true
+					break
+			check(ok, "%s: '%s' can be walked to" % [id, it.prompt])
+			if not it.talk.is_empty():
+				check(DialogueBox.scenes().has(it.current_scene()), "%s: '%s' has a line" % [id, it.prompt])
+		await _close()
+
+
+func test_boss_defeat_returns_to_the_entrance() -> void:
+	WorldBridge.start_story()
+	var d := await _open(&"substation_zero") as DungeonBase
+	d.player.global_position = d.bosses["B"]["at"]
+	d.start_boss(d.bosses["B"])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Encounters.finish(EncounterResult.make(&"defeat"))
+	await get_tree().create_timer(1.5).timeout
+	check(d.player.global_position.distance_to(d.spawn) < 3.0, "woke at the entrance")
+	check(not d.busy() and d._fighting.is_empty(), "can play on")
+	check(not WorldBridge.flag("kilowatt_clear"), "boss still stands")
+	await _close()
+
+
+func test_boss_victory_advances_the_chapter() -> void:
+	GameState.new_game()
+	WorldBridge.start_story()
+	WorldBridge.set_flag("join_maren")
+	var d := await _open(&"substation_zero") as DungeonBase
+	d.start_boss(d.bosses["B"])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(Encounters.is_active(), "boss battle started")
+	check(Encounters.current.is_boss, "flagged as a boss")
+	Encounters.finish(EncounterResult.make(&"victory", &"ivo"))
+	await get_tree().create_timer(0.6).timeout
+	await _talk_through()
+	await get_tree().create_timer(1.0).timeout
+	check(WorldBridge.flag("kilowatt_clear"), "flag set")
+	check_eq(GameState.chapter, 2, "chapter")
+	check(WorldBridge.is_unlocked(&"windrow"), "Windrow unlocked")
+	check_eq(GameState.location, &"kilowatt", "back in the city")
+	await _close()

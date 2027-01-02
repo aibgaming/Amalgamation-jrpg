@@ -1,0 +1,102 @@
+{
+	"wr_arrive": [
+		{"who": "maren", "text": "It smells like bread. Why does everything smell like bread?"},
+		{"who": "ivo", "text": "Because nothing is on fire."},
+		{"who": "narrator", "text": "A man on a ladder waves. A woman at a window waves. A dog, after some thought, waves."},
+		{"who": "maren", "text": "I hate it here. They're hiding something."},
+		{"who": "ivo", "text": "Maybe they're just friendly."},
+		{"who": "maren", "text": "Count the scarecrows, Ivo. They're all facing the barn."},
+		{"flag": "wr_arrive"}
+	],
+	"windrow_locked": [
+		{"who": "narrator", "text": "The barn doors are chained from the outside. Something on the inside is breathing very evenly, like someone pretending to be asleep."},
+		{"who": "maren", "text": "We need whoever has the key. Somebody around here looks after this land."}
+	],
+	"wr_bram": [
+		{"who": "bram", "text": "Mind the roots. They were here first. You two look hungry."},
+		{"who": "maren", "text": "We look armed."},
+		{"who": "bram", "text": "You can be both. I'm Bram. That's an apple."},
+		{"who": "ivo", "text": "We're looking for a man called Teo Sol. Partition Office papers say he was stored here. In a granary."},
+		{"who": "bram", "text": "...Grey suits came in spring. Asked to rent the old barn. Paid in advance. I should have asked why a barn needs a lock on the outside."},
+		{"who": "maren", "text": "Where's the key?"},
+		{"who": "bram", "text": "I have it. I don't want to use it. There's something in there, and it used to be my neighbour.", "choices": [{"text": "People don't turn into that. What happened to him?", "then": [{"who": "bram", "text": "Tobias. Number nine. He had nobody on the other side, so the Merge left him over. He went in the barn so that he wouldn't hurt anyone. I've been leaving him food."}]}, {"text": "It's eating the whole harvest, Bram.", "then": [{"who": "bram", "text": "I know what it's eating. I've been carrying it there."}]}]},
+		{"who": "bram", "text": "My Afterimage is an old man. Gardens, mostly. He says that you can love a tree and still have to cut it down. I've been telling him to be quiet since April."},
+		{"who": "maren", "text": "I've got one of those. You won't win."},
+		{"who": "bram", "text": "No. All right. Let me get my axe, and some sandwiches."},
+		{"flag": "join_bram"},
+		{"who": "narrator", "text": "Bram Ostrow joined the party."}
+	],
+	"wr_pell_1": [
+		{"who": "Widow Pell", "text": "Everything's lovely! Lovely weather. Lovely harvest. Nothing in the barn!"},
+		{"who": "ivo", "text": "We didn't ask about the barn."},
+		{"who": "Widow Pell", "text": "Lovely."}
+	],
+	"wr_pell_2": [
+		{"bgm": "story_tender"},
+		{"who": "Widow Pell", "text": "We all knew, you know. About Tobias. It was easier to wave."},
+		{"who": "Widow Pell", "text": "I've put his name back on the post box. Number nine. You might bring him something, courier. Now and then. Just so that it's used."}
+	],
+	"wr_pell_3": [
+		{"who": "Widow Pell", "text": "I hear you've been to the desert! Is it lovely?"},
+		{"who": "ivo", "text": "It was on fire."},
+		{"who": "Widow Pell", "text": "Oh, how lovely to get some sun."}
+	],
+	"wr_miller_1": [
+		{"who": "The miller", "text": "Forty sacks in on Monday, none on Tuesday, and there's no hole in the floor. I've stopped counting. Counting was making me rude."}
+	],
+	"wr_miller_2": [
+		{"who": "The miller", "text": "Sacks are where I left them! I counted twice, out of spite!"}
+	],
+	"wr_warden_1": [
+		{"who": "The gate warden", "text": "Welcome to Windrow! Wave at somebody, they'll wave back. If anybody doesn't wave back, walk away at a normal speed."}
+	],
+	"wr_warden_2": [
+		{"who": "The gate warden", "text": "You got Bram to leave the orchard? With the axe? Oh. Oh, dear. It's today, then."}
+	],
+	"wr_warden_3": [
+		{"who": "The gate warden", "text": "Quiet night. Real quiet, not the holding-your-breath kind. Thank you."}
+	],
+	"wr_girl_1": [
+		{"who": "The girl with a stick", "text": "This is a sword. Yours is fine too."},
+		{"who": "ivo", "text": "What are you guarding?"},
+		{"who": "The girl with a stick", "text": "The bridge. If a lancer comes, I lose, unless I get an axe. Everybody knows that. Swords beat axes, axes beat lances, lances beat swords."},
+		{"who": "maren", "text": "Smart kid."},
+		{"who": "The girl with a stick", "text": "And magic beats armour, armour beats fists, fists beat magic. I've thought about it a LOT."}
+	],
+	"wr_girl_2": [
+		{"who": "The girl with a stick", "text": "I retired from the bridge. I'm a detective now. You did it."}
+	],
+	"wr_elin_1": [
+		{"who": "elin", "text": "I followed the smell."},
+		{"who": "ivo", "text": "You walked here? From Kilowatt?"},
+		{"who": "elin", "text": "I don't really walk. I just stop being in the other place."}
+	],
+	"wr_elin_2": [
+		{"who": "elin", "text": "The one in the barn said sorry to me. He said it was nice to be recognised."},
+		{"who": "elin", "text": "The big man gave me a sandwich. I can't eat it. I'm keeping it."}
+	],
+	"wr_boss_pre": [
+		{"bgm": "story_tender"},
+		{"who": "bram", "text": "Tobias. It's Bram. I didn't bring supper."},
+		{"who": "narrator", "text": "The straw rises. A hat, a coat, a smile drawn by someone who remembered smiling. It is holding a door number."},
+		{"who": "narrator", "text": "It points at the ground. At itself. At the ground. HERE. MINE. I LIVE HERE."},
+		{"who": "bram", "text": "I know you do. You were a good neighbour. You lent me a ladder for eleven years."},
+		{"who": "narrator", "text": "It has to bend down to look at him. Then the whole barn bends down with it."},
+		{"who": "bram", "text": "...I'll give you your ladder back, Tobias. Everyone, behind me."}
+	],
+	"wr_boss_post": [
+		{"who": "narrator", "text": "The straw settles. What's left is a man in a work coat, thin as tracing paper, holding a number nine."},
+		{"who": "bram", "text": "Go on. I'll mind the house."},
+		{"who": "narrator", "text": "He pats Bram on the arm, on the way past. It takes both of them a moment."},
+		{"who": "maren", "text": "There were cages here. Empty ones. Teo's jacket's in this one. It's still got sand in the pocket."},
+		{"who": "ivo", "text": "And a shipping label. 'Lenses, one crate. Subjects, six. Ochre, Annealing Works.'"},
+		{"who": "bram", "text": "Subjects."},
+		{"who": "ivo", "text": "They aren't storing people. They're sorting them."}
+	],
+	"wr_after": [
+		{"who": "bram", "text": "I locked up. Left the key under the pot. Somebody in town will water the trees, now that they've nothing else to feel guilty about."},
+		{"who": "maren", "text": "You're coming with us?"},
+		{"who": "bram", "text": "They put six people in cages in my barn, and I took the rent. I'd like to have a word.", "choices": [{"text": "Glad to have you, Bram.", "then": [{"who": "bram", "text": "Good. I've packed seven sandwiches. That's two each and a spare."}]}, {"text": "It's a long walk to the desert.", "then": [{"who": "bram", "text": "Then I'll pack more sandwiches."}]}]},
+		{"flag": "wr_after_done"}
+	]
+}
