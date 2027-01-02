@@ -7,6 +7,13 @@ const MOUSE_SENSITIVITY := 0.0028
 const STICK_SPEED := 2.9
 ## Sideways offset that keeps the target visible past the character.
 const SHOULDER := 0.75
+## Distance in a duel, and how far it opens up for a crowd or a target far away.
+const DUEL_DISTANCE := 3.4
+const WIDE_DISTANCE := 7.4
+const DUEL_PITCH := -0.16
+const WIDE_PITCH := -0.36
+const SWINGS: Array[float] = [0.0, 0.4, -0.7, 0.8, -1.1, 1.2, -1.5]
+const CROWD_RANGE := 9.0
 const LOCK_ANGLE := 0.24
 const PROBE_RADIUS := 0.25
 
@@ -16,10 +23,15 @@ var yaw := 0.0
 var pitch := -0.32
 
 var _punch := 0.0
+## 0 in a close duel, 1 with the view opened up.
+var _wide := 1.0
+## Extra turn around a locked pair, to look along a wall that is too close behind.
+var _swing := 0.0
 var _rush := 0.0
 ## How far along the line to the wanted spot the camera sits, from 0 to 1.
 var _reach := 1.0
 var _probe := SphereShape3D.new()
+var _elbow_room := SphereShape3D.new()
 var _focus := Vector3.ZERO
 var _cine_target: CombatActor
 var _cine_time := 0.0
@@ -29,6 +41,7 @@ var _cine_air := false
 func _ready() -> void:
 	fov = 62.0
 	_probe.radius = PROBE_RADIUS
+	_elbow_room.radius = 0.7
 	top_level = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -96,10 +109,17 @@ func _process(delta: float) -> void:
 	var lock := player.lock_target
 	if is_instance_valid(lock):
 		var offset := lock.global_position - player.global_position
-		yaw = lerp_angle(yaw, atan2(-offset.x, -offset.z) + LOCK_ANGLE, 1.0 - exp(-7.0 * delta))
-		pitch = lerpf(pitch, -0.34 + clampf(offset.y * 0.08, -0.2, 0.35), 1.0 - exp(-5.0 * delta))
+		var behind := atan2(-offset.x, -offset.z) + LOCK_ANGLE
+		_swing = lerpf(_swing, _open_swing(behind), 1.0 - exp(-4.0 * delta))
+		yaw = lerp_angle(yaw, behind + _swing, 1.0 - exp(-7.0 * delta))
+		_wide = lerpf(_wide, _wanted_width(lock), 1.0 - exp(-2.6 * delta))
+		pitch = lerpf(pitch, lerpf(DUEL_PITCH, WIDE_PITCH, _wide) + clampf(offset.y * 0.08, -0.2, 0.35), 1.0 - exp(-5.0 * delta))
 		wanted_focus = wanted_focus.lerp(lock.center(), 0.3)
-		wanted_distance += minf(offset.length() * 0.18, 2.0)
+		wanted_distance = lerpf(DUEL_DISTANCE, WIDE_DISTANCE, _wide) + (1.4 if player.is_airborne() else 0.0)
+	else:
+		_swing = 0.0
+		# Locking on starts from here, so the view moves in instead of jumping.
+		_wide = clampf(inverse_lerp(DUEL_DISTANCE, WIDE_DISTANCE, distance), 0.0, 1.0)
 
 	var roll := 0.0
 	var look := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
@@ -128,6 +148,48 @@ func _process(delta: float) -> void:
 	_fade_blockers(delta)
 
 
+## Smallest turn from `behind` that leaves enough room for the camera.
+func _open_swing(behind: float) -> float:
+	var from := player.global_position + Vector3.UP * 1.3
+	var reach := lerpf(DUEL_DISTANCE, WIDE_DISTANCE, _wide)
+	var best := 0.0
+	var best_score := -INF
+	for turn: float in SWINGS:
+		var look := Basis(Vector3.UP, behind + turn) * Basis(Vector3.RIGHT, pitch)
+		var path := look.z * reach + look.x * SHOULDER
+		var share := _free_share(from, from + path)
+		var room := minf(share * reach, DUEL_DISTANCE)
+		if _is_tight(from + path * share):
+			room -= 1.2
+		# Staying near the present side keeps the view from flipping between two equal ones.
+		var score := room - absf(turn) * 0.7 - absf(turn - _swing) * 0.3
+		if score > best_score:
+			best_score = score
+			best = turn
+	return best
+
+
+## Whether a wall is so near that the pillars and pipes on it could stand in the view.
+func _is_tight(at: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _elbow_room
+	query.transform = Transform3D(Basis.IDENTITY, at)
+	query.collision_mask = CombatActor.LAYER_WORLD
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## How far the locked view opens: for a big or distant target and for every other enemy close by.
+func _wanted_width(lock: CombatActor) -> float:
+	var apart := player.global_position.distance_to(lock.global_position)
+	var width := clampf((apart - 3.0) / 6.0, 0.0, 1.0)
+	width += maxf(lock.body_height - 1.9, 0.0) * 0.2
+	for enemy in player.director.enemies:
+		if enemy != lock and enemy.is_alive() and enemy.is_inside_tree():
+			var gap := enemy.global_position.distance_to(player.global_position)
+			width += 0.4 * (1.0 - smoothstep(CROWD_RANGE * 0.6, CROWD_RANGE, gap))
+	return clampf(width, 0.0, 1.0)
+
+
 ## Lets the player see past enemies that stand at the lens or between it and the character.
 func _fade_blockers(delta: float) -> void:
 	var chest := player.global_position + Vector3.UP * 1.2
@@ -146,11 +208,16 @@ func _fade_blockers(delta: float) -> void:
 ## Moves the camera in front of any wall or pillar that would hide the character. It stays on
 ## the line from the character to the wanted spot, so the character keeps its place on screen.
 func _clear_view(from: Vector3, wanted: Vector3, delta: float) -> Vector3:
+	var free := _free_share(from, wanted)
+	_reach = minf(free, lerpf(_reach, 1.0, 1.0 - exp(-6.0 * delta)))
+	return from + (wanted - from) * _reach
+
+
+## Share of the way from `from` to `wanted` that the camera can go before it meets a wall.
+func _free_share(from: Vector3, wanted: Vector3) -> float:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _probe
 	query.transform = Transform3D(Basis.IDENTITY, from)
 	query.motion = wanted - from
 	query.collision_mask = CombatActor.LAYER_WORLD
-	var free := get_world_3d().direct_space_state.cast_motion(query)[0]
-	_reach = minf(free, lerpf(_reach, 1.0, 1.0 - exp(-6.0 * delta)))
-	return from + (wanted - from) * _reach
+	return get_world_3d().direct_space_state.cast_motion(query)[0]

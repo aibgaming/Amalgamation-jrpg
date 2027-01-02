@@ -30,3 +30,7 @@ Stats, weapon power, triangles and deathblow rules come from `Db`, `Formulas` an
 ## Training hall
 
 `combat_hall.gd` dresses the test arena (shaders in `shaders/`). Floor lines are 1 m apart, bold ones 5 m, rings at 3, 6 and 9 m. `combat_help.gd` lists the controls as key caps; H folds it, and it folds by itself after 14 seconds. Enemies between the camera and the character are thinned out by `combat_camera.gd`.
+
+## Reading a fight
+
+With lock-on, `combat_camera.gd` stays close and low for a duel, opens up for more enemies or a distant target, and turns along a wall when there is no room behind the character. `combat_visual.gd` gives fighters a rim light in the second colour of the place; enemies lean towards red.
