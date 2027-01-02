@@ -131,6 +131,13 @@ func affinity(element: StringName) -> StringName:
 	return StringName(affinities.get(element, &"normal"))
 
 
+## How this unit takes an element or a weapon type, with nothing else in play.
+func reaction_to(type: StringName) -> StringName:
+	if type in Rules.ELEMENTS:
+		return affinity(type)
+	return [&"resist", &"normal", &"weak"][Rules.matchup(type, types) + 1]
+
+
 func agility() -> float:
 	return stats.get(&"agility", 10) * Rules.buff_multiplier(stages[&"agility"])
 
