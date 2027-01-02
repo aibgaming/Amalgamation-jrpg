@@ -147,10 +147,10 @@ static func glyph(ci: CanvasItem, c: Vector2, r: float, kind: String, color: Col
 				poly.call([d, s, -s])
 		"dark":
 			var pts := []
-			for i in 13:
-				pts.append(Vector2.from_angle(lerpf(-2.2, 2.2, i / 12.0) + PI))
-			for i in 11:
-				pts.append(Vector2(0.5, 0) + Vector2.from_angle(lerpf(1.9, -1.9, i / 10.0) + PI) * 0.84)
+			for i in 15:
+				pts.append(Vector2.from_angle(deg_to_rad(lerpf(50, 310, i / 14.0))))
+			for i in range(1, 12):
+				pts.append(Vector2(0.45, 0) + Vector2.from_angle(deg_to_rad(lerpf(284, 76, i / 12.0))) * 0.79)
 			poly.call(pts)
 		"sword":
 			line.call([Vector2(-0.8, 0.8), Vector2(0.8, -0.8)], 0.28)

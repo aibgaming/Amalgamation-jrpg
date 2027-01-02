@@ -20,11 +20,15 @@ var _pending: StringName
 var _caster: PartyMember
 var _preview := {}
 var _swap := 1.0
-var _art := {}
+var _live: LivePortrait
+## The numbers on the stat sheet as drawn; they roll toward the real ones.
+var _rolled := {}
 
 
 func _ready() -> void:
 	super()
+	_live = LivePortrait.new()
+	add_child(_live)
 	list.hovered.connect(_describe)
 	list.adjusted.connect(_on_adjusted)
 
@@ -266,6 +270,7 @@ func _on_chosen(i: int) -> void:
 		"gear":
 			if GameState.equip(hero.id, _slot, _ids[i]):
 				Audio.play_sfx(&"ui_equip")
+				_live.react("smile")
 				_show_mode("slots", SLOTS.find(_slot))
 		"items":
 			_pending = _ids[i]
@@ -291,7 +296,7 @@ func _on_chosen(i: int) -> void:
 				_say("That save could not be read")
 		"title":
 			closed.emit()
-			SceneRouter.show_scene(SceneRouter.TITLE)
+			SceneRouter.travel(SceneRouter.TITLE)
 
 
 func _on_adjusted(i: int, step: int) -> void:
@@ -381,6 +386,8 @@ func _equip_best() -> void:
 		if best != hero.get(slot):
 			changed = GameState.equip(hero.id, slot, best) or changed
 	Audio.play_sfx(&"ui_equip" if changed else &"ui_error")
+	if changed:
+		_live.react("smile")
 	_say("All set" if changed else "Already wearing the best")
 	_refresh()
 
@@ -396,6 +403,7 @@ func _worth(slot: StringName, id: StringName) -> int:
 func _process(delta: float) -> void:
 	super(delta)
 	_swap = UiKit.damp(_swap, 1.0, 10.0, UiKit.real(delta))
+	_roll(UiKit.real(delta))
 	_pose_portrait()
 
 
@@ -410,14 +418,24 @@ func _draw() -> void:
 	draw_footer()
 
 
+func _roll(delta: float) -> void:
+	var to := _sheet()
+	to[&"now_hp"] = hero.hp
+	to[&"now_mp"] = hero.mp
+	to[&"xp_share"] = float(hero.xp) / Formulas.xp_to_next(hero.level)
+	for k: StringName in to:
+		_rolled[k] = UiKit.damp(_rolled.get(k, 0.0), to[k], 14.0, delta)
+
+
 ## The hero stands behind the torn seam, so the backdrop draws the figure.
 func _pose_portrait() -> void:
-	if not _art.has(hero.id):
-		_art[hero.id] = Assets.splash(hero.id, &"portrait")
-	var art: Texture2D = _art[hero.id]
-	if art == null or mode in ["settings", "save", "load", "title"]:
+	if mode in ["settings", "save", "load", "title"]:
+		_live.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_mat.set_shader_parameter("art_alpha", 0.0)
 		return
+	_live.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_live.cast(hero)
+	var art := _live.get_texture()
 	# The face sits above the stats; the rest of the figure stays behind them.
 	var h := 1.1
 	var w := h * size.y * art.get_width() / art.get_height() / size.x
@@ -430,7 +448,8 @@ func _pose_portrait() -> void:
 
 func _draw_stats() -> void:
 	var m := hero
-	var pos := Vector2(size.x - 560, 596)
+	# The sheet rides in from the edge, and slips aside while heroes trade places.
+	var pos := Vector2(size.x - 560 + (1.0 - _open) * 700.0 + (1.0 - _swap) * 90.0, 596)
 	var now := _sheet()
 	var w := 440.0
 	UiKit.shard(self, pos + Vector2(60, -66), Vector2(w, 60), UiKit.PAPER, UiKit.LEAN, 14)
@@ -444,14 +463,15 @@ func _draw_stats() -> void:
 		UiKit.shard(self, p, Vector2(w, 33), Color(UiKit.INK, 0.92))
 		UiKit.text(self, p + Vector2(28, 25), labels[k], 24, UiKit.ASH)
 		var v: int = now[k]
-		var text := "%d / %d" % [m.hp if k == &"hp" else m.mp, v] if i < 2 else str(v)
+		var shown := roundi(_rolled.get(k, v))
+		var text := "%d / %d" % [roundi(_rolled.get(&"now_" + k, 0.0)), shown] if i < 2 else str(shown)
 		var changed: bool = not _preview.is_empty() and _preview[k] != v
 		UiKit.text(self, p + Vector2(w - (120 if changed else 20), 26), text, 26, UiKit.PAPER, 2)
 		if changed:
 			var up: bool = _preview[k] > v
 			UiKit.text(self, p + Vector2(w - 20, 26), "> %d" % _preview[k], 26, UiKit.HEAL if up else UiKit.ALERT, 2)
 	var y := pos.y + 4 + keys.size() * 38 + 8
-	UiKit.bar(self, Vector2(pos.x - 50, y), Vector2(w, 8), float(m.xp) / Formulas.xp_to_next(m.level), 0.0, UiKit.PAPER, Color(UiKit.INK, 0.9))
+	UiKit.bar(self, Vector2(pos.x - 50, y), Vector2(w, 8), _rolled.get(&"xp_share", 0.0), 0.0, UiKit.PAPER, Color(UiKit.INK, 0.9))
 	UiKit.shard(self, Vector2(pos.x - 64, y + 12), Vector2(w, 32), Color(UiKit.INK, 0.92))
 	UiKit.text(self, Vector2(pos.x - 76 + w, y + 36), "%d XP to next level" % (Formulas.xp_to_next(m.level) - m.xp), 22, UiKit.PAPER, 2)
 	# Affinities: what hurts more and what hurts less.
