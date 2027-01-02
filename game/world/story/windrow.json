@@ -32,6 +32,7 @@
 		{"who": "Widow Pell", "text": "Lovely."}
 	],
 	"wr_pell_2": [
+		{"bgm": "story_tender"},
 		{"who": "Widow Pell", "text": "We all knew, you know. About Tobias. It was easier to wave."},
 		{"who": "Widow Pell", "text": "I've put his name back on the post box. Number nine. You might bring him something, courier. Now and then. Just so that it's used."}
 	],
@@ -75,6 +76,7 @@
 		{"who": "elin", "text": "The big man gave me a sandwich. I can't eat it. I'm keeping it."}
 	],
 	"wr_boss_pre": [
+		{"bgm": "story_tender"},
 		{"who": "bram", "text": "Tobias. It's Bram. I didn't bring supper."},
 		{"who": "narrator", "text": "The straw rises. A hat, a coat, a smile drawn by someone who remembered smiling. It is holding a door number."},
 		{"who": "narrator", "text": "It points at the ground. At itself. At the ground. HERE. MINE. I LIVE HERE."},

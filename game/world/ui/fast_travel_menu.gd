@@ -121,7 +121,7 @@ func choose() -> void:
 		queue_free()
 		return
 	_view.leaving = 0.0
-	Audio.play_sfx(&"ui_confirm")
+	Audio.play_sfx(&"fast_travel")
 	ScreenWipe.cover(self, WorldData.PLACES[target]["accent"], func() -> void: 
 		GameState.respawn_enemies()
 		WorldBridge.go(target, "post"))

@@ -9,6 +9,7 @@ static var _scenes: Dictionary = {}
 var lines: Array = []
 var index := -1
 var scene_id := ""
+var _old_bgm: StringName
 var _panel: DialoguePanel
 
 
@@ -120,6 +121,9 @@ func _next() -> void:
 		return
 	if l.has("flag"):
 		WorldBridge.set_flag(l["flag"])
+	if l.has("bgm"):
+		_old_bgm = Audio.current_bgm if _old_bgm == &"" else _old_bgm
+		Audio.play_bgm(StringName(l["bgm"]))
 	if not l.has("text"):
 		_next()
 		return
@@ -137,6 +141,8 @@ func _next() -> void:
 func _close() -> void:
 	set_process_unhandled_input(false)
 	remove_from_group("world_modal")
+	if _old_bgm != &"":
+		Audio.play_bgm(_old_bgm)
 	finished.emit(scene_id)
 	queue_free()
 

@@ -7,14 +7,14 @@ const ORDER: Array[StringName] = [&"kilowatt", &"windrow", &"ochre", &"undertow"
 const MAP_SIZE := Vector2(960, 640)
 
 const PLACES := {
-	&"kilowatt": {"tag": "The city that never pays its bill", "accent": Color("ff2f8e"), "second": Color("19e0ff"), "dungeon": &"substation_zero"},
-	&"windrow": {"tag": "Everyone waves. Nobody asks.", "accent": Color("5fbf3a"), "second": Color("fff2c4"), "dungeon": &"hollow_granary"},
-	&"ochre": {"tag": "Mind the glass", "accent": Color("ff8a2a"), "second": Color("ffe08a"), "dungeon": &"annealing_works"},
-	&"undertow": {"tag": "High tide at nine. Hold on to something.", "accent": Color("12c8c0"), "second": Color("ff9a86"), "dungeon": &"drowned_terminal"},
-	&"seam": {"tag": "Every world, at once", "accent": Color("8a5cff"), "second": Color("ffffff"), "dungeon": &""},
-	&"substation_zero": {"tag": "Authorised shifts only", "accent": Color("ffd400"), "second": Color("19e0ff"), "city": &"kilowatt"},
+	&"kilowatt": {"ambience": &"amb_rain", "tag": "The city that never pays its bill", "accent": Color("ff2f8e"), "second": Color("19e0ff"), "dungeon": &"substation_zero"},
+	&"windrow": {"ambience": &"amb_grassland", "tag": "Everyone waves. Nobody asks.", "accent": Color("5fbf3a"), "second": Color("fff2c4"), "dungeon": &"hollow_granary"},
+	&"ochre": {"ambience": &"amb_desert", "tag": "Mind the glass", "accent": Color("ff8a2a"), "second": Color("ffe08a"), "dungeon": &"annealing_works"},
+	&"undertow": {"ambience": &"amb_sea", "tag": "High tide at nine. Hold on to something.", "accent": Color("12c8c0"), "second": Color("ff9a86"), "dungeon": &"drowned_terminal"},
+	&"seam": {"ambience": &"amb_seam", "tag": "Every world, at once", "accent": Color("8a5cff"), "second": Color("ffffff"), "dungeon": &""},
+	&"substation_zero": {"ambience": &"amb_machinery", "tag": "Authorised shifts only", "accent": Color("ffd400"), "second": Color("19e0ff"), "city": &"kilowatt"},
 	&"hollow_granary": {"tag": "Something is eating well", "accent": Color("d8b44a"), "second": Color("fff2c4"), "city": &"windrow"},
-	&"annealing_works": {"tag": "No naked flames. Too late.", "accent": Color("ff5a2a"), "second": Color("ffd08a"), "city": &"ochre"},
+	&"annealing_works": {"ambience": &"amb_machinery", "tag": "No naked flames. Too late.", "accent": Color("ff5a2a"), "second": Color("ffd08a"), "city": &"ochre"},
 	&"drowned_terminal": {"tag": "All services delayed", "accent": Color("12c8c0"), "second": Color("d8fff8"), "city": &"undertow"},
 }
 

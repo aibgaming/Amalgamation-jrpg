@@ -43,6 +43,7 @@
 		{"who": "Grandmother Sol", "text": "It's a stew."}
 	],
 	"ut_gran_2": [
+		{"bgm": "story_tender"},
 		{"who": "Grandmother Sol", "text": "She walked in, took off her coat, and said that it wanted salt."},
 		{"who": "Grandmother Sol", "text": "And that lanky boy hugged me so hard my hat fell in the sea. Good. I never liked that hat."}
 	],
@@ -76,6 +77,7 @@
 		{"who": "maren", "text": "Then we'll tell it. Ivo. Plimsoll says hit it at the waterline."}
 	],
 	"ut_boss_post": [
+		{"bgm": "story_tender"},
 		{"who": "narrator", "text": "The horn sounds once more, and this time it is a ship's horn and nothing else. The gangway comes down."},
 		{"who": "Teo", "text": "Mar? You got tall. No, hang on. I've only been gone a month. You got ANGRY."},
 		{"who": "maren", "text": "Shut up. Shut up, come here. ...Mum?"},

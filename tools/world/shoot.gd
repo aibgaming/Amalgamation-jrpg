@@ -1,6 +1,7 @@
 extends Node
 ## Renders a world scene to PNGs. Usage:
-## godot --path . res://tools/world/shoot.tscn -- <location id or scene path> <out prefix> [flags,comma] [x,z,yaw,pitch,dist ...]
+## godot --path . res://tools/world/shoot.tscn -- <location id or scene path> <out prefix> [flags,comma] [view ...]
+## A view is x,z,yaw,pitch,distance or talk:<scene id> or travel or - (as it opens).
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -25,7 +26,11 @@ func _run() -> void:
 	var n := 0
 	for v in views:
 		var player := get_tree().get_first_node_in_group("player")
-		if v != "-" and player:
+		if v.begins_with("talk:"):
+			DialogueBox.play(SceneRouter.current, v.trim_prefix("talk:"))
+		elif v == "travel":
+			SceneRouter.current.call("_open_travel")
+		elif v != "-" and player:
 			var p := v.split_floats(",")
 			player.global_position = Vector3(p[0], 0.1, p[1])
 			if player is WorldExplorer:
@@ -33,9 +38,9 @@ func _run() -> void:
 				player.face(p[2])
 				player.pitch = p[3]
 				player._snap_camera()
-		for i in 300 if n == 0 and v != "-" else 30:
+		for i in 300 if n == 0 and "," in v else 90:
 			await get_tree().process_frame
-		if v != "-" and player is WorldExplorer:
+		if "," in v and player is WorldExplorer:
 			player._snap_camera()
 		RenderingServer.render_loop_enabled = true
 		for i in 4:

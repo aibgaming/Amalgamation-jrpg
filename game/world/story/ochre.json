@@ -71,6 +71,7 @@
 		{"who": "elin", "text": "He calls me Elin. Is that who I am, or who he lost?"}
 	],
 	"oc_boss_pre": [
+		{"bgm": "story_tension"},
 		{"who": "samira", "text": "That's her. Mother Crucible. I built the pouring arm. Somebody has given her a face."},
 		{"who": "narrator", "text": "Molten glass climbs out of the furnace and turns its head. In its chest hangs a lens with a very fine edge."},
 		{"who": "thole", "text": "Miss Quill. I did hope you would come back for your notes."},

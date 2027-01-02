@@ -89,6 +89,8 @@ func _ready() -> void:
 	add_child(hud)
 	hud.set_colors(Color("ffd400"), Color.WHITE)
 	Audio.play_bgm(&"world_map")
+	Audio.play_ambience(&"")
+	Audio.play_sfx(&"map_zoom_out")
 	_cam.zoom = Vector2.ONE * 5.0
 	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(_cam, "zoom", Vector2.ONE, 0.9)
 	ScreenWipe.reveal(self)
@@ -197,6 +199,8 @@ func _move(v: Vector2, delta: float) -> void:
 			_dir = 1 if v.x < 0 else 2
 		else:
 			_dir = 3 if v.y < 0 else 0
+		if int(_walk + delta * 8.0) % 2 == 0 and int(_walk) % 2 == 1:
+			Audio.play_sfx(&"map_step", 0.5, 0.1)
 		_walk += delta * 8.0
 		if _trail[0].distance_to(_pos) > 1.0:
 			_trail.push_front(_pos)
@@ -234,7 +238,7 @@ func enter(id: StringName) -> void:
 		return
 	_leaving = true
 	WorldBridge.map_place = id
-	Audio.play_sfx(&"ui_confirm")
+	Audio.play_sfx(&"map_zoom_in")
 	var target := place_pos(id) + Vector2(0, -8)
 	for i in _heroes.size():
 		var tw := create_tween()

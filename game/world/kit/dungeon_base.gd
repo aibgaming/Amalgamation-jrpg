@@ -169,6 +169,7 @@ func _chest(at: Vector3, i: int) -> void:
 		it.enabled = false
 		WorldBridge.set_flag(id)
 		GameState.add_item(loot[i][0], loot[i][1])
+		Audio.play_sfx(&"chest")
 		Audio.play_sfx(&"item_get")
 		hud.notice("%s x%d" % [item_name(loot[i][0]), loot[i][1]])
 		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(lid, "rotation:x", -1.9, 0.5))
@@ -204,7 +205,7 @@ func _lever(at: Vector3, c: String) -> void:
 	it.used.connect(func() -> void:
 		it.enabled = false
 		WorldBridge.set_flag(id)
-		Audio.play_sfx(&"lever")
+		Audio.play_sfx(&"switch_on")
 		Feedback.impact(&"heavy")
 		create_tween().set_trans(Tween.TRANS_BACK).tween_property(arm, "rotation:x", -0.7, 0.3)
 		hud.notice("A gate opened")

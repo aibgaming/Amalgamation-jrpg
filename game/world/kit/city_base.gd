@@ -69,6 +69,7 @@ func _ready() -> void:
 	WorldBridge.set_flag("visited_" + place)
 	GameState.location = place
 	Audio.play_bgm(Db.location(place).bgm)
+	Audio.play_ambience(info().get("ambience", &""))
 	ScreenWipe.reveal(self)
 
 
@@ -271,6 +272,7 @@ func rest() -> void:
 	GameState.restore_party()
 	GameState.respawn_enemies()
 	SaveManager.save(0)
+	Audio.play_sfx(&"checkpoint")
 	hud.notice("Rested. Progress saved.")
 
 

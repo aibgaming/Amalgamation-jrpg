@@ -9,6 +9,7 @@
 		{"who": "ivo", "text": "Then let's get it over with. And afterwards you're going to explain about the handwriting."}
 	],
 	"sm_ovi_post": [
+		{"bgm": "story_tender"},
 		{"who": "narrator", "text": "His sword skids to the edge and stops there, rocking. Neither of you goes to get it."},
 		{"who": "ovi", "text": "Well. That's settled which of us is the spare."},
 		{"who": "ivo", "text": "There isn't a spare."},
@@ -19,6 +20,7 @@
 		{"flag": "ovi_named"}
 	],
 	"sm_thole_pre": [
+		{"bgm": "story_tension"},
 		{"who": "thole", "text": "Four people and a great deal of noise. Do come in. Mind the edge, it goes all the way down."},
 		{"who": "narrator", "text": "Behind him stands a door with white light on both sides. His gloves are folded on the floor."},
 		{"who": "thole", "text": "My daughter was six. She was colouring in. At 02:17 everybody in the building became twice what they were, and the chair beside me was empty, and the crayon was still rolling."},
@@ -34,6 +36,7 @@
 		{"who": "thole", "text": "Forgive me. I can't be this close and stop."}
 	],
 	"sm_thole_post": [
+		{"bgm": "story_epilogue"},
 		{"who": "narrator", "text": "The door closes. It was never a large sound, for so large a thing."},
 		{"who": "thole", "text": "It's gone. I had it in my hands."},
 		{"who": "elin", "text": "You dropped this."},

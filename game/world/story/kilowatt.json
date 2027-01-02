@@ -84,6 +84,7 @@
 		{"who": "elin", "text": "There's a man who says he'll put me back. He cries when he says it. I don't think I want to be put back."}
 	],
 	"kw_boss_pre": [
+		{"bgm": "story_tension"},
 		{"who": "narrator", "text": "The turbine hall. A time clock as tall as a house, stopped at 02:17. Under it, something is standing in line with itself."},
 		{"who": "maren", "text": "That's the shift. That's all of them. They're... stacked."},
 		{"who": "narrator", "text": "Hard hats, lunch boxes, hands. Dozens of hands. Every one of them reaches for a card that isn't there."},
