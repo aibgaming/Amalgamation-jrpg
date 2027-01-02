@@ -6,6 +6,9 @@ extends RefCounted
 
 var party: Array[BattleUnit] = []
 var enemies: Array[BattleUnit] = []
+## Fights beside the party without a place in it: acts alone once at the end of
+## each party phase, costs no icon, and cannot be targeted. Or null.
+var guest: BattleUnit
 var icons := PressTurns.new()
 var rng := RandomNumberGenerator.new()
 var opening: StringName = &"neutral"
@@ -41,6 +44,8 @@ static func from_request(request: EncounterRequest, p_seed := 0) -> BattleEngine
 		var suffix := " " + char(64 + seen[e.id]) if totals[e.id] > 1 else ""
 		foes.append(BattleUnit.from_enemy(e.id, e.level, e.get("hp_ratio", 1.0), suffix))
 	var engine := BattleEngine.new()
+	if GameState.guest and GameState.guest not in GameState.active:
+		engine.guest = BattleUnit.from_member(GameState.member(GameState.guest))
 	engine.setup(heroes, foes, request.opening, request.character_id, p_seed)
 	engine.bonus_icons = request.bonus_turns()
 	engine.escape_allowed = request.can_escape and not request.is_boss
@@ -80,6 +85,14 @@ func current() -> BattleUnit:
 
 func living(side: Array[BattleUnit]) -> Array[BattleUnit]:
 	return side.filter(func(u: BattleUnit) -> bool: return u.alive())
+
+
+## Everyone standing on the heroes' side, the guest included.
+func company() -> Array[BattleUnit]:
+	var out := living(party)
+	if guest:
+		out.append(guest)
+	return out
 
 
 func foes_of(u: BattleUnit) -> Array[BattleUnit]:
@@ -294,6 +307,8 @@ func _apply_damage(user: BattleUnit, skill: BattleSkill, t: BattleUnit, ev: Arra
 func _hurt(t: BattleUnit, dmg: int, ev: Array[Dictionary], info: Dictionary) -> void:
 	if t.is_party and DevMode.god_mode:
 		dmg = 0
+	if t == guest:
+		dmg = mini(dmg, t.hp - 1)
 	t.hp -= dmg
 	var e := {"type": "damage", "target": t, "amount": dmg, "hp": t.hp}
 	e.merge(info)
@@ -396,8 +411,35 @@ func _begin_phase(is_party_phase: bool) -> Array[Dictionary]:
 	return ev
 
 
+## The guest's own move, when the heroes are done.
+func _guest_turn() -> Array[Dictionary]:
+	var ev: Array[Dictionary] = []
+	guest.hp = guest.max_hp
+	guest.mp = guest.max_mp
+	var pick := BattleAI.choose(self, guest)
+	if pick.is_empty():
+		return ev
+	var skill: BattleSkill = pick[0]
+	var targets := valid_targets(guest, skill)
+	if not skill.is_multi():
+		targets = [pick[1]]
+	var before := last_actor
+	last_actor = guest
+	ev.append({"type": "action", "user": guest, "skill": skill, "targets": targets, "user_hp": guest.hp, "user_mp": guest.mp})
+	for t in targets:
+		_apply(guest, skill, t, ev)
+	ev.append(_icons_event("guest"))
+	if not _check_end(ev):
+		last_actor = before
+	return ev
+
+
 func _end_phase() -> Array[Dictionary]:
 	var ev: Array[Dictionary] = []
+	if party_phase and guest:
+		ev.append_array(_guest_turn())
+		if outcome != "":
+			return ev
 	var side := party if party_phase else enemies
 	for u in living(side):
 		if u.ailment in [&"burn", &"poison"] and not (u.is_party and DevMode.god_mode):

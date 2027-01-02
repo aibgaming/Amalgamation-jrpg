@@ -9,6 +9,8 @@ var units: Array[BattleUnit] = []
 ## unit id -> {hp, mp, ghost, hit}. What has been shown so far, not the rules state.
 var shown := {}
 var active_id := ""
+## Shown as a small tag beside the plates, or null.
+var guest: BattleUnit
 var target_ids: Array = []
 var _rise := {}
 var _faces := {}
@@ -19,8 +21,11 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func setup(p_units: Array[BattleUnit]) -> void:
+func setup(p_units: Array[BattleUnit], p_guest: BattleUnit = null) -> void:
 	units = p_units
+	guest = p_guest
+	if guest:
+		_faces[guest.id] = Assets.splash(guest.def_id, &"face")
 	for u in units:
 		shown[u.id] = {"hp": float(u.hp), "mp": float(u.mp), "ghost": float(u.hp), "hp_to": u.hp, "mp_to": u.mp, "hit": 0.0, "heal": 0.0, "down": 0.0}
 		var face := Assets.splash(u.def_id, &"face")
@@ -54,6 +59,8 @@ func _process(delta: float) -> void:
 		s.heal = UiKit.damp(s.heal, 0.0, 3.5, delta)
 		s.down = UiKit.damp(s.down, 1.0 if s.hp_to <= 0 else 0.0, 9.0, delta)
 		_rise[u.id] = UiKit.damp(_rise.get(u.id, 0.0), 1.0 if u.id == active_id or u.id in target_ids else 0.0, 14.0, delta)
+	if guest:
+		_rise[guest.id] = UiKit.damp(_rise.get(guest.id, 0.0), 1.0 if active_id == guest.id else 0.0, 14.0, delta)
 	queue_redraw()
 
 
@@ -62,6 +69,22 @@ func _draw() -> void:
 		# The plates are dealt in from below, one after another.
 		var deal := exp(-maxf(0.0, _time - 0.25 - i * 0.07) * 9.0)
 		_draw_plate(units[i], Vector2((i - units.size()) * STEP - deal * 60.0, deal * 220.0))
+	if guest:
+		_draw_guest(Vector2(-units.size() * STEP - 196.0, 30.0 + exp(-maxf(0.0, _time - 0.6) * 9.0) * 220.0))
+
+
+## No numbers: nothing can happen to a guest.
+func _draw_guest(pos: Vector2) -> void:
+	var up: float = _rise.get(guest.id, 0.0)
+	pos.y -= 18.0 * up
+	if up > 0.02:
+		UiKit.shard(self, pos + Vector2(7, 7) * up, Vector2(180, 62), Color(guest.color, up), UiKit.LEAN, 12)
+	UiKit.shard(self, pos, Vector2(180, 62), Color(UiKit.INK, 0.92), UiKit.LEAN, 12)
+	UiKit.shard(self, pos, Vector2(7, 62), guest.color)
+	if _faces.get(guest.id):
+		draw_texture_rect(_faces[guest.id], Rect2(pos + Vector2(14, -10), Vector2(68, 68)), false)
+	UiKit.text(self, pos + Vector2(88, 28), guest.name, 24, UiKit.PAPER)
+	UiKit.text(self, pos + Vector2(84, 52), "GUEST", 18, guest.color)
 
 
 func _draw_plate(u: BattleUnit, pos: Vector2) -> void:

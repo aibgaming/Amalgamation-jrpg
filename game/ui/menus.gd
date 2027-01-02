@@ -10,6 +10,7 @@ const QUIET_SCENES := ["res://game/ui/title.tscn", "res://game/core/launcher.tsc
 var locked := false
 var pause: PauseMenu
 var shop: ShopMenu
+var picker: PartyPicker
 var _toasts: ToastStack
 var _was_paused := false
 
@@ -32,7 +33,7 @@ func can_open() -> bool:
 
 
 func is_open() -> bool:
-	return pause != null or shop != null
+	return pause != null or shop != null or picker != null
 
 
 func open(section := "") -> void:
@@ -58,6 +59,22 @@ func open_shop(title: String, stock: Array[StringName]) -> void:
 	Audio.play_sfx(&"ui_open")
 
 
+## Lets the player choose up to four of everyone playable, for test fights.
+## on_done runs after the choice; nothing runs if they back out.
+func pick_party(on_done: Callable) -> void:
+	if is_open() or Encounters.is_active():
+		return
+	_pause_game()
+	picker = PartyPicker.new()
+	add_child(picker)
+	picker.closed.connect(close)
+	picker.picked.connect(func() -> void:
+		close()
+		on_done.call())
+	picker.open()
+	Audio.play_sfx(&"ui_open")
+
+
 func _pause_game() -> void:
 	_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -68,8 +85,10 @@ func close() -> void:
 		return
 	var was_shop := shop != null
 	# The game carries on at once; the old screen folds away on its own.
-	(shop if was_shop else pause).leave()
+	var screen: MenuScreen = shop if was_shop else (pause if pause else picker)
+	screen.leave()
 	shop = null
+	picker = null
 	pause = null
 	get_tree().paused = _was_paused
 	Audio.play_sfx(&"ui_close")

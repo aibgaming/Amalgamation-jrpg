@@ -17,6 +17,8 @@ var _heroes: Array[PartyMember] = []
 var _slot: StringName
 var _ids: Array = []
 var _pending: StringName
+## Who is changing places.
+var _moving: PartyMember
 var _caster: PartyMember
 var _preview := {}
 var _swap := 1.0
@@ -34,7 +36,7 @@ func _ready() -> void:
 
 
 func open(section := "") -> void:
-	_heroes = GameState.active_members()
+	_load_heroes()
 	hero = _heroes[0]
 	_accent = hero.def().color
 	_accent_to = _accent
@@ -45,6 +47,15 @@ func open(section := "") -> void:
 	sections.focus()
 	if section != "":
 		_enter_section()
+
+
+## The party first, then the reserve.
+func _load_heroes() -> void:
+	_heroes.assign(GameState.roster().map(func(id: StringName) -> PartyMember: return GameState.member(id)))
+
+
+func _in_party(m: PartyMember) -> bool:
+	return m.id in GameState.active
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -105,8 +116,13 @@ func _fill(start := 0, animate := true) -> void:
 		"party", "skill_target", "item_target":
 			for m in _heroes:
 				rows.append(_hero_row(m))
+		"swap":
+			for m in _heroes:
+				rows.append(_hero_row(m))
+				rows[-1]["dim"] = not _can_swap(m)
 		"hero":
-			rows = [{"label": "Lead the party", "dim": GameState.leader_id() == hero.id}, {"label": "Skills"}, {"label": "Equipment"}]
+			rows = [{"label": "Lead the party", "dim": GameState.leader_id() == hero.id or not _in_party(hero)},
+				{"label": "Switch places" if _in_party(hero) else "Join the party"}, {"label": "Skills"}, {"label": "Equipment"}]
 		"skills":
 			for id in hero.skills:
 				var s := Db.skill(id)
@@ -139,14 +155,19 @@ func _fill(start := 0, animate := true) -> void:
 		"title":
 			rows = [{"label": "Return to title", "note": "Progress since your last save is lost"}]
 	list.accent = _accent_to
-	list.row_size = Vector2(640, 92 if mode in ["party", "skill_target", "item_target", "save", "load", "slots", "title"] else 62)
+	list.row_size = Vector2(640, 92 if mode in ["party", "swap", "skill_target", "item_target", "save", "load", "slots", "title"] else 62)
 	list.visible_rows = floori(700.0 / list.step())
 	list.fill(rows, start, animate)
 
 
+## Two heroes in reserve have no places to trade.
+func _can_swap(m: PartyMember) -> bool:
+	return m != _moving and (_in_party(m) or _in_party(_moving))
+
+
 func _hero_row(m: PartyMember) -> Dictionary:
 	return {"label": m.def().name.get_slice(" ", 0) + ("  *" if GameState.leader_id() == m.id else ""),
-		"note": "LV %d   %d/%d HP   %d/%d MP" % [m.level, m.hp, m.max_hp(), m.mp, m.max_mp()],
+		"note": "LV %d   %d/%d HP   %s" % [m.level, m.hp, m.max_hp(), "%d/%d MP" % [m.mp, m.max_mp()] if _in_party(m) else "RESERVE"],
 		"value": float(m.hp) / m.max_hp(), "color": m.def().color, "face": Assets.splash(m.id, &"face")}
 
 
@@ -189,12 +210,14 @@ func _describe(i: int) -> void:
 		hint = {"gear": "Nothing else fits this slot.", "items": "The bag is empty."}.get(mode, "")
 		return
 	match mode:
-		"party", "skill_target", "item_target":
+		"party", "skill_target", "item_target", "swap":
 			_set_hero(i)
-			hint = {"party": "See one hero, or change who leads in the field.", "skill_target": "Choose who to heal.",
+			hint = {"swap": "%s takes this place." % (_moving.def().name.get_slice(" ", 0) if _moving else ""),
+				"party": "See one hero, or change who fights and who leads.", "skill_target": "Choose who to heal.",
 				"item_target": "Choose who gets the %s." % (Db.item(_pending).name if _pending and mode == "item_target" else "")}[mode]
 		"hero":
-			hint = ["The leader is who you control in the field.", "Look over what %s knows." % _first_name(), "Change weapon, armor and accessory."][i]
+			hint = ["The leader is who you control in the field." if _in_party(hero) else "Only someone in the party can lead.",
+				"Trade places with someone else." if _in_party(hero) or GameState.active.size() >= Rules.PARTY_SIZE else "There is a free place.", "Look over what %s knows." % _first_name(), "Change weapon, armor and accessory."][i]
 		"skills":
 			hint = Db.skill(_ids[i]).description
 		"slots":
@@ -242,17 +265,37 @@ func _on_chosen(i: int) -> void:
 	match mode:
 		"party":
 			Audio.play_sfx(&"ui_confirm")
-			_show_mode("hero")
+			_show_mode("hero", 0 if _in_party(hero) else 1)
 		"hero":
 			if i == 0:
 				GameState.set_leader(hero.id)
-				_heroes = GameState.active_members()
+				_load_heroes()
 				_say("%s takes the lead" % _first_name())
 				_refresh()
+			elif i == 1 and not _in_party(hero) and GameState.active.size() < Rules.PARTY_SIZE:
+				# There is a free place, so nobody has to make room.
+				GameState.set_active(GameState.active + ([hero.id] as Array[StringName]))
+				Audio.play_sfx(&"ui_equip")
+				_say("%s joins the party" % _first_name())
+				_load_heroes()
+				_show_mode("party", _heroes.find(hero))
+				_live.react("smile")
+			elif i == 1:
+				_moving = hero
+				Audio.play_sfx(&"ui_confirm")
+				_show_mode("swap", _first_swap())
 			else:
-				sections.index = SECTIONS.find("skills" if i == 1 else "equip")
+				sections.index = SECTIONS.find("skills" if i == 2 else "equip")
 				Audio.play_sfx(&"ui_tab")
-				_show_mode("skills" if i == 1 else "slots")
+				_show_mode("skills" if i == 2 else "slots")
+		"swap":
+			var other := _heroes[i]
+			GameState.swap(_moving.id, other.id)
+			Audio.play_sfx(&"ui_equip")
+			_say("%s and %s switch places" % [_moving.def().name.get_slice(" ", 0), other.def().name.get_slice(" ", 0)])
+			_load_heroes()
+			_show_mode("party", _heroes.find(_moving))
+			_live.react("smile")
 		"skills":
 			_choose_skill(_ids[i])
 		"skill_target":
@@ -300,6 +343,14 @@ func _on_chosen(i: int) -> void:
 			SceneRouter.travel(SceneRouter.TITLE)
 
 
+## Starts on the first hero that can trade: the other side if there is one.
+func _first_swap() -> int:
+	for i in _heroes.size():
+		if _can_swap(_heroes[i]) and _in_party(_heroes[i]) != _in_party(_moving):
+			return i
+	return 1 if _heroes[0] == _moving else 0
+
+
 func _on_adjusted(i: int, step: int) -> void:
 	if mode == "settings":
 		SettingsRows.adjust(i, step)
@@ -314,6 +365,9 @@ func _on_cancelled() -> void:
 			_show_mode("party", _heroes.find(hero))
 		"gear":
 			_show_mode("slots", SLOTS.find(_slot))
+		"swap":
+			_set_hero(_heroes.find(_moving))
+			_show_mode("hero", 1)
 		"skill_target":
 			_show_mode("skills", hero.skills.find(_pending))
 		"item_target":
@@ -345,7 +399,7 @@ func _choose_skill(id: StringName) -> void:
 func _cast(target: PartyMember) -> void:
 	var skill := BattleSkill.from_def(Db.skill(_pending))
 	var user := BattleUnit.from_member(_caster)
-	var targets := _heroes.duplicate()
+	var targets := GameState.active_members()
 	if not skill.is_multi():
 		targets = [target]
 	var healed := 0
@@ -409,10 +463,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var title: String = {"hero": _first_name(), "skill_target": "Heal whom?", "item_target": "Use on whom?",
+	var title: String = {"hero": _first_name(), "swap": "Switch", "skill_target": "Heal whom?", "item_target": "Use on whom?",
 		"gear": String(_slot).capitalize(), "slots": "Equip"}.get(mode, SECTION_LABELS.get(mode, ""))
 	draw_title(title)
-	if mode in ["slots", "gear", "hero", "party", "skills"]:
+	if mode in ["slots", "gear", "hero", "party", "swap", "skills"]:
 		_draw_stats()
 	if mode in ["skills", "slots", "gear", "hero"] and list.active:
 		UiKit.text(self, Vector2(1230, 196), "%s / %s  change hero" % [Controls.label(&"page_left"), Controls.label(&"page_right")], 24, UiKit.ASH, 2)
@@ -436,15 +490,7 @@ func _pose_portrait() -> void:
 		return
 	_live.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_live.cast(hero)
-	var art := _live.get_texture()
-	# The face sits above the stats; the rest of the figure stays behind them.
-	var h := 1.1
-	var w := h * size.y * art.get_width() / art.get_height() / size.x
-	var late := 1.0 - _swap
-	_mat.set_shader_parameter("art", art)
-	_mat.set_shader_parameter("art_box", Vector4(1.0 - (350.0 - late * 160.0) / size.x - w * 0.5, -0.02, w, h))
-	_mat.set_shader_parameter("art_shadow", Vector2((24.0 + late * 300.0) / size.x, 14.0 / size.y))
-	_mat.set_shader_parameter("art_alpha", clampf(_swap * 1.5, 0.0, 1.0))
+	_live.pose(_mat, size, _swap)
 
 
 func _draw_stats() -> void:
