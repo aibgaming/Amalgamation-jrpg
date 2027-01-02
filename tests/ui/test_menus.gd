@@ -106,3 +106,31 @@ func test_settings_row() -> void:
 	check_eq(Settings.value(&"animations"), &"fast", "animation mode cycles")
 	SettingsRows.adjust(0, -1)
 	check_eq(Settings.value(&"animations"), &"full", "and back")
+
+
+func test_shop_buys_and_sells() -> void:
+	var field := _field()
+	GameState.money = 500
+	var closed := [false]
+	Menus.shop_closed.connect(func() -> void: closed[0] = true, CONNECT_ONE_SHOT)
+	Menus.open_shop("Test", [&"potion", &"signal_saber", &"seamsplitter", &"no_such_thing"] as Array[StringName])
+	check_eq(Menus.shop._ids.size(), 3, "unknown stock is left out")
+	await _press(&"ui_accept")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(GameState.item_count(&"signal_saber"), 1, "bought")
+	check_eq(GameState.money, 80, "paid")
+	await _press(&"ui_accept")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(GameState.money, 80, "cannot overspend")
+	await _press(&"ui_cancel")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(Menus.shop._ids[0], &"potion", "sell list starts with the bag")
+	await _press(&"ui_accept")
+	check_eq(GameState.money, 95, "sold at half price")
+	await _press(&"ui_cancel")
+	await _press(&"ui_cancel")
+	check(closed[0] and not get_tree().paused, "leaves and resumes")
+	_close(field)

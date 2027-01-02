@@ -1,12 +1,15 @@
 extends CanvasLayer
 ## Opens the pause menu on the menu action, and shows small notices: toasts and
-## level-ups earned in the field. Autoload "Menus".
+## level-ups earned in the field. Also hosts shops. Autoload "Menus".
+
+signal shop_closed
 
 const QUIET_SCENES := ["res://game/ui/title.tscn", "res://game/core/launcher.tscn", "res://game/battle/battle.tscn"]
 
 ## Anything that must not be interrupted, such as a cutscene, can set this.
 var locked := false
 var pause: PauseMenu
+var shop: ShopMenu
 var _toasts: ToastStack
 var _was_paused := false
 
@@ -21,20 +24,19 @@ func _ready() -> void:
 
 
 func can_open() -> bool:
-	return pause == null and not locked and not Encounters.is_active() and not DevMode.is_open() \
+	return not is_open() and not locked and not Encounters.is_active() and not DevMode.is_open() \
 		and is_instance_valid(SceneRouter.current) and SceneRouter.current.is_inside_tree() \
 		and SceneRouter.current.scene_file_path not in QUIET_SCENES
 
 
 func is_open() -> bool:
-	return pause != null
+	return pause != null or shop != null
 
 
 func open(section := "") -> void:
 	if not can_open():
 		return
-	_was_paused = get_tree().paused
-	get_tree().paused = true
+	_pause_game()
 	pause = PauseMenu.new()
 	add_child(pause)
 	pause.closed.connect(close)
@@ -42,13 +44,34 @@ func open(section := "") -> void:
 	Audio.play_sfx(&"ui_open")
 
 
-func close() -> void:
-	if pause == null:
+## `stock` holds item, weapon and gear ids. Emits shop_closed when the player leaves.
+func open_shop(title: String, stock: Array[StringName]) -> void:
+	if not can_open():
 		return
-	pause.queue_free()
+	_pause_game()
+	shop = ShopMenu.new()
+	add_child(shop)
+	shop.closed.connect(close)
+	shop.open(title, stock)
+	Audio.play_sfx(&"ui_open")
+
+
+func _pause_game() -> void:
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+
+
+func close() -> void:
+	if not is_open():
+		return
+	var was_shop := shop != null
+	(shop if was_shop else pause).queue_free()
+	shop = null
 	pause = null
 	get_tree().paused = _was_paused
 	Audio.play_sfx(&"ui_close")
+	if was_shop:
+		shop_closed.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:

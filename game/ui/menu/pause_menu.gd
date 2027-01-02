@@ -1,9 +1,7 @@
 class_name PauseMenu
-extends Control
+extends MenuScreen
 ## Party, skills, equipment, items, settings and saves. Sections on the left,
 ## one working list in the middle, and the hero or item in question on the right.
-
-signal closed
 
 const SECTIONS := ["party", "skills", "equip", "items", "settings", "save", "load", "title"]
 const SECTION_LABELS := {"party": "Party", "skills": "Skills", "equip": "Equip", "items": "Items",
@@ -12,9 +10,6 @@ const SLOTS: Array[StringName] = [&"weapon", &"armor", &"accessory"]
 const STAT_LABELS := {&"hp": "HP", &"mp": "MP", &"strength": "Strength", &"magic": "Magic",
 	&"endurance": "Endurance", &"agility": "Agility", &"luck": "Luck"}
 
-var sections: ShardList
-var list: ShardList
-var hint := ""
 ## party, hero, skills, skill_target, slots, gear, items, item_target, settings, save, load, title
 var mode := ""
 var hero: PartyMember
@@ -24,55 +19,13 @@ var _ids: Array = []
 var _pending: StringName
 var _caster: PartyMember
 var _preview := {}
-var _accent := UiKit.PAPER
-var _accent_to := UiKit.PAPER
-var _back: ColorRect
-var _mat: ShaderMaterial
-var _open := 0.0
-var _clock := 0.0
 var _swap := 1.0
-var _notice := ""
-var _notice_t := 9.0
 
 
 func _ready() -> void:
-	mouse_filter = MOUSE_FILTER_STOP
-	_back = ColorRect.new()
-	_back.mouse_filter = MOUSE_FILTER_IGNORE
-	_back.show_behind_parent = true
-	_mat = ShaderMaterial.new()
-	_mat.shader = preload("res://game/ui/menu/seam.gdshader")
-	_back.material = _mat
-	add_child(_back)
-	sections = _list(Vector2(84, 250), Vector2(290, 68), 40)
-	list = _list(Vector2(500, 236), Vector2(640, 66), 34)
-	sections.hovered.connect(_on_section_hovered)
-	sections.chosen.connect(func(_i: int) -> void: _enter_section())
-	sections.adjusted.connect(func(_i: int, step: int) -> void:
-		if step > 0:
-			_enter_section())
-	sections.cancelled.connect(func() -> void: closed.emit())
-	list.hovered.connect(_on_hovered)
-	list.chosen.connect(_on_chosen)
+	super()
+	list.hovered.connect(_describe)
 	list.adjusted.connect(_on_adjusted)
-	list.cancelled.connect(_on_cancelled)
-	get_viewport().size_changed.connect(_layout)
-	_layout()
-
-
-func _list(pos: Vector2, row: Vector2, font_px: int) -> ShardList:
-	var l := ShardList.new()
-	l.position = pos
-	l.row_size = row
-	l.font_size = font_px
-	add_child(l)
-	return l
-
-
-func _layout() -> void:
-	UiKit.fit(self)
-	_back.size = size
-	_mat.set_shader_parameter("aspect", size.x / size.y)
 
 
 func open(section := "") -> void:
@@ -111,20 +64,6 @@ func _on_section_hovered(i: int) -> void:
 
 func _first_mode(section: String) -> String:
 	return "slots" if section == "equip" else section
-
-
-func _enter_section() -> void:
-	if list.rows.is_empty():
-		Audio.play_sfx(&"ui_error")
-		return
-	Audio.play_sfx(&"ui_confirm")
-	sections.focus(false)
-	list.focus()
-
-
-func _leave_list() -> void:
-	list.focus(false)
-	sections.focus()
 
 
 func _show_mode(to: String, start := 0) -> void:
@@ -236,10 +175,6 @@ func _candidates(slot: StringName) -> Array:
 
 
 # --- Reacting to the working list ---
-
-func _on_hovered(i: int) -> void:
-	_describe(i)
-
 
 func _describe(i: int) -> void:
 	hint = ""
@@ -455,37 +390,17 @@ func _worth(slot: StringName, id: StringName) -> int:
 	return Db.weapon(id).power if slot == &"weapon" else Db.gear(id).armor
 
 
-func _say(text: String) -> void:
-	_notice = text
-	_notice_t = 0.0
-
-
 # --- Drawing ---
 
 func _process(delta: float) -> void:
-	delta = UiKit.real(delta)
-	_clock += delta
-	_notice_t += delta
-	_open = UiKit.damp(_open, 1.0, 9.0, delta)
-	_swap = UiKit.damp(_swap, 1.0, 10.0, delta)
-	_accent = _accent.lerp(_accent_to, 1.0 - exp(-9.0 * delta))
-	_mat.set_shader_parameter("accent", _accent)
-	_mat.set_shader_parameter("open", _open)
-	_mat.set_shader_parameter("clock", _clock)
-	sections.accent = _accent
-	list.accent = _accent
-	queue_redraw()
+	super(delta)
+	_swap = UiKit.damp(_swap, 1.0, 10.0, UiKit.real(delta))
 
 
 func _draw() -> void:
 	var title: String = {"hero": _first_name(), "skill_target": "Heal whom?", "item_target": "Use on whom?",
 		"gear": String(_slot).capitalize(), "slots": "Equip"}.get(mode, SECTION_LABELS.get(mode, ""))
-	UiKit.rot(self, Vector2(620 - (1.0 - _open) * 500, 166), -0.045)
-	UiKit.text(self, Vector2(7, 7), title.to_upper(), 120, _accent)
-	UiKit.text(self, Vector2.ZERO, title.to_upper(), 120, UiKit.PAPER, 0, 14)
-	UiKit.rot_end(self)
-	if list.rows.is_empty():
-		UiKit.text(self, Vector2(660, 300), "Nothing here", 40, UiKit.ASH)
+	draw_title(title)
 	match mode:
 		"settings", "save", "load", "title":
 			pass
@@ -493,7 +408,9 @@ func _draw() -> void:
 			_draw_portrait()
 			if mode in ["slots", "gear", "hero", "party", "skills"]:
 				_draw_stats()
-	_draw_footer()
+	if mode in ["skills", "slots", "gear", "hero"] and list.active:
+		UiKit.text(self, Vector2(1230, 196), "%s / %s  change hero" % [Controls.label(&"page_left"), Controls.label(&"page_right")], 24, UiKit.ASH, 2)
+	draw_footer()
 
 
 func _draw_portrait() -> void:
@@ -546,24 +463,3 @@ func _draw_stats() -> void:
 		UiKit.glyph(self, Vector2(x + 34, y + 21), 12, String(e), UiKit.PAPER)
 		UiKit.text(self, Vector2(x + 58, y + 30), tag, 24, UiKit.PAPER)
 		x += tw + 10
-
-
-func _draw_footer() -> void:
-	var y := size.y - 74
-	if hint != "":
-		var w := UiKit.text_width(hint, 30) + 90
-		UiKit.shard(self, Vector2(470, y), Vector2(w, 50), UiKit.INK)
-		UiKit.text(self, Vector2(512, y + 36), hint, 30, UiKit.PAPER)
-	var place := Db.location(GameState.location).name if Db.has_def(&"locations", GameState.location) else ""
-	UiKit.text(self, Vector2(70, y - 4), place, 28, UiKit.PAPER)
-	UiKit.text(self, Vector2(62, y + 32), "%d credits   %s" % [GameState.money, SaveRows.clock(GameState.play_seconds)], 26, UiKit.ASH)
-	if mode in ["skills", "slots", "gear", "hero"] and list.active:
-		UiKit.text(self, Vector2(1230, 196), "%s / %s  change hero" % [Controls.label(&"page_left"), Controls.label(&"page_right")], 24, UiKit.ASH, 2)
-	if _notice_t < 1.8:
-		var enter := 1.0 - exp(-_notice_t * 14.0)
-		var fade := clampf((1.8 - _notice_t) * 5.0, 0.0, 1.0)
-		var w := UiKit.text_width(_notice, 40) + 100
-		var p := Vector2(500 - (1.0 - enter) * 120, y - 84)
-		UiKit.shard(self, p + Vector2(9, 8), Vector2(w, 60), Color(UiKit.PAPER, fade))
-		UiKit.shard(self, p, Vector2(w, 60), Color(_accent, fade))
-		UiKit.text(self, p + Vector2(52, 44), _notice, 40, Color(UiKit.INK, fade))
