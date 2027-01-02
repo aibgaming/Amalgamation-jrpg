@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the four heroes' world map sprites. Usage: python3 tools/world/make_map_heroes.py
+"""Draws the heroes' world map sprites. Usage: python3 tools/world/make_map_heroes.py
 Sheets have 24x32 frames. Rows: down, left, right, up. Columns: 0 stand, 1 blink, 2-7 walk, 8-13 run.
 Every frame keeps an empty border, so neighbouring frames can never bleed into each other."""
 import math, os
@@ -14,6 +14,7 @@ LOOK = {
     "maren": dict(hair="dfe6f2", hi="ffffff", skin="9c6644", eye="12e0d8", coat="174a68", trim="12c8c0", leg="17344e", boot="12c8c0"),
     "bram": dict(hair="a8431c", hi="dc7434", skin="eab894", eye="4a9a3a", coat="57a83c", trim="6b4026", leg="5c5650", boot="6b4026"),
     "samira": dict(hair="30182a", hi="6a3a52", skin="c48a60", eye="ff8a3c", coat="e0405a", trim="ff9a3c", leg="3a2444", boot="2a1830"),
+    "elin": dict(hair="ded6f6", hi="ffffff", skin="f2e6f4", eye="a060ff", coat="2a2038", trim="f4eefc", leg="e6def2", boot="1c1428"),
 }
 
 
@@ -76,6 +77,30 @@ def legs(f, h, side, p, run, cx, hip):
             f.rect(x, 28 - ly, 3, 2, c["leg"], .55)
 
 
+def skirt(f, c, cx, y0, y1, lag):
+    """Bell skirt with a lace hem that swings with the step."""
+    for y in range(y0, y1 + 1):
+        half = 3 + (y - y0) // 2 + (1 if y > y0 else 0)
+        off = round(lag * (y - y0) / max(1, y1 - y0))
+        for x in range(cx - half + off, cx + half + off):
+            fold = (x - cx - off) % 3 == 0
+            f.px(x, y, rgb(c["trim"] if y == y1 else "7a48c0" if y == y1 - 2 else c["coat"], .8 if fold else 1.15))
+
+
+def veil(f, x0, x1, y0, y1, lag):
+    """See-through: tints whatever is under it, with a dotted lace edge."""
+    for y in range(y0, y1 + 1):
+        off = round(lag * (y - y0) / 8)
+        for x in range(x0 + off, x1 + off + 1):
+            if not (1 <= x < FW - 1 and 1 <= y < FH - 1):
+                continue
+            edge = y == y1 or x in (x0 + off, x1 + off)
+            if edge and (x + y) % 2 == 0:
+                f.px(x, y, rgb("3a2a52"))
+            elif f.a[y, x, 3]:
+                f.a[y, x, :3] = (f.a[y, x, :3] * .72 + np.array(rgb("3a2a52")) * .28).astype(np.uint8)
+
+
 def frame(h, d, col):
     c = LOOK[h]
     f = Frame()
@@ -83,7 +108,7 @@ def frame(h, d, col):
     step = None if col < 2 else (col - 2) % 6
     p0 = None if step is None else step * math.tau / 6
     side = d in (1, 2)
-    small = 2 if h == "samira" else 0
+    small = {"samira": 2, "elin": 5}.get(h, 0)
     big = 1 if h == "bram" else 0
     bob = 0 if p0 is None else (1 if step % 3 == 1 else 0) * (2 if run else 1)
     lag = 0 if p0 is None else round(math.sin(p0 - .9) * (1.6 if run else 1.1))
@@ -102,6 +127,10 @@ def frame(h, d, col):
         for j in range(10):
             f.rect(cx + 5 + (lag * j // 6), top + 7 + j, 2, 1, c["hair"], .72 if j % 3 == 2 else .92)
         f.rect(cx + 5 + lag, top + 17, 2, 1, c["trim"])
+
+    if h == "elin" and side:
+        for j in range(9):
+            f.rect(cx + 2 + (sway * j // 7), top + 8 + j, 4, 1, c["hair"], .8)
 
     # legs
     if p0 is None:
@@ -123,6 +152,8 @@ def frame(h, d, col):
             f.rect(bx - 3, chest + 2, 6, 1, c["trim"]); f.part(bx + 1, hip - 3, 4, 4, c["trim"])
         if h == "samira":
             f.rect(bx - 2, chest, 5, 2, "3a2048")
+        if h == "elin":
+            skirt(f, c, bx, chest + 4, hip + 2, lag)
         ax = round(bx - 1 - swing * (5 if run else 3))
         f.limb(bx - 1, chest + 1, ax, chest + 6, 2, c["coat"], 1.25 if h in ("ivo", "maren") else .82)
         f.rect(ax, chest + 6, 2, 2, c["skin"])
@@ -147,6 +178,9 @@ def frame(h, d, col):
                 f.rect(x + 1, chest + j, w - 2, 1, c["coat"], .78)
             f.limb(x + 2, chest, x + (2 if d == 0 else 6), hip - 2, 1, c["trim"]); f.limb(x + w - 3, chest, x + w - (3 if d == 0 else 7), hip - 2, 1, c["trim"])
             f.rect(x, hip - 1, w, 1, c["trim"])
+        elif h == "elin":
+            skirt(f, c, cx, chest + 4, hip + 2, lag)
+            f.rect(cx - 2, chest, 4, 1, c["trim"]); f.px(cx - 1, chest + 1, rgb("a060ff")); f.px(cx, chest + 1, rgb("a060ff"))
         else:
             f.rect(x - 1, hip - 1, w + 2, 2, c["coat"]); f.rect(x - 1, hip + 1, w + 2, 1, c["trim"])
             f.rect(cx - 1, chest + 2, 1, hip - chest, "3a2048") if d == 0 else None
@@ -225,6 +259,21 @@ def frame(h, d, col):
             f.part(hx, top + 9, 10, 4, hair, 1); f.rect(hx + 4, top + 10, 2, 1, "7a2c20"); f.rect(hx + 3, top + 9, 4, 1, hi, .9)
         elif side:
             f.part(hx + 6, top + 3, 5, 5, hair); f.part(hx - 1, top + 9, 8, 4, hair, 1); f.rect(hx + 5, top + 7, 2, 3, hair)
+    elif h == "elin":
+        f.part(hx - (0 if side else 1), top, 11 if side else 12, cap, hair, 2)
+        f.rect(hx + 1, top + 1, 4, 1, hi)
+        if d == 0:
+            f.rect(hx, top + 4, 10, 1, hair)
+            for s in (hx - 1, hx + 9):
+                f.part(s + (lag if s > cx else 0), top + 4, 2, 11, hair)
+        elif side:
+            f.part(hx + 5, top + 3, 6, 9, hair, 1); f.rect(hx, top + 4, 4, 1, hair)
+        else:
+            f.part(hx - 1 + lag, top + 8, 12, 8, hair, 1)
+        veil(f, hx - 1, hx + 10 + (1 if side else 0), top + (3 if d == 0 else 1), top + (5 if d == 0 else 14), 0 if d == 0 else sway)
+        f.rect(hx + 1, top - 1, 8, 1, c["coat"]); f.px(hx + 2, top - 2, rgb("a060ff")); f.px(hx + 7, top - 2, rgb("a060ff")); f.rect(hx + 3, top - 2, 4, 1, c["coat"])
+        for i in range(0, 10, 2):
+            f.px(hx + i, top, rgb(c["trim"]))
     else:
         f.part(hx - 2, top - 1, 14, 5 if d != 3 else 13, hair, 2)
         for i, (sx, sy) in enumerate([(-3, 3), (11, 3), (-3, 7), (11, 7), (-2, 10), (10, 10)]):

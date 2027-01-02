@@ -286,7 +286,7 @@ func _people() -> void:
 	person("", Vector3(3.5, 0, -40), 0.2, "the Works foreman", [["", "oc_foreman_1"], ["join_samira", "oc_foreman_2"], ["ochre_clear", "oc_foreman_3"]], {"kind": "worker", "pose": "relax", "coat": "6a4a40", "trim": "ff8a2a", "legs": "3a2824", "skin": "c88a60", "hair": "2a1a14"})
 	person("", Vector3(-19, 0, -2.6), 0.0, "the water carrier", [["", "oc_water_1"], ["ochre_clear", "oc_water_2"]], {"kind": "robe", "pose": "look", "coat": "f4ead8", "trim": "4ad0d8", "legs": "b89868", "skin": "7a4a2c", "hair": "4ad0d8"})
 	person("", Vector3(4.3, 0, 47), -0.3, "the clerk in grey", [["", "oc_clerk_1"], ["ochre_clear", "oc_clerk_2"]], {"kind": "coat", "pose": "phone", "coat": "7a7d88", "trim": "ffffff", "legs": "5a5d66", "skin": "e0c0a0", "hair": "4a4a52"})
-	person("elin", Vector3(13.2, 0, 3.6), 2.0, "???", [["", "oc_elin_1"], ["ochre_clear", "oc_elin_2"]])
+	person("elin", Vector3(13.2, 0, 3.6), 2.0, "???", [["", "oc_elin_1"], ["ochre_clear", "oc_elin_2"]], {}, "join_elin")
 
 
 func _animate(delta: float) -> void:

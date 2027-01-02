@@ -82,7 +82,7 @@ func _ready() -> void:
 	ysort.y_sort_enabled = true
 	_view.add_child(ysort)
 	_pos = place_pos(WorldBridge.map_place) + Vector2(0, 12)
-	for id in WorldBridge.party():
+	for id in WorldBridge.walkers():
 		var path := ART + id + ".png"
 		if not ResourceLoader.exists(path):
 			continue
@@ -545,7 +545,7 @@ func _ghost(h: Sprite2D, i: int) -> void:
 		_echo = ShaderMaterial.new()
 		_echo.shader = load("res://game/world/shaders/echo.gdshader")
 	g.material = _echo
-	g.modulate = Color(WorldData.SPEAKERS[String(WorldBridge.party()[i])][1], 0.55)
+	g.modulate = Color(WorldData.SPEAKERS[String(WorldBridge.walkers()[i])][1], 0.55)
 	h.get_parent().add_child(g)
 	h.get_parent().move_child(g, 0)
 	var tw := g.create_tween()

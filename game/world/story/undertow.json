@@ -96,5 +96,14 @@
 		{"who": "bram", "text": "I've made sandwiches.", "choices": [{"text": "Nobody has to do this who doesn't want to.", "then": [{"who": "maren", "text": "Ivo. Get in the group photo."}]}, {"text": "He's got my face. I have to go and get it back.", "then": [{"who": "samira", "text": "I thought that it suited him less, if it helps."}]}]},
 		{"who": "ivo", "text": "Then it's one more delivery."},
 		{"flag": "ut_after_done"}
+	],
+	"ut_elin_join": [
+		{"who": "narrator", "text": "The ticket hall. Water to the ankle, every lamp lit. Somebody small is standing at the barrier with her ticket held out, waiting to be let through."},
+		{"who": "ivo", "text": "I asked you to stay on the pier."},
+		{"who": "elin", "text": "You said please. So I thought about it properly. Then I came."},
+		{"who": "maren", "text": "Is that a mourning dress?"},
+		{"who": "elin", "text": "Everybody on the boat got one worn for them. Nobody wore one for me. So I did."},
+		{"who": "bram", "text": "It suits you. Mind the hem, it's wet.", "choices": [{"text": "Stay behind Bram, and shout if you see anything.", "then": [{"who": "elin", "text": "I don't shout. I can make them forget where they were standing, though."}, {"who": "samira", "text": "That's... much better than shouting."}]}, {"text": "Can you fight?", "then": [{"who": "elin", "text": "They're left over, and so am I. They listen to me. It isn't the same as fighting, but they do fall over."}]}]},
+		{"flag": "elin_aboard"}
 	]
 }
