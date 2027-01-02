@@ -416,7 +416,17 @@ func _target_input(event: InputEvent) -> bool:
 		_show_target()
 	elif UiInput.pressed(event, "confirm", false):
 		_use(_targets[_target_index])
-	elif UiInput.pressed(event, "cancel", false):
+	elif event is InputEventMouseMotion or UiInput.clicked(event):
+		var i := _target_at(UiInput.at(hud, event))
+		if i < 0:
+			return false
+		if i != _target_index and not _skill.is_multi():
+			_target_index = i
+			Audio.play_sfx(&"ui_move")
+			_show_target()
+		if UiInput.clicked(event):
+			_use(_targets[i])
+	elif UiInput.pressed(event, "cancel", false) or UiInput.clicked(event, MOUSE_BUTTON_RIGHT):
 		Audio.play_sfx(&"ui_cancel")
 		_cancel_target()
 	elif event.is_action_pressed(&"battle_analyze"):
@@ -425,6 +435,24 @@ func _target_input(event: InputEvent) -> bool:
 	else:
 		return false
 	return true
+
+
+## The target under the mouse, or -1. Where figures overlap, the closest one wins.
+func _target_at(p: Vector2) -> int:
+	var best := -1
+	var nearest := 1.0
+	for i in _targets.size():
+		var a := actor(_targets[i])
+		var mid := a.center()
+		if camera.is_position_behind(mid):
+			continue
+		var c := camera.unproject_position(mid) / hud.scale
+		var tall := c.distance_to(camera.unproject_position(mid + Vector3.UP * a.height * 0.5) / hud.scale)
+		var off := ((p - c) / Vector2(tall * 0.7, tall * 1.15)).length()
+		if off < nearest:
+			nearest = off
+			best = i
+	return best
 
 
 func _cancel_target() -> void:

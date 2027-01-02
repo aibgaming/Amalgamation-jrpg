@@ -33,7 +33,7 @@ func open(p_result: EncounterResult, color: Color) -> void:
 func handle(event: InputEvent) -> bool:
 	if not visible or _closing:
 		return false
-	if UiInput.pressed(event, "confirm", false) or event.is_action_pressed(&"skip_animation"):
+	if UiInput.pressed(event, "confirm", false) or event.is_action_pressed(&"skip_animation") or UiInput.clicked(event):
 		if _t < 1.5:
 			_t = 1.5
 		else:

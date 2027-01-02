@@ -80,12 +80,36 @@ func handle(event: InputEvent) -> bool:
 		move(1)
 	elif UiInput.pressed(event, "confirm", false):
 		confirm()
-	elif UiInput.pressed(event, "cancel", false):
+	elif UiInput.pressed(event, "cancel", false) or UiInput.clicked(event, MOUSE_BUTTON_RIGHT):
 		active = false
 		cancelled.emit()
+	elif UiInput.clicked(event, MOUSE_BUTTON_WHEEL_UP):
+		move(-1)
+	elif UiInput.clicked(event, MOUSE_BUTTON_WHEEL_DOWN):
+		move(1)
+	elif event is InputEventMouse:
+		return _mouse(event)
 	else:
 		return false
 	return true
+
+
+func _mouse(event: InputEventMouse) -> bool:
+	var p := UiInput.at(self, event)
+	var k := floori(p.y / STEP)
+	if k < 0 or k >= mini(VISIBLE, skills.size() - _top):
+		return false
+	var left := _seam(k * STEP + ROW.y).x + 20.0
+	if p.x < left or p.x > left + ROW.x + 30.0:
+		return false
+	var moved := _top + k != index
+	if moved:
+		index = _top + k
+		hovered.emit(skills[index])
+	if UiInput.clicked(event):
+		confirm()
+		return true
+	return moved
 
 
 func _process(delta: float) -> void:

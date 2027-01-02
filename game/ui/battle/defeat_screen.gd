@@ -27,11 +27,28 @@ func handle(event: InputEvent) -> bool:
 	if UiInput.pressed(event, "up") or UiInput.pressed(event, "down"):
 		_index = 1 - _index
 	elif UiInput.pressed(event, "confirm", false) and _open > 0.6:
-		hide()
-		chosen.emit(OPTIONS[_index][0])
+		_choose()
+	elif event is InputEventMouse:
+		var p := UiInput.at(self, event)
+		for i in OPTIONS.size():
+			if Rect2(_option_at(i), Vector2(360, 64)).has_point(p):
+				_index = i
+				if UiInput.clicked(event) and _open > 0.6:
+					_choose()
+				return true
+		return false
 	else:
 		return false
 	return true
+
+
+func _choose() -> void:
+	hide()
+	chosen.emit(OPTIONS[_index][0])
+
+
+func _option_at(i: int) -> Vector2:
+	return Vector2(size.x * 0.5 - 170 - i * 20, size.y * 0.42 + 110 + i * 82)
 
 
 func _process(delta: float) -> void:
@@ -47,6 +64,6 @@ func _draw() -> void:
 	UiKit.text(self, Vector2(size.x * 0.5, mid), "LEFT OVER", 150, Color(UiKit.PAPER, _open), 1)
 	for i in OPTIONS.size():
 		var on := i == _index
-		var p := Vector2(size.x * 0.5 - 170 - i * 20, mid + 110 + i * 82)
+		var p := _option_at(i)
 		UiKit.shard(self, p, Vector2(360, 64), Color(UiKit.PAPER if on else UiKit.INK_SOFT, _open))
 		UiKit.text(self, p + Vector2(188, 47), OPTIONS[i][1], 40, Color(UiKit.INK if on else UiKit.ASH, _open), 1)

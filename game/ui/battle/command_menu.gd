@@ -87,6 +87,8 @@ func handle(event: InputEvent) -> bool:
 		confirm()
 	elif _shortcut(event):
 		pass
+	elif event is InputEventMouse:
+		return _mouse(event)
 	else:
 		return false
 	return true
@@ -105,6 +107,48 @@ func _shortcut(event: InputEvent) -> bool:
 				hovered.emit(_all[i])
 			return true
 	return false
+
+
+## Pointing readies a command, a click commits it.
+func _mouse(event: InputEventMouse) -> bool:
+	if UiInput.clicked(event, MOUSE_BUTTON_WHEEL_UP):
+		move(-1)
+		return true
+	if UiInput.clicked(event, MOUSE_BUTTON_WHEEL_DOWN):
+		move(1)
+		return true
+	var i := _command_at(UiInput.at(self, event))
+	if i < 0:
+		return false
+	var moved := i != index
+	if moved:
+		index = i
+		hovered.emit(_all[i])
+	if UiInput.clicked(event):
+		confirm()
+		return true
+	return moved
+
+
+func _command_at(p: Vector2) -> int:
+	for i in MAIN.size():
+		if Rect2(tall_at(i * STEP), i * STEP, SHARD.x + 74.0, SHARD.y).has_point(p):
+			return i
+	for i in MINOR.size():
+		if _minor_rect(i).has_point(p):
+			return MAIN.size() + i
+	return -1
+
+
+func _minor_rect(i: int) -> Rect2:
+	var x := tall_at(STEP * MAIN.size()) - 4.0
+	for k in i:
+		x += _minor_width(k) + 12.0
+	return Rect2(x, STEP * MAIN.size() + 10.0, _minor_width(i), 40)
+
+
+func _minor_width(i: int) -> float:
+	return UiKit.text_width(MINOR[i].to_upper(), 26) + 40.0
 
 
 func _process(delta: float) -> void:
@@ -163,14 +207,14 @@ func tall_at(y: float) -> float:
 
 
 func _draw_minor() -> void:
-	var x := tall_at(STEP * MAIN.size()) - 4.0
-	var y := STEP * MAIN.size() + 10.0
 	for i in MINOR.size():
+		var box := _minor_rect(i)
+		var x := box.position.x
+		var y := box.position.y
+		var w := box.size.x
 		var k := MAIN.size() + i
 		var on := _slide[k]
 		var label: String = MINOR[i].to_upper()
-		var w := UiKit.text_width(label, 26) + 40.0
 		var dim: bool = disabled.get(MINOR[i], false)
 		UiKit.shard(self, Vector2(x, y - on * 5.0), Vector2(w, 40), Color(UiKit.INK.lerp(accent if not dim else UiKit.ASH, on), 0.9 * _open))
 		UiKit.text(self, Vector2(x + w * 0.5 + 5, y + 29 - on * 5.0), label, 26, Color((UiKit.ASH if dim else UiKit.PAPER).lerp(UiKit.INK, on), _open), 1)
-		x += w + 12.0
