@@ -50,6 +50,7 @@ func test_dev_mode_adds_anyone_mid_story() -> void:
 	DevMode.jump_to_chapter(2)
 	check_eq(GameState.active, [&"ivo", &"maren"], "chapter party")
 	DevMode.add_to_party(&"elin", true)
+	check_eq(GameState.member(&"elin").weapon, &"paper_parasol", "simple gear early on")
 	GameState.sync_party()
 	check_eq(GameState.leader_id(), &"elin", "stays after a scene change")
 	check(not GameState.flag(&"join_elin"), "the story is untouched")
