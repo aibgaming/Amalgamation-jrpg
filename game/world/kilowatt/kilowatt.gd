@@ -42,6 +42,7 @@ func _build() -> void:
 	_skyline()
 	_weather()
 	bounds(-25.5, -60.5, 47, 62)
+	crowd_kinds = ["raincoat", "hoodie", "jacket", "coat", "dress", "worker"]
 	crowd_looks = [
 		{"coat": "2c2748", "trim": "ff2f8e", "legs": "161326", "skin": "c99a78", "hair": "3a1a50"},
 		{"coat": "1d3a4a", "trim": "19e0ff", "legs": "141824", "skin": "8a5a3c", "hair": "101018"},
@@ -49,13 +50,13 @@ func _build() -> void:
 		{"coat": "33343f", "trim": "d8d8e6", "legs": "1a1a22", "skin": "b98860", "hair": "5a3a26"},
 	]
 	crowd_paths = [
-		[Vector3(-4, 0, 56), Vector3(-5, 0, 24), Vector3(-15, 0, 12), Vector3(-15, 0, -14), Vector3(-5, 0, 24)],
+		[Vector3(-4, 0, 56), Vector3(-5, 0, 24), Vector3(-15, 0, 12), Vector3(-15, 0, -14), Vector3(-7.5, 0, 7), Vector3(-5, 0, 24)],
 		[Vector3(5, 0, 20), Vector3(4.5, 0, 50), Vector3(5, 0, 30)],
 		[Vector3(18, 0, 1), Vector3(42, 0, 1.5), Vector3(30, 0, -1.5)],
 		[Vector3(40, 0, -2), Vector3(16, 0, -3), Vector3(12, 0, -16), Vector3(16, 0, 2)],
 		[Vector3(-16, 0, -18), Vector3(16, 0, -18), Vector3(16, 0, 14), Vector3(-16, 0, 16)],
 		[Vector3(14, 0, 16), Vector3(-12, 0, 15), Vector3(-17, 0, -6), Vector3(10, 0, -17)],
-		[Vector3(1.5, 0, -40), Vector3(-2, 0, -20), Vector3(-12, 0, -12), Vector3(-1, 0, -44)],
+		[Vector3(1.5, 0, -40), Vector3(-2, 0, -20), Vector3(-12, 0, -12), Vector3(-3, 0, -25.5), Vector3(-1, 0, -44)],
 		[Vector3(26, 0, 2), Vector3(44, 0, 0), Vector3(34, 0, -2)],
 	]
 
@@ -430,10 +431,10 @@ func _weather() -> void:
 
 func _people() -> void:
 	person("maren", Vector3(7, 0, -22), 2.4, "the diver", [["", "kw_maren_early"], ["intro_done", "kw_maren"]], {}, "join_maren")
-	person("", Vector3(25.5, 0, 2.4), 0.0, "Auntie Fuse", [["", "kw_fuse_1"], ["kilowatt_clear", "kw_fuse_2"], ["undertow_clear", "kw_fuse_3"]], {"coat": "a8324a", "trim": "ffe2a8", "legs": "2a1a2a", "skin": "c98f66", "hair": "e8e4ee", "w": 1.25, "h": 0.92})
-	person("", Vector3(-12, 0, 9), -1.2, "the off-duty guard", [["", "kw_guard_1"], ["join_maren", "kw_guard_2"], ["kilowatt_clear", "kw_guard_3"]], {"coat": "2a3658", "trim": "19e0ff", "legs": "161a2c", "skin": "e2b590", "hair": "2a2020"})
-	person("", Vector3(5.8, 0, 38), 1.3, "the street preacher", [["", "kw_preacher_1"], ["ochre_clear", "kw_preacher_2"]], {"coat": "5a4a86", "trim": "ffffff", "legs": "4d4470", "skin": "7a4a30", "hair": "b8b2d0", "h": 1.06})
-	person("", Vector3(-10.5, 0, -16), 0.6, "the kid with the drone", [["", "kw_kid_1"], ["kilowatt_clear", "kw_kid_2"]], {"coat": "ffb02e", "trim": "2bff9a", "legs": "2c2748", "skin": "d9a37c", "hair": "26163a", "h": 0.72})
+	person("", Vector3(25.5, 0, 2.4), 0.0, "Auntie Fuse", [["", "kw_fuse_1"], ["kilowatt_clear", "kw_fuse_2"], ["undertow_clear", "kw_fuse_3"]], {"kind": "dress", "pose": "work", "coat": "a8324a", "trim": "ffe2a8", "legs": "2a1a2a", "skin": "c98f66", "hair": "e8e4ee", "h": 0.92})
+	person("", Vector3(-12, 0, 9), -1.2, "the off-duty guard", [["", "kw_guard_1"], ["join_maren", "kw_guard_2"], ["kilowatt_clear", "kw_guard_3"]], {"kind": "worker", "pose": "phone", "coat": "2a3658", "trim": "19e0ff", "legs": "161a2c", "skin": "e2b590", "hair": "2a2020"})
+	person("", Vector3(5.8, 0, 38), 1.3, "the street preacher", [["", "kw_preacher_1"], ["ochre_clear", "kw_preacher_2"]], {"kind": "robe", "pose": "cheer", "coat": "5a4a86", "trim": "ffffff", "legs": "4d4470", "skin": "7a4a30", "hair": "b8b2d0", "h": 1.06})
+	person("", Vector3(-10.5, 0, -16), 0.6, "the kid with the drone", [["", "kw_kid_1"], ["kilowatt_clear", "kw_kid_2"]], {"kind": "boy", "pose": "look", "coat": "ffb02e", "trim": "2bff9a", "legs": "2c2748", "skin": "d9a37c", "hair": "26163a"})
 	if WorldBridge.flag("intro_done"):
 		person("elin", Vector3(-16.5, 0, -21.5), 2.6, "???", [["", "kw_elin_1"], ["kilowatt_clear", "kw_elin_2"]])
 
