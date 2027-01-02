@@ -20,9 +20,13 @@ Every scene root is a `CharacterVisual` (Node3D). Origin is between the feet, 1 
 ```gdscript
 visual.play("light_1")             # weapon-aware, see below. play(clip, blend := 0.1, speed := 1.0) -> bool
 visual.has_clip("light_1")
-visual.clip_info("light_1")        # {length, loop, hits: [[start, end]], cancel, lunge}  seconds / metres
+visual.clip_info("light_1")        # {length, loop, hits: [[start, end]], cancel, lunge, speed}  seconds / metres
+                                   # speed: only on moving loops, metres per second at which the feet do not slide
 visual.set_weapon("lance")         # sword lance axe gauntlet magic none
-visual.set_expression("angry")     # neutral angry hurt closed smile shout auto
+visual.set_expression("angry")     # neutral angry hurt closed smile shout smirk wide sad auto
+visual.set_gaze(Vector2(1, 0))     # eyes: x towards the character's own left, -1..1. Until called, they glance around alone
+visual.set_talking(true)           # moves the mouth
+visual.set_wind(Vector3(1, 0, 0))  # world space, on hair, veils, scarves and coats. 1 is a breeze, 4 a storm
 visual.flash(Color.WHITE, 0.08)    # hit flash
 visual.set_tint(color)             # regional recolour
 visual.set_weapon_visible(true)    # otherwise hidden only in `relax`
@@ -35,7 +39,7 @@ visual.clip_finished               # signal(clip)
 
 `play("attack")` first looks for `<weapon>_attack`, then `attack`. So ask for the plain name and the
 equipped weapon decides the motion. A missing clip returns `false` and changes nothing.
-Faces change with the clip by themselves until `set_expression()` is called; `"auto"` gives control back.
+Eyes blink through half-closed lids by themselves. Faces change with the clip until `set_expression()` is called; `"auto"` gives control back.
 `<weapon>_run`, `_sprint`, `_walk` and `_walk_slow` carry a drawn sword, lance or axe; `set_weapon("none")` for towns.
 
 ## Hero clips
@@ -44,11 +48,14 @@ Weapon clips exist for each of `sword_ lance_ axe_ gauntlet_ magic_`:
 
 - Field: `idle` (combat stance, loop), `light_1` `light_2` `light_3` `light_4`, `heavy_1` `heavy_2` `heavy_3`,
   `launcher`, `air_light_1` `air_light_2` `air_light_3`, `air_slam`, `dodge_counter`, `guard` (loop), `parry`
+- Blocking: `guard_start` `guard_end` `guard_hit` `guard_hit_heavy`, `guard_walk_f` `guard_walk_b` `guard_walk_l` `guard_walk_r` (loops)
+- Facing an enemy: `walk_b` `strafe_l` `strafe_r` (loops, left and right are the character's own)
 - Battle: `battle_idle` (loop), `ready_attack` (move into a held pose), `attack` (contact near 40%), `skill`, `finisher`
 
 Shared:
 
-- Movement: `relax` (out of combat idle, loop) `walk` `run` `sprint` (loops) `jump` `fall` (loop) `land`
+- Movement: `relax` (out of combat idle, loop) `walk` `run` `sprint` (loops) `run_start` `run_stop`
+- Air: `jump` `rise` (loop) `apex` `fall` (loop) `fall_fast` (loop) `land` `land_heavy` `land_run`
 - Field: `dodge_f` `dodge_b` `dodge_l` `dodge_r` `perfect_dodge` `grapple_throw` `grapple_pull` (loop, flying to target)
   `grapple_reel` (yanking a light enemy in) `deathblow` `guard_hit` `guard_break` `hit_light` `hit_heavy` `knockdown` `getup`
 - Battle: `ready_skill` `ready_shoot` `ready_defend` `ready_item` (each moves into a held pose) `cast` `cast_big` `shoot`
@@ -58,13 +65,14 @@ Shared:
 
 `idle` `walk` `run` (loops) `alert` `telegraph` `attack_1` `attack_2` `attack_heavy` `guard` (loop) `parried`
 `hit` `stagger` `stunned` (loop) `launched` `airborne` (loop) `air_hit` `slammed` `getup` `grappled` `deathblown` `death`
-`battle_idle` (loop) `ready_attack` `attack` `cast`. Bosses add `intro` and `phase`.
+`battle_idle` (loop) `ready_attack` `attack` `cast` `walk_b` `strafe_l` `strafe_r` (loops) `guard_hit` `fall` (loop) `land`. Floating ones have no `speed`. Bosses add `intro` and `phase`.
 
 ## Skeleton (two-legged characters)
 
 `Root > Hips > Spine > Chest > UpperChest > Neck > Head`, and for each side
 `Shoulder > UpperArm > LowerArm > Hand > Fingers, Thumb` and `UpperLeg > LowerLeg > Foot > Toes`, prefixed `Left` / `Right`.
-Weapons ride on `WeaponR` / `WeaponL`. Hair, coat and cape bones start with `Sway` and are moved by springs at run time.
+Weapons ride on `WeaponR` / `WeaponL`. Hair, coat and cape bones start with `Sway` and are moved by springs at run time (`SPRINGS` in `character_visual.gd`). `SwayCoatBell` is a hooped skirt: stiff, and wind never touches it.
+Locks get their bones from `hair_sway()` in `heroes.py`.
 
 ## Rebuilding
 
@@ -81,5 +89,9 @@ GODOT=godot python3 tools/characters/art.py [ids...]        # portraits, cut-ins
 `Townsfolk.make({"kind": "robe", "coat": "f4ead8", "trim": "4b3bd6", "legs": "c8a878", "skin": "8a5638", "hair": "1a1018", "h": 1.05}, seed)`
 returns a CharacterVisual. Every key is optional; missing ones are picked from the seed. Kinds: `jacket coat worker dress elder hoodie
 raincoat robe boy girl` (the last two are children, already child sized, so leave `h` near 1). Change a colour property later with
-`recolor()`. Clips, also on `elin`: `relax idle walk walk_slow run talk listen wave look phone sit work cheer`. Neither has combat clips.
+`recolor()`. Clips, also on `elin`: `relax idle walk walk_slow run talk listen wave look phone sit work cheer`. Townsfolk have no combat clips.
+Elin adds `curtsy` `twirl` `shy` `veil` (`tools/characters/elin.py`); her veil is a `veil` surface drawn by `veil.gdshader`.
+Elin can also fight (`tools/characters/elin_fight.py`): every hero clip for `lance` (her closed lace parasol) and `magic` (the parasol open).
+She starts empty-handed; call `set_weapon("lance")` or `set_weapon("magic")`. Somersaults become twirls and she falls to her knees instead of
+onto her back, so the skirt always hangs. Her grapple tool is a big violet crayon.
 Source: `tools/characters/folk.py`. Vertex colours hold palette slots, filled in by `cel.gdshader`.

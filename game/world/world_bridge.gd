@@ -35,31 +35,24 @@ static func start_story() -> void:
 
 
 static func has_joined(id: StringName) -> bool:
-	return id == &"ivo" or not flag("story_started") or flag("join_" + id) \
-			or (id == &"elin" and flag("ovi_clear"))
+	return GameState.has_joined(id)
 
 
 static func sync_party() -> void:
 	if not flag("story_started"):
 		return
-	var active: Array[StringName] = []
-	for id in GameState.active:
-		if has_joined(id):
-			active.append(id)
-	for id in JOIN_ORDER:
-		if active.size() < Rules.PARTY_SIZE and has_joined(id) and id not in active and GameState.members.has(id):
-			active.append(id)
-	if active != GameState.active:
-		GameState.active = active
-		Events.party_changed.emit()
-	if GameState.has_method("set_guest"):
-		GameState.call("set_guest", guest())
+	# Saves from before she could join.
+	if flag("ovi_clear") and not flag("join_elin"):
+		GameState.set_flag(&"join_elin")
+	GameState.sync_party()
+	if not flag("dev_guest"):
+		GameState.set_guest(guest())
 
 
 ## Elin walks with the party through the Drowned Terminal, and again through the Seam
 ## until Ovi is beaten, when she joins for good.
 static func guest() -> StringName:
-	if has_joined(&"elin"):
+	if not flag("story_started") or flag("join_elin") or &"elin" in GameState.active:
 		return &""
 	if flag("elin_in_seam") or (flag("elin_aboard") and not flag("undertow_clear")):
 		return &"elin"

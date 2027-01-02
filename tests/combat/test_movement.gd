@@ -49,7 +49,7 @@ func test_running_cuts_the_landing_short() -> void:
 	await steps(3)
 	player.move_input = Vector3(0, 0, -1)
 	await steps(12)
-	check(_clip() in ["sprint", "run"], "runs at once, plays %s" % _clip())
+	check(_clip() in ["run_start", "sprint", "run"], "runs at once, plays %s" % _clip())
 
 
 func test_guard_steps() -> void:

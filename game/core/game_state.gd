@@ -3,6 +3,7 @@ extends Node
 
 var members: Dictionary = {}                 ## character id -> PartyMember
 var active: Array[StringName] = []           ## battle order; first is the field leader
+var guest: StringName                        ## fights beside the party without a place in it
 var inventory: Dictionary = {}               ## item/weapon/gear id -> count
 var money := 0
 var chapter := 1
@@ -21,10 +22,11 @@ func _process(delta: float) -> void:
 	play_seconds += delta
 
 
-## All heroes start in the party so every part of the game can be tested.
+## Every hero can be used until the story starts, so every part of the game can be tested.
 func new_game() -> void:
 	members.clear()
 	active.clear()
+	guest = &""
 	inventory.clear()
 	flags.clear()
 	defeated.clear()
@@ -68,6 +70,84 @@ func set_leader(id: StringName) -> void:
 		Events.party_changed.emit()
 
 
+## True when the player may put this hero in the party: always before the story starts,
+## then once they join or dev mode adds them.
+func has_joined(id: StringName) -> bool:
+	return not flag(&"story_started") or id == members.keys()[0] \
+		or flag(StringName("join_" + id)) or flag(StringName("dev_" + id))
+
+
+## Everyone the player may use now: the active party in order, then the reserve.
+func roster() -> Array[StringName]:
+	var out := active.duplicate()
+	for id: StringName in members:
+		if id not in out and has_joined(id):
+			out.append(id)
+	return out
+
+
+## Matches the party to the story: drops heroes who have not joined and fills free places.
+func sync_party() -> void:
+	var next: Array[StringName] = []
+	for id in roster():
+		if has_joined(id) and id != guest and next.size() < Rules.PARTY_SIZE:
+			next.append(id)
+	set_active(next)
+
+
+## Sets the active party, leader first. Repeats and anyone past the last place are ignored.
+func set_active(ids: Array[StringName]) -> void:
+	var next: Array[StringName] = []
+	for id in ids:
+		if members.has(id) and id not in next and next.size() < Rules.PARTY_SIZE:
+			next.append(id)
+	if next.is_empty() or next == active:
+		return
+	var old_leader: StringName = active[0] if active else &""
+	active = next
+	if guest in active:
+		guest = &""
+	if active[0] != old_leader:
+		Events.field_leader_changed.emit(active[0])
+	Events.party_changed.emit()
+
+
+## Trades two places, within the party or between the party and the reserve.
+func swap(a: StringName, b: StringName) -> void:
+	if a == b or a not in roster() or b not in roster():
+		return
+	var next := active.duplicate()
+	for i in next.size():
+		next[i] = b if active[i] == a else (a if active[i] == b else active[i])
+	set_active(next)
+
+
+## Starts a guest's visit, or ends it with an empty id. Guests are brought up to the
+## party's level and rested. A hero already in the party cannot be a guest.
+func set_guest(id: StringName) -> void:
+	if id == guest or id in active or (id and not members.has(id)):
+		return
+	guest = id
+	if id:
+		_catch_up(member(id))
+	Events.party_changed.emit()
+
+
+func guest_member() -> PartyMember:
+	return members.get(guest)
+
+
+func _catch_up(m: PartyMember) -> void:
+	if m.level < party_level():
+		m.set_level(party_level())
+	var d := m.def()
+	if d.join_weapon and m.weapon == d.start_weapon:
+		m.weapon = d.join_weapon
+	if d.join_armor and m.armor == d.start_armor:
+		m.armor = d.join_armor
+	m.restore()
+
+
 func party_level() -> int:
 	var total := 0
 	for m in active_members():
@@ -76,8 +156,9 @@ func party_level() -> int:
 
 
 ## Everyone gets full XP, including fallen and benched members, scaled per
-## enemy by the level gap. `kills` entries are {xp, level}.
-## Returns [{id, xp, old_level, new_level, skills}].
+## enemy by the level gap. `kills` entries are {xp, level}. Heroes the player has not
+## met yet gain it quietly, so they never join far behind.
+## Returns [{id, xp, old_level, new_level, skills}] for the roster and the guest.
 func award_xp(kills: Array) -> Array:
 	var report := []
 	for m: PartyMember in members.values():
@@ -86,6 +167,8 @@ func award_xp(kills: Array) -> Array:
 			gained += maxi(1, roundi(k.xp * Formulas.xp_scale(m.level, k.level)))
 		var old := m.level
 		var learned := m.add_xp(gained)
+		if not has_joined(m.id) and m.id != guest:
+			continue
 		report.append({"id": m.id, "xp": gained, "old_level": old, "new_level": m.level, "skills": learned})
 		if m.level > old:
 			Events.member_leveled_up.emit(m.id, old, m.level, learned)
@@ -191,6 +274,12 @@ func add_money(amount: int) -> void:
 
 func set_flag(flag: StringName, value: Variant = true) -> void:
 	flags[flag] = value
+	if value and flag.begins_with("join_"):
+		var id := StringName(flag.trim_prefix("join_"))
+		if id == guest:
+			guest = &""
+		if members.has(id) and id not in active:
+			_catch_up(member(id))
 	Events.flag_changed.emit(flag, value)
 
 
@@ -231,7 +320,7 @@ func respawn_enemies() -> void:
 func to_dict() -> Dictionary:
 	return {
 		"members": members.values().map(func(m): return m.to_dict()),
-		"active": active, "inventory": inventory, "money": money, "chapter": chapter,
+		"active": active, "guest": guest, "inventory": inventory, "money": money, "chapter": chapter,
 		"flags": flags, "unlocked_locations": unlocked_locations,
 		"defeated": defeated.keys(), "location": location, "play_seconds": play_seconds,
 	}
@@ -250,6 +339,7 @@ func from_dict(d: Dictionary) -> void:
 	for id in d.active:
 		if members.has(StringName(id)):
 			active.append(StringName(id))
+	guest = StringName(d.get("guest", ""))
 	inventory.clear()
 	for id in d.inventory:
 		inventory[StringName(id)] = int(d.inventory[id])

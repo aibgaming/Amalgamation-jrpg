@@ -78,12 +78,41 @@ func jump_to_chapter(number: int, match_level := true) -> void:
 	# Going back undoes later story progress, so scenes, bosses and cities are fresh again.
 	GameState.unlocked_locations.clear()
 	GameState.flags.clear()
+	GameState.set_guest(&"")
 	GameState.set_chapter(number)
 	for i in range(1, number + 1):
 		for f: StringName in Db.chapter(i).flags:
 			GameState.set_flag(f, Db.chapter(i).flags[f])
+	GameState.sync_party()
 	if match_level:
 		set_party_level(def.recommended_level)
+
+
+## Puts any hero in the party, whatever the story says. A full party gives up its last place.
+func add_to_party(id: StringName, lead := false) -> void:
+	GameState.set_flag(StringName("dev_" + id))
+	if GameState.guest == id:
+		GameState.set_guest(&"")
+	var next := GameState.active.duplicate()
+	if id not in next:
+		if next.size() >= Rules.PARTY_SIZE:
+			next.pop_back()
+		next.append(id)
+	if lead:
+		next.erase(id)
+		next.push_front(id)
+	GameState.set_active(next)
+
+
+## Invites any hero as a guest, or ends the visit with an empty id. Lasts until the
+## next chapter jump, whatever the story says.
+func make_guest(id: StringName) -> void:
+	GameState.set_flag(&"dev_guest")
+	GameState.set_guest(id)
+
+
+func remove_from_party(id: StringName) -> void:
+	GameState.set_active(GameState.active.filter(func(other: StringName) -> bool: return other != id))
 
 
 func set_skill(member: PartyMember, skill: StringName, known: bool) -> void:

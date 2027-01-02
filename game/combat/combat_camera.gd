@@ -113,7 +113,7 @@ func _process(delta: float) -> void:
 	# Height follows more softly than sideways movement, so jumps and stairs do not jolt the view.
 	var height := lerpf(_focus.y, wanted_focus.y, 1.0 - exp(-8.0 * delta))
 	_focus = _focus.lerp(wanted_focus, 1.0 - exp(-14.0 * delta))
-	_focus.y = height
+	_focus.y = clampf(height, wanted_focus.y - 0.9, wanted_focus.y + 0.9)
 
 	var back := look.z
 	var end := _focus + back * wanted_distance

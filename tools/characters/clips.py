@@ -1,5 +1,6 @@
 """Every two-legged animation, written as key poses. See rig.py for channel names."""
 import numpy as np
+import rig
 from rig import Clip, interp
 D = dict
 
@@ -245,8 +246,11 @@ def magic():
     return c
 
 # ---------------------------------------------------------------- locomotion
-def gait(L, stride, lift, bob, lean, arm, *, stance=.6, heel=45, toe=18, drop=.02, width=.075, hipyaw=8, twist=14, reach=.96, low=-.95, elbow=0., sway=.012, base=None, hipz=0.):
-    """Procedural walk or run. stance > .5 walks, < .5 runs with a flight phase."""
+def gait(L, stride, lift, bob, lean, arm, *, stance=.6, heel=45, toe=18, drop=.02, width=.075, hipyaw=8, twist=14, reach=.96, low=-.95, elbow=0., sway=.012, base=None, hipz=0., way=0., split=0., turn=0., feet=(5, -5)):
+    """Procedural walk or run. stance > .5 walks, < .5 runs with a flight phase.
+    way: travel direction in degrees (0 ahead, 90 left, 180 back); split: left foot ahead by this much; turn: hips yaw towards the way;
+    feet: yaw of the left and right foot. The feet do not slide at stride/(stance*L) metres per second."""
+    wx, wz = np.sin(np.radians(way)), np.cos(np.radians(way))
     def post(T, o):
         p = T/L
         def foot(ph):
@@ -255,11 +259,11 @@ def gait(L, stride, lift, bob, lean, arm, *, stance=.6, heel=45, toe=18, drop=.0
             y = np.where(ph < stance, 0, lift*np.sin(np.pi*np.clip(w, 0, 1))**.85*(1-.25*w))
             h = np.where(ph < stance, interp(np.clip(u, 0, 1), [0, .14, .55, 1], [-toe, 0, 2, heel]), interp(np.clip(w, 0, 1), [0, .25, .7, 1], [heel, heel*1.25, 5, -toe])); return z+hipz, y, h
         for c, off, m in (('lf', 0, 1), ('rf', .5, -1)):
-            z, y, h = foot(p+off); o[c] = np.c_[np.full_like(z, width*m), z, y, np.full_like(z, 5*m), h]
+            z, y, h = foot(p+off); o[c] = np.c_[width*m+z*wx, z*wz+split*m/2, y, np.full_like(z, feet[0] if m > 0 else feet[1]), h]
         w = 2*np.pi*p; run = stance < .5
         o['h'][:, 1] += -drop+bob*np.cos(2*(w-(2*np.pi*(stance/2) if not run else 2*np.pi*(stance/2+.25))))*1.; o['h'][:, 0] += sway*np.cos(w-np.pi*stance); o['h'][:, 2] += 0
-        o['hr'][:, 0] += -hipyaw*np.cos(w); o['hr'][:, 1] += lean*.45; o['hr'][:, 2] += 2.5*np.cos(w-np.pi*stance)*(-1)
-        o['s'][:, 0] += (hipyaw+twist)*np.cos(w); o['s'][:, 1] += lean*.55+1.5*np.cos(2*w); o['hd'][:, 1] += lean*.25
+        o['hr'][:, 0] += turn-hipyaw*np.cos(w)*(wz if abs(wz) > .1 else 0); o['hr'][:, 1] += lean*.45; o['hr'][:, 2] += 2.5*np.cos(w-np.pi*stance)*(-1)
+        o['s'][:, 0] += -turn+(hipyaw+twist)*np.cos(w)*(wz if abs(wz) > .1 else 0); o['s'][:, 1] += lean*.55+1.5*np.cos(2*w); o['hd'][:, 1] += lean*.25
         if arm is not None:
             for c, m in (('r', 1), ('l', -1)):
                 if c == 'r' and base and base.get('_r'): continue
@@ -268,12 +272,30 @@ def gait(L, stride, lift, bob, lean, arm, *, stance=.6, heel=45, toe=18, drop=.0
                 o[c+'w'] = np.c_[np.full_like(z, .35 if c == 'r' else -.35), .1+.75*elbow*np.ones_like(z), np.full_like(z, .9-.3*elbow)]
     b = dict(RELAX); b.update(h=(0, 0, 0), hr=(0, 0, 0), s=(0, 0, 0), hd=(0, 0, 0), g=(.35+.5*elbow, .35+.5*elbow))
     if base: b.update({k: v for k, v in base.items() if k[0] != '_'})
-    return Clip(L, b, [], loop=True, post=post)
+    c = Clip(L, b, [], loop=True, post=post); c.speed = stride/(stance*L); return c
 
+# a brisk field walk, about 2 m/s
+WALK = D(L=.84, stride=.94, lift=.11, bob=.024, lean=4, arm=.58, stance=.56, heel=54, toe=24, drop=.045, width=.065, hipyaw=11, twist=16)
+def steps(base, speed=1.8, guard=False, f=1.):
+    """Moving while facing an enemy: backwards and sideways, feet stepping under a held pose."""
+    b = {**base, '_r': 1}; low = base['h'][1]; hy, hp, hr_ = base['hr']; b['hr'] = (0, hp, hr_); sx = base['s']; b['s'] = (sx[0]+hy, sx[1], sx[2]); c = {}
+    def g(L, st, way, **k): return gait(L*f, speed*st*L*f, **{**D(lift=.07, bob=.012, lean=0, arm=None, stance=st, heel=26, toe=6, drop=-.02 if guard else 0., width=.12, hipyaw=5, twist=2, split=.20, sway=.008), **k}, way=way, base=b)
+    c['b'] = g(.66, .56, 180, heel=34, toe=-22, split=.10, hipyaw=7, turn=-10, feet=(8, -26))
+    c['l'] = g(.60, .55, 90, turn=18, feet=(34, 8), lift=.08); c['r'] = g(.60, .55, -90, turn=-34, feet=(-8, -52), lift=.08)
+    if guard: c['f'] = g(.66, .56, 0, heel=36, toe=14, split=.10, hipyaw=7, turn=-10, feet=(4, -18))
+    return c
+def nudge(p, **d): return {**p, **{c: tuple(np.asarray(p[c], float)+np.asarray(v)) for c, v in d.items()}}
+def guarding(st, gp):
+    """Into, out of, hit behind and walking with a guard. st: fighting stance, gp: guard pose."""
+    gp = {**rig.DEFAULT, **gp}; st = {**rig.DEFAULT, **st}; c = {}; back = nudge(gp, h=(0, -.05, -.10), hr=(0, -8, 0), s=(0, -10, 0), r=(0, .06, 0, -.10), hd=(0, -4, 0))
+    c['guard_start'] = Clip(.16, st, [(.09, nudge(gp, h=(0, -.03, .02), r=(0, .05, 0, .06))), (.16, gp)], hold=True); c['guard_end'] = Clip(.20, gp, [(.20, st)], hold=True)
+    c['guard_hit'] = Clip(.30, gp, [(.05, back)], cancel=.16); far = nudge(back, h=(0, -.07, -.12), s=(0, -10, 6), r=(-.05, .10, 0, -.04), hd=(0, -6, 4))
+    c['guard_hit_heavy'] = Clip(.45, gp, [(.06, {**far, 'rf': (-.17, -.44, 0, -50, 12), 'lf': (.15, .10, .02, 8, -14)}), (.20, {**nudge(far, h=(0, -.02, .02), s=(0, 14, 0)), 'rf': (-.17, -.42, 0, -50, 8), 'lf': (.15, .12, 0, 8, -6)})], cancel=.30)
+    c.update({'guard_walk_'+d: x for d, x in steps(gp, guard=True).items()}); return c
 def shared(gun=True):
     c = {}; s = STANCE['sword']
     c['relax'] = Clip(3.2, RELAX, [(1.6, D(h=(.006, -.018, 0), hr=(4, -1, 2.6), hd=(3, 2, 0)))], loop=True, breathe=1.)
-    c['walk'] = gait(1.06, .62, .085, .018, 2, .42)
+    c['walk'] = gait(**WALK)
     c['walk_slow'] = gait(1.5, .60, .08, .018, -2, .30, drop=.015, twist=12)
     c['run'] = gait(.66, .98, .24, .030, 13, .75, stance=.40, heel=62, toe=6, drop=.065, width=.055, hipyaw=12, twist=20, elbow=1., low=-.80)
     c['sprint'] = gait(.52, 1.26, .34, .036, 24, .95, stance=.34, heel=74, toe=2, drop=.085, width=.045, hipyaw=15, twist=24, elbow=1., low=-.72)
@@ -282,6 +304,19 @@ def shared(gun=True):
     fb = {**R, **D(h=(0, 0, 0), hr=(0, 6, 0), s=(0, 4, 0), r=(-.85, .25, .25, .85), l=(.85, .30, .2, .85), lf=(.10, .12, .22, 8, 40), rf=(-.10, -.18, .12, -8, 62), g=(.1, .1))}
     c['fall'] = Clip(.8, fb, [(.4, D(r=(-.85, .35, .2, .85), l=(.85, .22, .25, .85), lf=(.10, .10, .20, 8, 42)))], loop=True)
     c['land'] = Clip(.38, {**R}, [(0, {k: fb[k] for k in ('h', 'hr', 's', 'r', 'l', 'lf', 'rf')}), (.09, D(h=(0, -.28, .02), hr=(0, 14, 0), s=(0, 20, 0), r=(-.7, -.6, .4, .8), l=(.7, -.6, .4, .8), lf=(.13, .14, 0, 12, 0), rf=(-.13, -.12, 0, -18, 24)))])
+    up = D(h=(0, .02, 0), hr=(0, 4, 0), s=(0, -6, 0), hd=(0, -10, 0), r=(-.50, -.72, -.45, .86), l=(.50, -.72, -.40, .86), lf=(.09, .16, .34, 8, 30), rf=(-.09, -.26, .10, -8, 70), g=(.35, .35))
+    c['rise'] = Clip(.6, {**R, **up}, [(.3, D(r=(-.54, -.68, -.50, .88), l=(.54, -.68, -.46, .88), lf=(.09, .18, .36, 8, 28), rf=(-.09, -.28, .11, -8, 72)))], loop=True)
+    c['apex'] = Clip(.25, {**R, **up}, [(.12, D(h=(0, .04, 0), hr=(0, 8, 0), s=(0, 6, 0), hd=(0, 4, 0), r=(-.86, -.10, .20, .80), l=(.86, -.05, .20, .80), lf=(.10, .16, .36, 8, 34), rf=(-.10, -.06, .28, -8, 50))), (.25, {k: fb[k] for k in up})], hold=True)
+    ff = {**fb, **D(hr=(0, 22, 0), s=(0, 10, 0), hd=(0, 26, 0), r=(-.70, .62, -.20, .92), l=(.72, .58, -.16, .92), lf=(.13, -.06, .24, 10, 46), rf=(-.13, -.34, .30, -10, 66), g=(.05, .05))}
+    c['fall_fast'] = Clip(.48, ff, [(.12, D(r=(-.74, .54, -.26, .92), l=(.68, .66, -.12, .92), s=(3, 10, 2))), (.24, D(r=(-.68, .66, -.14, .92), l=(.74, .52, -.24, .92), lf=(.13, -.10, .27, 10, 50), rf=(-.13, -.30, .27, -10, 62))), (.36, D(r=(-.73, .56, -.24, .92), l=(.69, .64, -.14, .92), s=(-3, 11, -2)))], loop=True)
+    hit = D(h=(0, -.50, .04), hr=(-10, 26, 0), s=(0, 30, 0), hd=(0, 18, 0), r=(-.72, -.50, -.45, .90), rw=(.15, .80, .60), l=(.25, -.92, .42, .97), lw=(.4, .1, .9), lf=(.16, .20, 0, 14, 0), rf=(-.15, -.24, 0, -22, 58), g=(.5, .05))
+    c['land_heavy'] = Clip(.55, R, [(0, {k: ff[k] for k in hit if k in ff}), (.07, hit), (.20, {**hit, 'h': (0, -.47, .04), 'hd': (0, 8, 0)}), (.55, {k: R.get(k, (0, 0, 0)) for k in ('h', 'hr', 's', 'hd', 'r', 'l', 'rw', 'lw', 'lf', 'rf', 'g')})], cancel=.38)
+    rn = D(h=(0, -.10, .02), hr=(0, 12, 0), s=(0, 14, 0), hd=(0, 4, 0), r=(-.30, -.70, .55, .60), l=(.30, -.70, -.60, .62), rw=(.2, .8, .6), lw=(-.2, .8, .6))
+    c['land_run'] = Clip(.25, {**R, **rn, **D(lf=(.06, .34, .10, 5, -4), rf=(-.06, -.30, .05, -5, 60))}, [(0, {k: fb[k] for k in ('h', 'hr', 's', 'r', 'l', 'lf', 'rf')}), (.08, D(h=(0, -.26, .04), hr=(0, 20, 0), s=(0, 22, 0), lf=(.08, .16, 0, 6, 0), rf=(-.08, -.24, .06, -8, 50))), (.25, D(h=(0, -.10, .02)))], hold=True)
+    c['run_start'] = Clip(.20, R, [(.08, D(h=(0, -.14, .06), hr=(0, 18, 0), s=(0, 16, 0), r=(-.30, -.80, -.50, .80), rw=(.2, .45, .85), l=(.30, -.70, .60, .66), lf=(.09, .06, 0, 6, 10), rf=(-.09, -.16, 0, -10, 40))), (.20, {**rn, **D(h=(0, -.09, .04), lf=(.06, .30, .08, 5, -4), rf=(-.06, -.36, .0, -5, 62))})], hold=True)
+    c['run_stop'] = Clip(.38, {**R}, [(0, {**rn, **D(lf=(.06, .34, .04, 5, -6), rf=(-.06, -.30, .08, -5, 60))}), (.09, D(h=(0, -.20, -.14), hr=(-14, -12, 0), s=(0, -8, 0), hd=(0, 4, 0), r=(-.62, -.55, .50, .84), l=(.66, -.40, .50, .84), lf=(.11, .36, 0, 6, -18), rf=(-.12, -.10, 0, -30, 16))), (.20, D(h=(0, -.15, -.05), hr=(-10, -2, 0), s=(0, 4, 0), r=(-.45, -.85, .25, .9), l=(.5, -.8, .25, .9), lf=(.11, .24, 0, 8, 0), rf=(-.12, -.08, 0, -26, 8)))], cancel=.14)
+    for n, x in steps({**R, **D(h=(0, -.05, 0), hr=(0, 3, 0), s=(0, 3, 0), hd=(0, 0, 0))}).items(): c[{'b': 'walk_b', 'l': 'strafe_l', 'r': 'strafe_r'}[n]] = x
+    c.update(guarding(s, {**s, **D(h=(0, -.14, -.03), hr=(-20, 6, 0), s=(4, 8, 0), r=(-.02, -.12, .98, .56), rw=(.62, .72, .10), l=(.1, .02, .98, .62))}))
     # weapon stays in hand during dodges
     c['dodge_f'] = Clip(.56, s, [(.10, D(h=(0, -.34, .10), hr=(0, 30, 0), s=(0, 40, 0), fl=(20, 0, 0), r=(-.35, -.5, .7, .6), l=(.35, -.5, .7, .6), lf=(.1, .1, .05, 8, 50), rf=(-.1, -.1, .1, -8, 60))), (.24, D(h=(0, -.34, .0), hr=(0, 10, 0), s=(0, 64, 0), hd=(0, 64, 0), fl=(190, 0, 0), lf=(.1, .22, .36, 8, 30), rf=(-.1, .18, .38, -8, 30), r=(-.2, -.5, .8, .45), l=(.2, -.5, .8, .45))), (.38, D(h=(0, -.48, .0), hr=(0, 16, 0), s=(0, 34, 0), hd=(0, 20, 0), fl=(345, 0, 0), lf=(.12, .24, .04, 8, 0), rf=(-.12, -.16, .04, -20, 40))), (.46, D(fl=(360, 0, 0), h=(0, -.2, 0), hr=(-16, 12, 0))), (.56, D(fl=(360, 0, 0)))], cancel=.42, lunge=3.2)
     c['dodge_b'] = Clip(.50, s, [(.08, D(h=(0, -.24, -.05), hr=(-20, 14, 0), s=(0, 12, 0), lf=(.12, .24, .03, 8, -16))), (.20, D(h=(0, -.08, .0), hr=(-20, 20, 0), s=(0, 10, 0), lf=(.12, .36, .16, 8, -10), rf=(-.12, .02, .12, -30, 20), l=(.8, .2, .5, .8), r=(-.8, -.1, .3, .85))), (.34, D(h=(0, -.24, -.02), hr=(-30, 16, 0), s=(0, 14, 0), lf=(.14, .30, 0, 8, 0), rf=(-.16, -.22, 0, -46, 20), l=(.5, -.5, .7, .7)))], cancel=.36, lunge=-2.6)
@@ -294,7 +329,6 @@ def shared(gun=True):
     c['grapple_reel'] = Clip(.56, s, [(.06, D(h=(0, -.14, .08), hr=(-44, 8, 0), s=(-20, 8, 0), l=(.05, .08, 1, .98), lw=(-.3, .95, 0), g=(1, .95), lf=(.1, .34, 0, 4, 0))), (.20, D(h=(0, -.22, -.14), hr=(10, -4, 0), s=(36, -6, 0), l=(.75, .1, -.35, .62), lw=(.1, .95, .2), g=(1, .95), lf=(.13, .30, 0, 4, -10))), (.38, D(h=(0, -.20, -.13), hr=(10, -4, 0), s=(34, -6, 0), l=(.75, .05, -.35, .6), lw=(.1, .95, .2), g=(1, .95), lf=(.13, .30, 0, 4, -8)))], hits=[(.10, .20)], cancel=.32)
     c['deathblow'] = Clip(1.5, s, [(.14, D(h=(0, -.24, -.06), hr=(-70, 8, 0), s=(-26, 4, 0), r=(-.55, -.15, -.80, .78), rw=(.15, .05, .98), l=(.05, .05, 1, .85), lw=(-.3, .9, 0))), (.26, D(h=(0, -.28, .36), hr=(-20, 18, 0), s=(30, 14, 0), r=(.02, -.02, 1, .98), rw=(0, .05, 1), l=(.1, .15, .98, .8), lf=(.09, .64, 0, 2, 0), rf=(-.1, -.4, 0, -44, 44))), (.74, D(h=(0, -.27, .38), hr=(-18, 18, 0), s=(31, 14, 0), r=(.02, -.0, 1, .96), rw=(0, .07, 1), l=(.1, .15, .98, .75), lf=(.09, .64, 0, 2, 0), rf=(-.1, -.4, 0, -44, 44))), (.90, D(h=(0, -.18, .10), hr=(-70, 4, 0), s=(-40, 0, 0), r=(-.9, .25, -.1, .95), rw=(-.95, .25, -.1), l=(.4, -.3, .85, .7), lf=(.11, .44, 0, 2, 0))), (1.16, D(h=(0, -.14, .05), hr=(-64, 2, 0), s=(-34, 0, 0), r=(-.86, -.45, -.1, .95), rw=(-.7, -.68, .1), lf=(.12, .32, 0, 4, 0)))], hits=[(.22, .30), (.78, .90)], cancel=1.2, lunge=1.2)
     gh = {**s, **D(h=(0, -.14, -.03), hr=(-20, 6, 0), s=(4, 8, 0), r=(-.02, -.12, .98, .56), rw=(.62, .72, .10), l=(.1, .02, .98, .62))}
-    c['guard_hit'] = Clip(.30, gh, [(.05, D(h=(0, -.17, -.12), hr=(-26, -4, 0), s=(0, -6, 0), r=(-.02, -.10, .98, .46), hd=(0, -4, 0)))], cancel=.16)
     c['guard_break'] = Clip(1.1, gh, [(.10, D(h=(0, -.10, -.18), hr=(-10, -14, 0), s=(-10, -22, 0), r=(-.85, .45, .2, .95), rw=(-.5, .8, .1), l=(.85, .4, .2, .95), hd=(0, -16, 0), rf=(-.16, -.36, 0, -46, 10))), (.45, D(h=(.02, -.24, -.10), hr=(-16, 14, 4), s=(6, 26, 4), r=(-.6, -.75, .2, .95), rw=(-.2, -.9, .4), l=(.5, -.8, .2, .9), hd=(10, 30, 0), rf=(-.18, -.34, 0, -46, 6)))])
     c['hit_light'] = Clip(.34, s, [(.05, D(h=(0, -.12, -.07), hr=(-44, -6, 4), s=(-18, -12, 6), hd=(-22, -8, 8), l=(.7, -.1, .5, .8)))], cancel=.24)
     c['hit_heavy'] = Clip(.62, s, [(.07, D(h=(0, -.14, -.16), hr=(-10, -14, 0), s=(20, 30, 0), hd=(0, 24, 0), l=(.5, -.2, .8, .9), r=(-.5, -.3, .8, .9), rf=(-.16, -.38, 0, -46, 14))), (.28, D(h=(0, -.22, -.12), hr=(-20, 8, 0), s=(10, 26, 0), hd=(0, 18, 0), rf=(-.16, -.38, 0, -46, 14)))], cancel=.48)
@@ -340,6 +374,8 @@ def hero_clips():
         k = {**k, '_r': 1}
         c[w+'_run'] = gait(.66, .98, .24, .030, 13, .75, stance=.40, heel=62, toe=6, drop=.065, width=.055, hipyaw=10, twist=12, elbow=1., low=-.80, base=k)
         c[w+'_sprint'] = gait(.52, 1.26, .34, .036, 24, .95, stance=.34, heel=74, toe=2, drop=.085, width=.045, hipyaw=12, twist=14, elbow=1., low=-.72, base=k)
-        c[w+'_walk'] = gait(1.06, .62, .085, .018, 2, .42, base=k); c[w+'_walk_slow'] = gait(1.5, .60, .08, .018, -2, .30, drop=.015, twist=10, base=k)
-    for w, f in WEAPONS.items(): c.update({f'{w}_{n}': x for n, x in f().items()})
+        c[w+'_walk'] = gait(**WALK, base=k); c[w+'_walk_slow'] = gait(1.5, .60, .08, .018, -2, .30, drop=.015, twist=10, base=k)
+    for w, f in WEAPONS.items():
+        q = f(); c.update({f'{w}_{n}': x for n, x in q.items()}); c.update({f'{w}_{n}': x for n, x in guarding(STANCE[w], q['guard'].base).items()})
+        c.update({f'{w}_'+{'b': 'walk_b', 'l': 'strafe_l', 'r': 'strafe_r'}[d]: x for d, x in steps({**rig.DEFAULT, **STANCE[w]}).items()})
     return c

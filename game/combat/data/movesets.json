@@ -88,5 +88,22 @@
   "aLH":  {"label":"Updraft","style":"cast_up","kind":"burst","t":[0.14,0.10,0.26],"damage":1.0,"stamina":11,"reach":9,"radius":2.2,"lunge":0.0,"launch":8.5,"rise":6.0,"heavy":true},
   "dodge":{"label":"Phase Burst","style":"cast","kind":"burst","t":[0.10,0.10,0.32],"damage":2.3,"stamina":30,"reach":9,"radius":2.4,"lunge":2.0,"heavy":true,"hitstop":0.14,"shake":0.5},
   "riposte":{"label":"Null Return","style":"cast","kind":"burst","t":[0.10,0.08,0.32],"damage":2.1,"stamina":28,"reach":5,"radius":2.2,"lunge":0.0,"push":6,"heavy":true,"hitstop":0.14,"shake":0.5}
- }
+ },
+	"elin:lance": {
+		"L": {"label": "Poke", "style": "thrust", "t": [0.09, 0.07, 0.19], "damage": 0.7, "stamina": 5, "reach": 3.0, "arc": 50, "lunge": 1.0},
+		"LL": {"label": "Poke Poke", "style": "thrust", "t": [0.08, 0.14, 0.2], "damage": 0.45, "stamina": 3, "reach": 3.0, "arc": 50, "lunge": 1.0, "hits": 2},
+		"LLL": {"label": "Curtsey", "style": "slash_r", "t": [0.13, 0.1, 0.24], "damage": 1.0, "stamina": 8, "reach": 2.9, "arc": 200, "lunge": 0.4, "push": 3},
+		"LLLL": {"label": "Mind the Gap", "style": "thrust", "t": [0.2, 0.3, 0.38], "damage": 0.6, "stamina": 5, "reach": 3.3, "arc": 60, "lunge": 3.5, "push": 7, "hits": 4, "hitstop": 0.04, "shake": 0.25},
+		"LH": {"label": "Pirouette", "style": "spin", "t": [0.18, 0.3, 0.34], "damage": 0.6, "stamina": 6, "reach": 3.1, "arc": 360, "lunge": 1.5, "push": 3, "hits": 3, "heavy": true, "hitstop": 0.04, "shake": 0.2},
+		"LLLH": {"label": "Last Stop", "style": "thrust", "t": [0.34, 0.12, 0.5], "damage": 2.6, "stamina": 28, "reach": 3.6, "arc": 60, "lunge": 7.0, "push": 11, "heavy": true, "hitstop": 0.15, "shake": 0.6},
+		"aLLL": {"label": "Carousel", "style": "spin", "t": [0.1, 0.24, 0.26], "damage": 0.5, "stamina": 4, "reach": 3.1, "arc": 360, "lunge": 0.6, "hits": 3, "hitstop": 0.03}
+	},
+	"elin:magic": {
+		"L": {"label": "Paper Moth", "style": "cast", "kind": "projectile", "t": [0.1, 0.06, 0.18], "damage": 0.55, "stamina": 5, "reach": 11, "lunge": 0.0, "push": 1, "projectile_speed": 17},
+		"LLL": {"label": "Moth Flock", "style": "cast", "kind": "projectile", "t": [0.15, 0.06, 0.28], "damage": 0.38, "stamina": 3, "reach": 11, "lunge": 0.0, "push": 1, "projectile_speed": 15, "projectile_count": 5},
+		"LLLL": {"label": "Lace Ring", "style": "cast_up", "kind": "burst", "t": [0.24, 0.24, 0.38], "damage": 0.6, "stamina": 6, "reach": 0, "radius": 3.6, "lunge": 0.0, "push": 7, "hits": 3, "hitstop": 0.05, "shake": 0.3},
+		"H": {"label": "Updraught", "style": "cast_up", "kind": "burst", "t": [0.24, 0.1, 0.32], "damage": 1.0, "stamina": 12, "reach": 8, "radius": 2.2, "lunge": 0.0, "launch": 12.5, "heavy": true, "hitstop": 0.08, "shake": 0.3},
+		"LLLH": {"label": "Empty Chair", "style": "cast_up", "kind": "burst", "t": [0.44, 0.4, 0.5], "damage": 0.85, "stamina": 9, "reach": 11, "radius": 3.2, "lunge": 0.0, "push": -3, "hits": 4, "heavy": true, "hitstop": 0.06, "shake": 0.45},
+		"aH": {"label": "Lights Out", "style": "cast_up", "kind": "burst", "t": [0.2, 0.1, 0.34], "damage": 1.8, "stamina": 17, "reach": 8, "radius": 2.8, "lunge": 0.0, "heavy": true, "spike": true, "hitstop": 0.12, "shake": 0.55}
+	}
 }
