@@ -26,6 +26,7 @@ const NATURAL_SPEED := {
 	&"walk": 1.4, &"walk_b": 1.3, &"strafe_l": 1.4, &"strafe_r": 1.4, &"run": 3.6, &"sprint": 7.0,
 	&"guard_walk_f": 1.6, &"guard_walk_b": 1.4, &"guard_walk_l": 1.4, &"guard_walk_r": 1.4,
 }
+const SEE_THROUGH := 0.62
 const RUN_FROM := 2.7
 const SPRINT_FROM := 5.2
 ## Dropping to a halt from above this speed plays the stop.
@@ -48,6 +49,7 @@ var _weapon_bar: MeshInstance3D
 var _pivot: Node3D
 var _trail: CombatTrail
 var _pose: Tween
+var _thin := 0.0
 var _size := 1.0
 ## The playing one-shot only bridges two loops, and ends early once movement starts or stops.
 var _soft := false
@@ -117,6 +119,14 @@ func flash(color: Color, seconds: float) -> void:
 
 func set_dissolve(amount: float) -> void:
 	model.set_dissolve(amount)
+
+
+## Dissolves most of the body while it blocks the view, and brings it back afterwards.
+func see_through(on: bool, delta: float) -> void:
+	var next := move_toward(_thin, SEE_THROUGH if on else 0.0, delta * 4.0)
+	if next != _thin:
+		_thin = next
+		set_dissolve(_thin)
 
 
 func set_frozen(frozen: bool) -> void:

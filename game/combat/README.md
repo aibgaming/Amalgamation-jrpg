@@ -26,3 +26,7 @@ Stats, weapon power, triangles and deathblow rules come from `Db`, `Formulas` an
 - Changing weapon tags in the hero who carries it.
 
 `arena.tscn` is the test space. Run the tests with `tools/check.sh --only=combat`.
+
+## Training hall
+
+`combat_hall.gd` dresses the test arena (shaders in `shaders/`). Floor lines are 1 m apart, bold ones 5 m, rings at 3, 6 and 9 m. `combat_help.gd` lists the controls as key caps; H folds it, and it folds by itself after 14 seconds. Enemies between the camera and the character are thinned out by `combat_camera.gd`.

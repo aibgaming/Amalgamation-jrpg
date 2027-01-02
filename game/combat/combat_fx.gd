@@ -6,9 +6,24 @@ signal punch_requested(amount: float)
 signal flash_requested(color: Color, seconds: float)
 signal cinematic_requested(target: CombatActor, seconds: float, in_air: bool)
 
+const MARK_PIXEL := 0.005
+## Distance from the camera at which a warning mark has its full size.
+const MARK_RANGE := 9.0
+
+var _marks: Array = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	# Close to the lens a mark would fill the screen, so it shrinks to keep its apparent size.
+	var lens := get_viewport().get_camera_3d()
+	_marks = _marks.filter(func(m: Variant) -> bool: return is_instance_valid(m))
+	for mark: Label3D in _marks:
+		if lens:
+			mark.pixel_size = MARK_PIXEL * clampf(lens.global_position.distance_to(mark.global_position) / MARK_RANGE, 0.08, 1.0)
 
 
 func sound(id: StringName, at: Vector3, volume := 1.0) -> void:
@@ -88,7 +103,8 @@ func peril(actor: CombatActor) -> void:
 	mark.modulate = Color("ff2040")
 	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	mark.no_depth_test = true
-	mark.pixel_size = 0.005
+	mark.pixel_size = MARK_PIXEL
+	_marks.append(mark)
 	actor.add_child(mark)
 	mark.position.y = actor.body_height + 0.6
 	var tween := mark.create_tween()
