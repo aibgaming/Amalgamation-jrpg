@@ -17,6 +17,8 @@ func _ready() -> void:
 	player = (load("res://game/combat/player.tscn") as PackedScene).instantiate()
 	player.position = START
 	add_child(player)
+	Audio.play_bgm(CombatDirector.COMBAT_BGM)
+	Audio.set_intensity(0.0)
 	player.director.player_defeated.connect(_on_defeat)
 	for entry: Array in layout:
 		spawn(entry[0], entry[1])
