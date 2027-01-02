@@ -43,6 +43,8 @@ var _cut_in: CutIn
 var _cut_in_art := {}
 ## One cut-in a phase, so it stays a treat.
 var _cut_in_ready := true
+## Bosses already past their halfway flourish.
+var _roused := {}
 
 
 func _ready() -> void:
@@ -121,6 +123,7 @@ func _begin() -> void:
 	for a: BattleActor in actors.values():
 		a.queue_free()
 	actors.clear()
+	_roused.clear()
 	_place(engine.party, PARTY_Z, 0.0, 2.1)
 	_place(engine.enemies, ENEMY_Z, PI, 2.6)
 	strip.setup(engine.party)
@@ -160,6 +163,7 @@ func _run() -> void:
 	camera.cut(Vector3(5.5, 1.6, 7.5), Vector3(0, 1.2, -1), 48)
 	_wide_shot()
 	await get_tree().process_frame
+	await _boss_intro()
 	await _play(engine.start())
 	while is_inside_tree() and engine.outcome == "":
 		var u := engine.current()
@@ -176,6 +180,62 @@ func _run() -> void:
 		await _play(events)
 	if is_inside_tree():
 		await _conclude()
+
+
+func _boss_intro() -> void:
+	var boss := _boss()
+	if boss == null or not boss.has_clip("intro"):
+		return
+	_playing = true
+	_skipping = Settings.skip_animations()
+	if not _skipping:
+		var look := boss.home + Vector3.UP * boss.height * 0.6
+		camera.cut(_back(look + Vector3(-2.2, -0.7, 3.4), look, boss.height), look, 44, 0.06)
+		camera.shot(_back(look + Vector3(0.9, -0.9, 4.4), look, boss.height), look, 46, 1.6, -0.02)
+		strip.hide()
+		overlay.action_title(boss.unit.name, boss.unit.color)
+		boss.play("intro", _speed())
+		await _wait(boss.clip_length("intro"))
+		boss.rest()
+		strip.show()
+		_wide_shot()
+	_playing = false
+	_skipping = Settings.skip_animations()
+
+
+func _boss() -> BattleActor:
+	for u in engine.living(engine.enemies):
+		if u.weight == &"boss":
+			return actor(u)
+	return null
+
+
+## A boss rears up once when it drops under half health.
+func _rouse_boss() -> void:
+	var boss := _boss()
+	if boss == null or _roused.has(boss.unit.id) or boss.unit.hp * 2 > boss.unit.max_hp:
+		return
+	_roused[boss.unit.id] = true
+	if _skipping or boss.unit.airborne or not boss.has_clip("phase"):
+		return
+	var look := boss.home + Vector3.UP * boss.height * 0.6
+	camera.shot(_back(look + Vector3(-1.4, -0.6, 4.2), look, boss.height), look, 46, 9.0, 0.05)
+	Audio.play_sfx(&"peril")
+	vfx.aura(boss, boss.unit.color)
+	boss.play("phase", _speed())
+	await _wait(boss.clip_length("phase"))
+	vfx.aura_off()
+
+
+## Moves a shot framed for a person far enough away to hold someone taller.
+func _back(pos: Vector3, look: Vector3, tall: float) -> Vector3:
+	var out := look + (pos - look) * clampf(tall / 2.4, 1.0, 1.6)
+	out.y = maxf(out.y, 0.5)
+	return out
+
+
+func _tallest(list_of: Array[BattleActor]) -> float:
+	return list_of.reduce(func(m: float, a: BattleActor) -> float: return maxf(m, a.height), 0.0)
 
 
 ## The field ends on a white flash, or red for an ambush; fade up from the same colour.
@@ -424,7 +484,10 @@ func _show_target() -> void:
 		if _skill.is_multi():
 			camera.shot(me + Vector3(1.2, 1.9, 2.6), focus, 50, 8.0)
 		else:
-			camera.shot(Vector3(lerpf(me.x, focus.x, 0.55) + 1.5, 1.7, 1.9), focus + Vector3(0.5, -0.1, 0), 42, 8.0)
+			# The hero would stand right in front of the lens when it backs off.
+			actor(_hero).hide()
+			var look := focus + Vector3(0.5, -0.1, 0)
+			camera.shot(_back(Vector3(lerpf(me.x, focus.x, 0.55) + 1.5, 1.7, 1.9), look, actor(chosen[0]).height), look, 42, 8.0)
 	else:
 		_show_only(null)
 		camera.shot(Vector3(focus.x * 0.5 + 1.0, 1.6, -2.2), Vector3(focus.x * 0.7, 1.0, PARTY_Z), 48, 8.0)
@@ -600,6 +663,7 @@ func _play_action(e: Dictionary, group: Array[Dictionary]) -> void:
 		await _ranged(me, goals, skill, clip, waves, tint)
 	_callout_for(group)
 	await _wait(0.28)
+	await _rouse_boss()
 	_rest_all()
 
 
@@ -641,10 +705,12 @@ func _melee(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, clip
 	var toward := signf(me.home.z - spot.z)
 	# Airborne foes are met in the air.
 	var up := goals.reduce(func(m: float, g: BattleActor) -> float: return maxf(m, g.lift()), 0.0) as float
-	var stand := Vector3(spot.x + 0.25 * toward, up, spot.z + toward * (1.7 if goals.size() == 1 else 2.6))
+	var stand := Vector3(spot.x + 0.25 * toward, up, spot.z + toward * ((1.7 if goals.size() == 1 else 2.6) + maxf(0.0, _tallest(goals) - 2.4) * 0.3))
+	var tall := maxf(_tallest(goals), me.height)
 	var side := 1.0 if spot.x <= me.home.x else -1.0
 	if not _skipping:
-		camera.shot(stand + Vector3(side * 3.6, 1.5, toward * 2.3), (stand + spot + Vector3.UP * up) * 0.5 + Vector3.UP * 1.1, 46, 9.0, side * 0.05)
+		var look := (stand + spot + Vector3.UP * up) * 0.5 + Vector3.UP * maxf(1.1, tall * 0.48)
+		camera.shot(_back(stand + Vector3(side * 3.6, 1.5, toward * 2.3), look, tall), look, 46, 9.0, side * 0.05)
 		me.play("ready_attack", _speed())
 		me.move_to(stand, 0.26 / _speed(), Tween.EASE_IN_OUT)
 		await _wait(0.24)
@@ -671,7 +737,8 @@ func _ranged(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, cli
 	if not _skipping:
 		if skill.category != &"shoot":
 			# Close on the caster first, then follow the spell across.
-			camera.shot(me.home + Vector3(1.3, 1.2, -toward * 2.9), me.home + Vector3.UP * 1.25, 42, 11.0, 0.06)
+			var look := me.home + Vector3.UP * maxf(1.25, me.height * 0.62)
+			camera.shot(_back(look + Vector3(1.3, -0.05, -toward * 2.9), look, me.height), look, 42, 11.0, 0.06)
 			vfx.aura(me, tint)
 			Audio.play_sfx(&"cast")
 			me.play("ready_skill", _speed())
@@ -680,7 +747,7 @@ func _ranged(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, cli
 		await _wait(me.contact_time(clip) * (0.9 if skill.category != &"shoot" else 1.0))
 		vfx.aura_off()
 		var span := 4.4 if goals.size() == 1 else 6.4
-		camera.shot(Vector3(focus.x * 0.6 + 1.4, 1.5, focus.z + toward * span), focus, 46, 14.0, -0.03)
+		camera.shot(_back(Vector3(focus.x * 0.6 + 1.4, 1.5, focus.z + toward * span), focus, _tallest(goals)), focus, 46, 14.0, -0.03)
 	for w in waves.size():
 		if not _skipping:
 			if skill.category == &"shoot":
@@ -845,7 +912,11 @@ func _wide_shot(from_party := true) -> void:
 	if from_party:
 		camera.shot(Vector3(3.6, 2.5, 7.6), Vector3(0, 0.9, -0.8), 48, 5.0, 0.0, 0.2)
 	else:
-		camera.shot(Vector3(-4.6, 2.2, -5.9), Vector3(0.4, 0.9, 1.2), 50, 5.0, 0.0, 0.2)
+		var boss := _boss()
+		if boss and boss.height > 2.5:
+			camera.shot(Vector3(-5.6, 1.9, -8.6), Vector3(0.2, 1.7, 0.6), 50, 5.0, 0.0, 0.2)
+		else:
+			camera.shot(Vector3(-4.6, 2.2, -5.9), Vector3(0.4, 0.9, 1.2), 50, 5.0, 0.0, 0.2)
 
 
 # --- Endings ---

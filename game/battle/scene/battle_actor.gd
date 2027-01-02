@@ -23,17 +23,24 @@ func setup(p_unit: BattleUnit, spot: Vector3, facing: float) -> void:
 	position = spot
 	rotation.y = facing
 	visual = Assets.character_model(unit.def_id) if unit.is_party else Assets.enemy_model(unit.def_id)
-	if visual is StandInVisual:
-		# No model yet: the jointed stand-in can at least act out every clip.
-		visual.free()
-		var puppet := BattlePuppet.new()
-		puppet.build(unit.color, String(unit.weapon_type), {&"light": 1.0, &"heavy": 1.5, &"boss": 2.0}[unit.weight])
-		visual = puppet
-	elif unit.is_party:
+	if unit.is_party:
 		visual.set_weapon(unit.weapon_type)
 	add_child(visual)
-	height = {&"light": 1.8, &"heavy": 2.4, &"boss": 3.4}[unit.weight]
+	height = 1.8 if unit.is_party else _measure()
 	rest()
+
+
+## How tall the figure stands. Raised weapons count only up to a limit per weight.
+func _measure() -> float:
+	var top := 0.0
+	for m: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if m.visible:
+			top = maxf(top, (visual.global_transform.affine_inverse() * m.global_transform * m.get_aabb()).end.y)
+	return clampf(top, 1.2, {&"light": 1.9, &"heavy": 2.5, &"boss": 3.9}[unit.weight])
+
+
+func has_clip(clip: String) -> bool:
+	return not visual.clip_info(clip).is_empty()
 
 
 ## Falls back through similar clips so a missing one never freezes the fight.
