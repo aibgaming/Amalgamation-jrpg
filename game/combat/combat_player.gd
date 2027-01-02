@@ -444,6 +444,7 @@ func _tick_state(delta: float) -> void:
 func _integrate(delta: float) -> void:
 	gliding = jump_held and is_airborne() and state == State.FREE and velocity.y < 0.0 \
 			and actor_id == &"elin" and weapon == &"magic"
+	visual.gliding = gliding
 	if gliding:
 		velocity.y = maxf(velocity.y, -tuning.glide_speed)
 	super(delta)

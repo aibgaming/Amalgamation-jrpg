@@ -12,6 +12,9 @@ var velocity := Vector3.ZERO
 var time_scale := 1.0
 
 var _age := 0.0
+var _moth: Node3D
+var _phase := randf() * TAU
+var _wings: Array[MeshInstance3D] = []
 var _turn_rate := 3.0
 
 
@@ -29,6 +32,9 @@ func setup(from: CombatActor, with: CombatMove, at: CombatActor, spread_degrees:
 
 
 func _ready() -> void:
+	if source.actor_id == &"elin":
+		_build_moth()
+		return
 	var ball := MeshInstance3D.new()
 	var mesh := SphereMesh.new()
 	var size := 0.28 if move.heavy else 0.17
@@ -37,6 +43,35 @@ func _ready() -> void:
 	mesh.material = CombatFx.glow_material(CombatDefs.weapon_color(source.weapon))
 	ball.mesh = mesh
 	add_child(ball)
+
+
+## Elin's shots are folded paper moths: two beating wings that bank as they fly.
+func _build_moth() -> void:
+	_moth = Node3D.new()
+	add_child(_moth)
+	var size := 0.5 if move.heavy else 0.34
+	for side: float in [-1.0, 1.0]:
+		var mesh := ImmediateMesh.new()
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, CombatFx.glow_material(Color("f3e9ff") if side > 0.0 else Color("cda6ff")))
+		for corner: Vector3 in [Vector3(0, 0, -0.5), Vector3(1.1, 0, -0.75), Vector3(0.75, 0, 0.1),
+				Vector3(0, 0, -0.1), Vector3(0.75, 0, 0.1), Vector3(0.6, 0, 0.7)]:
+			mesh.surface_add_vertex(Vector3(corner.x * side, corner.y, corner.z) * size)
+		mesh.surface_end()
+		var wing := MeshInstance3D.new()
+		wing.mesh = mesh
+		_moth.add_child(wing)
+		_wings.append(wing)
+
+
+func _process(_delta: float) -> void:
+	if _moth == null:
+		return
+	if velocity.length() > 0.1 and absf(velocity.normalized().y) < 0.98:
+		_moth.look_at(global_position + velocity)
+	var beat := sin(_age * 34.0 + _phase) * 0.9 + 0.35
+	_wings[0].rotation.z = -beat
+	_wings[1].rotation.z = beat
+	_moth.position.y = sin(_age * 11.0 + _phase) * 0.12
 
 
 ## Seconds until this shot could reach the actor, or INF when it is flying away.
