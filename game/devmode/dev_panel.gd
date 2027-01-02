@@ -42,6 +42,8 @@ func _ready() -> void:
 		_member = GameState.leader_id()
 	refresh()
 	_tabs.grab_focus()
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
 
 
 func refresh() -> void:
@@ -157,9 +159,9 @@ func _tab_progress() -> void:
 		_button(left, "%d. %s, level %d%s" % [n, d.name, d.recommended_level, mark],
 			func(): DevMode.jump_to_chapter(n); refresh())
 	var saves := _row(left)
-	_button(saves, "Quick save", func(): SaveManager.save(0); refresh())
-	var load_button := _button(saves, "Quick load", func(): SaveManager.load_slot(0); refresh())
-	load_button.disabled = not SaveManager.has_save(0)
+	_button(saves, "Quick save", func(): SaveManager.save(SaveManager.QUICK); refresh())
+	var load_button := _button(saves, "Quick load", func(): SaveManager.load_slot(SaveManager.QUICK); refresh())
+	load_button.disabled = not SaveManager.has_save(SaveManager.QUICK)
 	_button(saves, "New game", func(): GameState.new_game(); refresh())
 	_options(left, "Cinematics", Settings.ANIMATION_MODES, Settings.value(&"animations"), &"",
 		func(id): Settings.set_value(&"animations", id))
@@ -173,7 +175,7 @@ func _tab_progress() -> void:
 			else: GameState.unlocked_locations.erase(id)).size_flags_horizontal = SIZE_EXPAND_FILL
 		var go := _button(row, "Go", func():
 			DevMode.toggle()
-			SceneRouter.go_to_location(id))
+			SceneRouter.travel_to(id, WorldData.accent(id)))
 		go.disabled = not ResourceLoader.exists(d.scene) or Encounters.is_active()
 
 	var right := _section(cols, "Story flags")
@@ -286,7 +288,7 @@ func _end_battle(outcome: StringName) -> void:
 
 func _open(path: String) -> void:
 	DevMode.toggle()
-	SceneRouter.show_scene(path)
+	SceneRouter.travel(path)
 
 
 func _party_changed() -> void:

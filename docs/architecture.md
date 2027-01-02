@@ -39,7 +39,7 @@ visible scene. These paths are expected; until they exist, a plain launcher open
 | `Controls` | Registers input actions; `label(action)` for prompts; `move_vector()`, `camera_vector()` |
 | `Db` | Read-only data: `Db.enemy(id)`, `Db.skill(id)`, `Db.ids(&"weapons")`, ... |
 | `GameState` | Party, inventory, money, flags, chapter, locations |
-| `SaveManager` | `save(slot)`, `load_slot(slot)`, `summary(slot)`; slot 0 is the autosave |
+| `SaveManager` | `save(slot)`, `load_slot(slot)`, `summary(slot)`; slot 0 is the autosave, `practice` (set by the Sandbox) protects it, `QUICK` is dev mode's own |
 | `Audio` | `play_bgm(id)`, `play_sfx(id)`; missing files are silent |
 | `Feedback` | `impact(preset)`: shake, rumble and hit-stop |
 | `SceneRouter` | Scene changes. `travel(path, accent)` and `travel_to(location, accent)` wipe, load in the background, show a loading circle when slow, and reveal. `show_scene` and `go_to_location` cut at once |
