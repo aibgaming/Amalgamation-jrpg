@@ -129,3 +129,20 @@ func test_mouse_can_choose_everything() -> void:
 func test_ambush_can_be_survived() -> void:
 	var result := await _play(&"ambushed", 8, ["attack"])
 	check(result != null and result.outcome == &"victory", "won after an ambush")
+
+
+func test_cut_in_shows_and_clears() -> void:
+	for id: StringName in [&"ivo", &"maren", &"bram", &"samira"]:
+		var art := Assets.splash(id, &"cutin")
+		check(art != null, "%s has cut-in art" % id)
+		var cut := CutIn.new()
+		cut.size = Vector2(1920, 1080)
+		add_child(cut)
+		cut.open(art, UiKit.PAPER)
+		check(cut.visible, "the cut-in shows")
+		cut._process(0.0)
+		var deadline := Time.get_ticks_msec() + 3000
+		while cut.visible and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		check(not cut.visible, "the cut-in clears itself")
+		cut.queue_free()

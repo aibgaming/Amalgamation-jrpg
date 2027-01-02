@@ -39,6 +39,10 @@ var _last_command := {}
 var _last_skill := {}
 var _snapshot := {}
 var _defeat: DefeatScreen
+var _cut_in: CutIn
+var _cut_in_art := {}
+## One cut-in a phase, so it stays a treat.
+var _cut_in_ready := true
 
 
 func _ready() -> void:
@@ -91,7 +95,8 @@ func _build_hud() -> void:
 	finisher_overlay = FinisherOverlay.new()
 	results = ResultScreen.new()
 	_defeat = DefeatScreen.new()
-	for c: Control in [overlay, strip, icons, menu, list, finisher_overlay, results, _defeat]:
+	_cut_in = CutIn.new()
+	for c: Control in [overlay, strip, icons, menu, list, _cut_in, finisher_overlay, results, _defeat]:
 		hud.add_child(c)
 	menu.hovered.connect(_on_command_hovered)
 	menu.chosen.connect(_on_command_chosen)
@@ -105,7 +110,7 @@ func _build_hud() -> void:
 
 func _layout() -> void:
 	UiKit.fit(hud)
-	for c: Control in [overlay, finisher_overlay, results, _defeat]:
+	for c: Control in [overlay, _cut_in, finisher_overlay, results, _defeat]:
 		c.size = hud.size
 	strip.position = Vector2(hud.size.x - 24, hud.size.y - 128)
 	icons.position = Vector2(hud.size.x - 70, 66)
@@ -119,6 +124,8 @@ func _begin() -> void:
 	_place(engine.party, PARTY_Z, 0.0, 2.1)
 	_place(engine.enemies, ENEMY_Z, PI, 2.6)
 	strip.setup(engine.party)
+	for u: BattleUnit in engine.party + engine.enemies:
+		_cut_in_art[u.def_id] = Assets.splash(u.def_id, &"cutin")
 	Audio.play_bgm(_music())
 	_run()
 
@@ -515,6 +522,7 @@ func _play(events: Array[Dictionary]) -> void:
 					await _wait(0.7)
 			"phase":
 				icons.begin(not e.party, UiKit.PAPER)
+				_cut_in_ready = true
 				Audio.play_sfx(&"turn_start" if e.party else &"enemy_turn")
 				_wide_shot(e.party)
 				_rest_all()
@@ -567,6 +575,7 @@ func _play_action(e: Dictionary, group: Array[Dictionary]) -> void:
 		overlay.action_title(skill.name, tint)
 	var waves := _waves(group)
 	var clip := String(skill.anim)
+	await _maybe_cut_in(user, group)
 	if skill.is_melee():
 		await _melee(me, goals, skill, clip, waves, tint)
 	else:
@@ -574,6 +583,21 @@ func _play_action(e: Dictionary, group: Array[Dictionary]) -> void:
 	_callout_for(group)
 	await _wait(0.28)
 	_rest_all()
+
+
+## Eyes across the screen when the blow is about to find a weakness or go critical.
+func _maybe_cut_in(user: BattleUnit, group: Array[Dictionary]) -> void:
+	var art: Texture2D = _cut_in_art.get(user.def_id)
+	if art == null or _skipping or not _cut_in_ready or not group.any(func(e: Dictionary) -> bool:
+			return e.type == "damage" and (e.crit or e.affinity == "weak") and e.target.is_party != user.is_party):
+		return
+	_cut_in_ready = false
+	actor(user).ready_up("ready_attack")
+	_cut_in.open(art, user.color)
+	Audio.play_sfx(&"cutin")
+	await _wait(CutIn.LENGTH - 0.08)
+	if _skipping:
+		_cut_in.hide()
 
 
 ## Results grouped by hit number, so a three-hit skill lands three times.
@@ -851,8 +875,8 @@ func _finish_pose(result: EncounterResult) -> void:
 	await get_tree().process_frame
 	if result.party_finish:
 		for u in engine.living(engine.party):
-			var p := camera.unproject_position(actor(u).global_position + Vector3.UP * 0.55) / hud.scale
-			names.append({"name": u.name, "color": u.color, "pos": p})
+			names.append({"name": u.name, "color": u.color, "node": actor(u)})
+	finisher_overlay.camera = camera
 	finisher_overlay.open(last.color, "TOGETHER" if result.party_finish else last.name.to_upper(), names, art)
 	create_tween().tween_method(func(v: float) -> void: backdrop.set_shader_parameter("reveal", v), 0.0, 1.0, 0.5) \
 		.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
@@ -862,7 +886,7 @@ func _finish_pose(result: EncounterResult) -> void:
 	_playing = false
 	create_tween().tween_property(finisher_overlay, "compact", 1.0, 0.3)
 	# Make room for the results: everyone shifts to the right of the frame.
-	camera.shot(Vector3(-1.9, 0.95, 5.0 if result.party_finish else 3.2), Vector3(-1.9 if result.party_finish else -0.9, 1.15, 0), 42, 5.0)
+	camera.shot(Vector3(-1.3 if result.party_finish else -1.9, 0.95, 5.2 if result.party_finish else 3.2), Vector3(-1.3 if result.party_finish else -0.9, 1.15, 0), 42, 5.0)
 	results.open(result, last.color)
 	await results.done
 
@@ -870,14 +894,16 @@ func _finish_pose(result: EncounterResult) -> void:
 ## Everyone walks out of the fight together in slow motion, finisher in front.
 func _party_walk(last: BattleUnit) -> void:
 	var line := engine.living(engine.party).filter(func(u: BattleUnit) -> bool: return u != last)
-	var slots := [Vector3(-1.0, 0, -0.8), Vector3(1.0, 0, -0.8), Vector3(2.0, 0, -1.7), Vector3(-2.0, 0, -1.7)]
+	var slots := [Vector3(-1.1, 0, -0.7), Vector3(1.15, 0, -0.7), Vector3(2.25, 0, -1.3), Vector3(-2.1, 0, -1.3)]
 	for a: BattleActor in actors.values():
 		a.visible = a.unit.is_party and a.unit.alive()
 	_walk_on(actor(last), Vector3.ZERO)
 	for i in line.size():
 		_walk_on(actor(line[i]), slots[i])
-	camera.cut(Vector3(0.5, 0.6, 5.0), Vector3(0, 1.1, 0), 40, 0.02, 0.05)
-	camera.shot(Vector3(0.1, 0.8, 4.1), Vector3(0, 1.05, 0), 40, 0.7)
+	# Framed from the knees up, centred on however many are still standing.
+	var mid := 0.5 if line.size() >= 2 else 0.0
+	camera.cut(Vector3(mid + 0.35, 0.8, 3.3), Vector3(mid, 1.0, 0), 40, 0.02, 0.05)
+	camera.shot(Vector3(mid - 0.1, 0.95, 2.9), Vector3(mid - 0.1, 1.1, 0), 40, 1.2)
 	_finisher_light()
 
 
