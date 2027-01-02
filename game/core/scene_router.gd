@@ -8,8 +8,19 @@ const WORLD_MAP := "res://game/world/world_map.tscn"
 const COMBAT_ARENA := "res://game/combat/arena.tscn"
 const FALLBACK := "res://game/core/launcher.tscn"
 
+## Loaded in the background after the title so the first battle does not stutter.
+const WARM: Array[String] = ["res://game/battle/battle.tscn", WORLD_MAP]
+
 var stage: Node
 var current: Node
+var curtain := Curtain.new()
+var travelling := false
+var _warm: Dictionary = {}           ## path -> Resource once loaded, null while loading
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	add_child(curtain)
 
 
 func _get_stage() -> Node:
@@ -30,6 +41,58 @@ func show_scene(path: String) -> void:
 	current = (load(path) as PackedScene).instantiate()
 	_get_stage().add_child(current)
 	scene_changed.emit(path)
+
+
+## Changes scene behind a wipe. The scene loads in the background, and a small loading
+## circle shows if that takes a while. Ignored while another change is running.
+func travel(path: String, accent := Color("ffd400")) -> void:
+	await _travel(path, accent, show_scene.bind(path))
+
+
+func travel_to(id: StringName, accent := Color("ffd400")) -> void:
+	await _travel(Db.location(id).scene, accent, go_to_location.bind(id))
+
+
+func _travel(path: String, accent: Color, swap: Callable) -> void:
+	if travelling:
+		return
+	travelling = true
+	get_tree().paused = true
+	# Keeps the resource alive until the scene is made from it.
+	var _held: Resource
+	var loading := ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK
+	await curtain.close(accent)
+	if loading:
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		_held = ResourceLoader.load_threaded_get(path)
+	get_tree().paused = false
+	swap.call()
+	# The first frames of a new scene are the slow ones; keep them hidden.
+	for i in 3:
+		await get_tree().process_frame
+	travelling = false
+	await curtain.open()
+
+
+## Loads resources in the background and keeps them, to avoid a stutter on first use.
+func warm(paths: Array) -> void:
+	for path: String in paths:
+		if not _warm.has(path) and ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
+			_warm[path] = null
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	var waiting := false
+	for path: String in _warm:
+		if _warm[path] == null:
+			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				waiting = true
+			else:
+				_warm[path] = ResourceLoader.load_threaded_get(path)
+				return
+	set_process(waiting)
 
 
 func go_to_location(id: StringName) -> void:

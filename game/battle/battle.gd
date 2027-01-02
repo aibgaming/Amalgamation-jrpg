@@ -936,7 +936,7 @@ func _conclude() -> void:
 				_begin()
 				return
 	if is_inside_tree():
-		Encounters.finish(result)
+		Encounters.leave(result)
 
 
 func _finish_pose(result: EncounterResult) -> void:

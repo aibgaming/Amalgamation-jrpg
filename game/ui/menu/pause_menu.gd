@@ -291,7 +291,7 @@ func _on_chosen(i: int) -> void:
 				_say("That save could not be read")
 		"title":
 			closed.emit()
-			SceneRouter.show_scene(SceneRouter.TITLE)
+			SceneRouter.travel(SceneRouter.TITLE)
 
 
 func _on_adjusted(i: int, step: int) -> void:

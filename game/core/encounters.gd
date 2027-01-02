@@ -29,6 +29,8 @@ func start(request: EncounterRequest) -> void:
 
 
 func _open_battle() -> void:
+	var ambushed := current.opening == &"ambushed"
+	Shatter.capture(SceneRouter, Color("ff3355") if ambushed else GameState.active_members()[0].def().color)
 	_field = SceneRouter.detach_current()
 	SceneRouter.show_scene(BATTLE_SCENE)
 
@@ -70,6 +72,15 @@ func finish(result: EncounterResult) -> void:
 	SceneRouter.restore(_field)
 	_field = null
 	Events.encounter_ended.emit(request, result)
+
+
+## Closes the battle behind a wipe in the finisher's colour.
+func leave(result: EncounterResult) -> void:
+	var accent := Db.character(result.finisher_id).color if result.finisher_id and Db.has_def(&"characters", result.finisher_id) else Color("ff3355")
+	await SceneRouter.curtain.close(accent)
+	finish(result)
+	await get_tree().process_frame
+	SceneRouter.curtain.open()
 
 
 ## Rewards for a deathblow in the field, where no battle happens.

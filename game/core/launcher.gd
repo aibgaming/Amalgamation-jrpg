@@ -14,10 +14,10 @@ func _ready() -> void:
 	box.grow_horizontal = GROW_DIRECTION_BOTH
 	box.grow_vertical = GROW_DIRECTION_BOTH
 	add_child(box)
-	_button(box, "Combat arena", SceneRouter.show_scene.bind(SceneRouter.COMBAT_ARENA),
+	_button(box, "Combat arena", SceneRouter.travel.bind(SceneRouter.COMBAT_ARENA),
 		ResourceLoader.exists(SceneRouter.COMBAT_ARENA))
 	_button(box, "Test battle", _test_battle, ResourceLoader.exists(Encounters.BATTLE_SCENE))
-	_button(box, "World map", SceneRouter.show_scene.bind(SceneRouter.WORLD_MAP),
+	_button(box, "World map", SceneRouter.travel.bind(SceneRouter.WORLD_MAP),
 		ResourceLoader.exists(SceneRouter.WORLD_MAP))
 	_button(box, "Quit", get_tree().quit, true)
 

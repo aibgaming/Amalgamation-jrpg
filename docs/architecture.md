@@ -42,7 +42,7 @@ visible scene. These paths are expected; until they exist, a plain launcher open
 | `SaveManager` | `save(slot)`, `load_slot(slot)`, `summary(slot)`; slot 0 is the autosave |
 | `Audio` | `play_bgm(id)`, `play_sfx(id)`; missing files are silent |
 | `Feedback` | `impact(preset)`: shake, rumble and hit-stop |
-| `SceneRouter` | Scene changes |
+| `SceneRouter` | Scene changes. `travel(path, accent)` and `travel_to(location, accent)` wipe, load in the background, show a loading circle when slow, and reveal. `show_scene` and `go_to_location` cut at once |
 | `Encounters` | Field to battle and back |
 | `DevMode` | `god_mode`, `one_hit_stun`, `free_skills`, `infinite_stamina`; combat and battle must honour them |
 | `Menus` | Opens the pause menu on `menu` and shows `Events.toast`; `open(section)`, `open_shop(title, stock)`, `is_open()`, and `locked` for scenes that must not be interrupted |
