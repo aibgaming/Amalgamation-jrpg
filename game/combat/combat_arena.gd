@@ -1,11 +1,15 @@
 class_name CombatArena
 extends Node3D
-## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace resets.
+## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace
+## resets, and the map button picks the character. The picker also opens on arrival.
 
 const SPAWN_KEYS := {
 	KEY_5: &"stray", KEY_6: &"pike", KEY_7: &"hound", KEY_8: &"flicker", KEY_9: &"warden", KEY_0: &"mauler",
 }
 const START := Vector3(0, 0.1, 7)
+
+## Set for a reset, which keeps the chosen character and skips the picker.
+static var _resetting := false
 
 var player: CombatPlayer
 ## Enemies placed at the start, as [id, position]. Tests clear it.
@@ -24,6 +28,23 @@ func _ready() -> void:
 		spawn(entry[0], entry[1])
 	if DisplayServer.get_name() != "headless":
 		_build_help()
+		if not _resetting:
+			open_roster()
+	_resetting = false
+	if not SceneRouter.scene_changed.is_connected(_on_scene_changed):
+		SceneRouter.scene_changed.connect(_on_scene_changed)
+
+
+static func _on_scene_changed(path: String) -> void:
+	if path != SceneRouter.COMBAT_ARENA:
+		SceneRouter.scene_changed.disconnect(_on_scene_changed)
+		CombatRoster.restore_party()
+
+
+func open_roster() -> CombatRoster:
+	var roster := CombatRoster.new()
+	add_child(roster)
+	return roster
 
 
 func spawn(id: StringName, at: Vector3, level := 1) -> CombatEnemy:
@@ -43,7 +64,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if SPAWN_KEYS.has(key):
 		spawn(SPAWN_KEYS[key], Vector3(randf_range(-6, 6), 0.1, randf_range(-8, -3)), GameState.party_level())
 	elif key == KEY_BACKSPACE:
+		_resetting = true
 		SceneRouter.show_scene(SceneRouter.COMBAT_ARENA)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"map") and player.state == CombatActor.State.FREE and not player.director.in_encounter:
+		get_viewport().set_input_as_handled()
+		open_roster()
 
 
 func _on_defeat() -> void:
@@ -114,7 +142,7 @@ func _build_help() -> void:
 	var lines := PackedStringArray()
 	for pair: Array in [["Light", &"attack_light"], ["Heavy", &"attack_heavy"], ["Jump", &"jump"], ["Walk (hold)", &"walk"],
 			["Dodge", &"dodge"], ["Guard / parry", &"guard"], ["Grapple", &"grapple"],
-			["Deathblow / battle", &"engage"], ["Lock on", &"lock_on"], ["Next weapon", &"weapon_next"]]:
+			["Deathblow / battle", &"engage"], ["Lock on", &"lock_on"], ["Next weapon", &"weapon_next"], ["Choose character", &"map"]]:
 		lines.append("%s  %s" % [Controls.label(pair[1]), pair[0]])
 	lines.append("5-0  Add enemy     Backspace  Reset")
 	label.text = "\n".join(lines)
