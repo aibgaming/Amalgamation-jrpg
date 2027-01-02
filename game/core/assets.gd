@@ -12,7 +12,11 @@ static func enemy_model(id: StringName) -> Node3D:
 	var def := Db.enemy(id)
 	var m := def.model if def.model else id
 	var height: float = {&"light": 1.5, &"heavy": 2.3, &"boss": 3.5}[def.weight]
-	var model := _model("res://assets/enemies/%s/%s.tscn" % [m, m], Color("b0455a") * def.tint, height)
+	var path := "res://assets/enemies/%s/%s.tscn" % [m, m]
+	# Rivals such as Ovi are people, so their models live with the characters.
+	if not ResourceLoader.exists(path):
+		path = "res://assets/characters/%s/%s.tscn" % [m, m]
+	var model := _model(path, Color("b0455a") * def.tint, height)
 	if def.tint != Color.WHITE and model.has_method(&"set_tint"):
 		model.call(&"set_tint", def.tint)
 	return model

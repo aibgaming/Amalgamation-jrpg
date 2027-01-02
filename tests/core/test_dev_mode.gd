@@ -16,7 +16,9 @@ func test_progression() -> void:
 	DevMode.jump_to_chapter(3)
 	check_eq(GameState.party_level(), Db.chapter(3).recommended_level, "level")
 	check(&"ochre" in GameState.unlocked_locations, "city opens")
+	check(GameState.flag(&"kilowatt_clear"), "earlier story is done")
 	DevMode.jump_to_chapter(1)
+	check(not GameState.flag(&"kilowatt_clear"), "story is undone")
 	check(&"ochre" not in GameState.unlocked_locations, "city closes again")
 
 

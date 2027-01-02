@@ -73,8 +73,9 @@ func set_party_level(level: int) -> void:
 
 func jump_to_chapter(number: int, match_level := true) -> void:
 	var def := Db.chapter(number)
-	# Locations from later chapters lock again when jumping back.
+	# Going back undoes later story progress, so scenes, bosses and cities are fresh again.
 	GameState.unlocked_locations.clear()
+	GameState.flags.clear()
 	GameState.set_chapter(number)
 	for i in range(1, number + 1):
 		for f: StringName in Db.chapter(i).flags:

@@ -38,6 +38,12 @@ func test_enemies() -> void:
 		_all_in(d.drops.keys(), Db.ids(&"items") + Db.ids(&"weapons") + Db.ids(&"gear"), id)
 
 
+func test_rival_uses_their_character_model() -> void:
+	var model := Assets.enemy_model(&"ovi")
+	check(model is not StandInVisual, "ovi has a model")
+	model.free()
+
+
 func test_skills() -> void:
 	for id in Db.ids(&"skills"):
 		var d := Db.skill(id)
