@@ -91,7 +91,8 @@ func _meet(p: Dictionary) -> void:
 		f.rotation.y = atan2(s * 1.7, s * 0.5)
 		_stage.add_child(f)
 		two.append(f)
-	var tw := create_tween()
+	# Tied to the figure, so clicking on to the next scene ends it.
+	var tw := two[0].create_tween()
 	tw.tween_interval(0.8 + p["late"])
 	tw.tween_callback(func() -> void:
 		for f in two:
@@ -124,7 +125,7 @@ func _burst(at: Vector3) -> void:
 	beam.material_override = mat
 	beam.position = at + Vector3.UP * 4.5
 	_stage.add_child(beam)
-	var tw := create_tween().set_parallel()
+	var tw := beam.create_tween().set_parallel()
 	tw.tween_property(beam, "scale", Vector3(0.05, 1, 0.05), 0.9).from(Vector3(1.5, 1, 1.5)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_callback(beam.queue_free)
 
@@ -147,7 +148,7 @@ func _left_over() -> void:
 	stray.call("set_dissolve", 1.0)
 	_move = _new_move()
 	_move.tween_method(func(k: float) -> void: _camera.look_at_from_position(Vector3(lerpf(1.6, 0.5, k), lerpf(2.2, 1.35, k), lerpf(4.8, 2.7, k)), Vector3(0, lerpf(0.75, 1.2, k), 0)), 0.0, 1.0, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var turn := create_tween()
+	var turn := f.create_tween()
 	turn.tween_interval(3.6)
 	turn.tween_callback(Audio.play_sfx.bind(&"dark"))
 	turn.tween_method(f.visual.set_dissolve, 0.0, 1.0, 0.9)
@@ -169,6 +170,7 @@ func _courier() -> void:
 	await art.cover("22 years later")
 	if _leaving:
 		return
+	_move.kill()
 	_stage.queue_free()
 	await _open_place(&"kilowatt")
 	Audio.play_ambience(&"amb_rain")
