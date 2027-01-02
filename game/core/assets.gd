@@ -12,7 +12,14 @@ static func enemy_model(id: StringName) -> Node3D:
 	var def := Db.enemy(id)
 	var m := def.model if def.model else id
 	var height: float = {&"light": 1.5, &"heavy": 2.3, &"boss": 3.5}[def.weight]
+<<<<<<< HEAD
 	return _model("res://assets/enemies/%s/%s.tscn" % [m, m], Color("b0455a"), height)
+=======
+	var model := _model("res://assets/enemies/%s/%s.tscn" % [m, m], Color("b0455a") * def.tint, height)
+	if def.tint != Color.WHITE and model.has_method(&"set_tint"):
+		model.call(&"set_tint", def.tint)
+	return model
+>>>>>>> origin/main
 
 
 ## kind: portrait, face, cutin or splash. Null when it does not exist yet.

@@ -7,4 +7,9 @@ flows into press-turn battles. Built with Godot 4.8. All art and music is genera
 
 **Check:** `tools/check.sh` (needs `godot` on the PATH; `tools/install_godot.sh` installs it on Linux).
 
+<<<<<<< HEAD
+=======
+**Build:** `tools/export.sh` makes Windows, macOS, Linux and web versions in `build/`.
+
+>>>>>>> origin/main
 How the parts fit together: [docs/architecture.md](docs/architecture.md).
