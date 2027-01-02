@@ -493,7 +493,7 @@ func _react(hit: CombatHit) -> void:
 func _update_visual(_delta: float) -> void:
 	if visual == null or state in [State.ATTACK, State.HITSTUN, State.DEAD]:
 		return
-	visual.set_locomotion(state, Vector3(velocity.x, 0.0, velocity.z).length(), velocity.y, is_airborne(), _is_calm())
+	visual.set_locomotion(state, velocity, facing, is_airborne(), _delta, _is_calm())
 
 
 func _is_calm() -> bool:
