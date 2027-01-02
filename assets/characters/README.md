@@ -89,6 +89,9 @@ GODOT=godot python3 tools/characters/art.py [ids...]        # portraits, cut-ins
 `Townsfolk.make({"kind": "robe", "coat": "f4ead8", "trim": "4b3bd6", "legs": "c8a878", "skin": "8a5638", "hair": "1a1018", "h": 1.05}, seed)`
 returns a CharacterVisual. Every key is optional; missing ones are picked from the seed. Kinds: `jacket coat worker dress elder hoodie
 raincoat robe boy girl` (the last two are children, already child sized, so leave `h` near 1). Change a colour property later with
-`recolor()`. Clips, also on `elin`: `relax idle walk walk_slow run talk listen wave look phone sit work cheer`. Neither has combat clips.
+`recolor()`. Clips, also on `elin`: `relax idle walk walk_slow run talk listen wave look phone sit work cheer`. Townsfolk have no combat clips.
 Elin adds `curtsy` `twirl` `shy` `veil` (`tools/characters/elin.py`); her veil is a `veil` surface drawn by `veil.gdshader`.
+Elin can also fight (`tools/characters/elin_fight.py`): every hero clip for `lance` (her closed lace parasol) and `magic` (the parasol open).
+She starts empty-handed; call `set_weapon("lance")` or `set_weapon("magic")`. Somersaults become twirls and she falls to her knees instead of
+onto her back, so the skirt always hangs. Her grapple tool is a big violet crayon.
 Source: `tools/characters/folk.py`. Vertex colours hold palette slots, filled in by `cel.gdshader`.

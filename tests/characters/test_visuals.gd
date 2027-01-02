@@ -98,6 +98,23 @@ func test_townsfolk_and_elin() -> void:
 		check(elin.has_clip(c), "elin has " + c)
 	for c: String in ["curtsy", "twirl", "shy", "veil"]:
 		check(elin.has_clip(c), "elin has " + c)
+	for w: String in ["lance", "magic"]:
+		elin.set_weapon(w)
+		check(elin._weapon_nodes.size() == 1, "elin has her %s parasol" % w)
+		for c: String in WEAPON_CLIPS:
+			check(elin.resolve(c) == StringName(w + "_" + c), "elin has %s_%s" % [w, c])
+	for c: String in HERO_CLIPS:
+		check(elin.has_clip(c), "elin has " + c)
+	# her skirt must always hang and cover her, so no clip may tip her over
+	var hips := elin.skeleton.find_bone("Hips")
+	for c: String in elin._info:
+		if c.begins_with("art_"):
+			continue
+		elin.play(c, 0.0)
+		for i in 9:
+			elin.anim.seek(elin.anim.current_animation_length * i / 8.0, true)
+			var up := elin.skeleton.get_bone_global_pose(hips).basis.y.normalized().y
+			check(up > 0.85, "elin stays upright in %s (%.2f)" % [c, up])
 	elin.free()
 	for kind: String in Townsfolk.KINDS:
 		var t := Townsfolk.make({"kind": kind, "coat": "ff0000", "h": 1.1}, 7)
