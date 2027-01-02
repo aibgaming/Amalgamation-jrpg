@@ -119,8 +119,17 @@ func _begin() -> void:
 	_place(engine.party, PARTY_Z, 0.0, 2.1)
 	_place(engine.enemies, ENEMY_Z, PI, 2.6)
 	strip.setup(engine.party)
-	Audio.play_bgm(&"boss" if request.is_boss and request.bgm == &"battle" else request.bgm)
+	Audio.play_bgm(_music())
 	_run()
+
+
+## A request that names its own track keeps it.
+func _music() -> StringName:
+	if request.bgm != &"battle":
+		return request.bgm
+	if request.is_boss:
+		return &"boss"
+	return &"battle_advantage" if request.opening == &"air_stun" else &"battle"
 
 
 func _place(units: Array[BattleUnit], z: float, facing: float, gap: float) -> void:
@@ -180,7 +189,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _targeting:
 		used = _target_input(event)
 	elif menu.active and menu.handle(event):
-		Audio.play_sfx(&"ui_move")
+		pass
 	elif list.active and list.handle(event):
 		Audio.play_sfx(&"ui_move")
 	elif _playing and event.is_action_pressed(&"skip_animation"):
@@ -240,6 +249,7 @@ func _show_only(hero: BattleUnit) -> void:
 func _on_command_hovered(command: String) -> void:
 	var a := actor(_hero)
 	a.ready_up(COMMAND_READY[command])
+	Audio.play_sfx(&"ui_stance", 0.8)
 	# Each option leans the camera a little, so moving the cursor moves the scene.
 	var p := a.home
 	var nudge: Vector3 = {
@@ -457,12 +467,14 @@ func _play(events: Array[Dictionary]) -> void:
 				_skipping = Settings.skip_animations()
 			"battle_start":
 				if e.opening == &"ambushed":
+					Audio.play_sfx(&"ambushed")
 					overlay.callout("AMBUSHED", UiKit.ALERT)
 					await _wait(0.9)
 				elif e.opening == &"neutral":
 					await _wait(0.7)
 			"phase":
 				icons.begin(not e.party, UiKit.PAPER)
+				Audio.play_sfx(&"turn_start" if e.party else &"enemy_turn")
 				_wide_shot(e.party)
 				_rest_all()
 				if not e.party:
@@ -471,9 +483,9 @@ func _play(events: Array[Dictionary]) -> void:
 			"icons":
 				icons.set_icons(e.full, e.half, e.reason)
 				if e.reason in ["null", "miss", "drain", "repel", "lost"]:
-					Audio.play_sfx(&"turn_lost")
+					Audio.play_sfx(&"press_turn_lost")
 				elif e.reason in ["weak", "crit"]:
-					Audio.play_sfx(&"turn_press")
+					Audio.play_sfx(&"press_turn_gain")
 				await _wait(0.12)
 			"turn":
 				icons.color = e.user.color if e.user.is_party else UiKit.ALERT
@@ -557,7 +569,7 @@ func _melee(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, clip
 		if not _skipping:
 			me.play(clip, _speed() * (1.0 if w == 0 else 1.35))
 			await _wait(me.contact_time(clip) / (1.0 if w == 0 else 1.35))
-			Audio.play_sfx(&"swing")
+			Audio.play_sfx(StringName("swing_%s_%s" % [me.unit.weapon_type if me.unit.weapon_type in Rules.WEAPON_TYPES else &"gauntlet", "light" if w < waves.size() - 1 else "heavy"]))
 			for g in goals:
 				vfx.slash(g.center(), tint, 0.7 + 0.25 * g.height / 1.8)
 		_show_wave(waves[w])
@@ -595,7 +607,7 @@ func _ranged(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, cli
 				Audio.play_sfx(&"shoot", 1.0, 0.06)
 				vfx.shot(me.center(), focus, tint)
 			elif skill.kind == &"attack":
-				Audio.play_sfx(StringName("cast_" + String(skill.element)))
+				Audio.play_sfx(skill.element)
 				for g in goals:
 					vfx.element(String(skill.element) if skill.element != &"almighty" else "light", g, tint)
 				await _wait(0.16)
@@ -625,27 +637,32 @@ func _show_result(e: Dictionary) -> void:
 			a.hurt(Vector3(0, 0, signf(a.home.z)), 1.5 if weak or e.crit else 1.0, Color.WHITE)
 			if not _skipping or weak or e.crit:
 				Feedback.impact(&"weakness" if weak else (&"heavy_hit" if e.crit else &"light_hit"))
-			Audio.play_sfx(&"hit_heavy" if weak or e.crit else &"hit_light", 1.0, 0.08)
+			Audio.play_sfx(&"heavy_hit" if weak or e.crit else &"hit", 1.0, 0.08)
+			if e.affinity in ["weak", "resist"]:
+				Audio.play_sfx(StringName(e.affinity))
+			elif e.crit:
+				Audio.play_sfx(&"critical")
 		"down":
 			if t.is_party:
 				a.play("down")
-				Audio.play_sfx(&"ally_down")
+				Audio.play_sfx(&"hero_down")
 			else:
 				a.vanish()
 				vfx.burst(at, t.color, 30, 9.0)
 				if engine.outcome == "":
 					Feedback.impact(&"heavy_hit")
-				Audio.play_sfx(&"enemy_down")
+				Audio.play_sfx(&"kill")
 		"miss":
 			overlay.number(at, "MISS", UiKit.ASH)
+			Audio.play_sfx(&"miss")
 		"null", "repel":
 			overlay.number(at, e.type.to_upper(), UiKit.PAPER, true)
 			vfx.burst(at, UiKit.PAPER, 14, 5.0)
-			Audio.play_sfx(&"blocked")
+			Audio.play_sfx(&"nullify" if e.type == "null" else &"repel")
 		"drain", "heal":
 			overlay.number(at, "+%d" % e.amount, UiKit.HEAL, false, "DRAIN" if e.type == "drain" else "")
 			vfx.lift(a, UiKit.HEAL)
-			Audio.play_sfx(&"heal")
+			Audio.play_sfx(&"drain" if e.type == "drain" else &"heal")
 		"mp":
 			strip.set_mp(t, e.mp)
 			overlay.number(at, "+%d MP" % e.amount, t.color)
@@ -654,7 +671,7 @@ func _show_result(e: Dictionary) -> void:
 			overlay.number(at, "+%d" % e.amount, UiKit.HEAL, true)
 			vfx.lift(a, UiKit.HEAL)
 			a.play("revive")
-			Audio.play_sfx(&"heal")
+			Audio.play_sfx(&"revive")
 		"buff":
 			var up: bool = e.amount > 0
 			if e.amount == 0:
@@ -664,6 +681,7 @@ func _show_result(e: Dictionary) -> void:
 				vfx.lift(a, UiKit.HEAL if up else UiKit.ALERT, up)
 				Audio.play_sfx(&"buff" if up else &"debuff")
 		"ailment":
+			Audio.play_sfx(&"ailment")
 			overlay.number(at + Vector3.UP * 0.4, String(e.ailment).to_upper(), UiKit.AILMENT_COLORS.get(String(e.ailment), UiKit.PAPER))
 		"ailment_tick":
 			overlay.number(at, str(e.amount), UiKit.AILMENT_COLORS.get(String(e.ailment), UiKit.PAPER))
@@ -757,7 +775,7 @@ func _conclude() -> void:
 			await _wait(0.25)
 			await _finish_pose(result)
 		"defeat":
-			Audio.play_bgm(&"")
+			Audio.play_bgm(&"game_over")
 			_defeat.open()
 			if await _defeat.chosen == "retry":
 				_restore_snapshot()
@@ -772,6 +790,7 @@ func _finish_pose(result: EncounterResult) -> void:
 	result.finisher_id = last.id
 	Encounters.grant(result)
 	Feedback.impact(&"finisher")
+	Audio.play_sfx(&"finisher_party" if result.party_finish else &"finisher")
 	Audio.play_bgm(&"victory", 0.1)
 	strip.hide()
 	icons.hide()

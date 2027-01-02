@@ -50,7 +50,10 @@ func test_win_with_every_command() -> void:
 	var result := await _play(&"air_stun", 3, ["defend", "shoot", "skill", "attack", "item"])
 	check(result != null and result.outcome == &"victory", "the battle can be won with the controls")
 	check(GameState.member(&"ivo").xp > xp or GameState.member(&"ivo").level > 3, "XP was granted")
-	await get_tree().create_timer(0.5, true, false, true).timeout
+	# Hit-stop runs on the wall clock, which the fixed test clock outruns.
+	var deadline := Time.get_ticks_msec() + 1000
+	while Engine.time_scale != 1.0 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 	check_eq(Engine.time_scale, 1.0, "normal speed afterwards")
 
 
