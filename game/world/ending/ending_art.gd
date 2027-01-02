@@ -1,10 +1,11 @@
 class_name EndingArt
 extends Control
-## Everything drawn over the ending's scenes: the ink sheet with a place's name that hides each
+## Everything drawn over a StoryReel's scenes: the ink sheet with a place's name that hides each
 ## change of scene, the caption slip and the skip note.
 
 var accent := Color.WHITE
 var skip_asked := false
+var skip_note := "Press again to skip"
 var _sheet := 1.0          ## 0 clear, 1 covered
 var _opening := false
 var _word := ""
@@ -71,7 +72,7 @@ func _draw() -> void:
 	if _sheet > 0.0:
 		_draw_sheet()
 	if _skip_a > 0.0:
-		var note := "Press again to skip the ending"
+		var note := skip_note
 		var w := UiKit.text_width(note, 28)
 		var at := Vector2(size.x - (w + 110.0) * _skip_a, 48)
 		UiKit.shard(self, at + Vector2(-10, 8), Vector2(w + 200, 52), accent)

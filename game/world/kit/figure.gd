@@ -5,7 +5,8 @@ extends Node3D
 
 ## Past this distance a figure's animation stops, to keep crowds cheap.
 const SLEEP_RANGE := 45.0
-## A body dissolves as the lens comes this close, so nobody fills the screen.
+## A body dissolves as the lens comes this close, so nobody fills the screen. Cameras in the
+## group "close_up" are meant to be that near.
 const LENS_FAR := 2.6
 const LENS_NEAR := 1.7
 ## Metres per second each clip covers, for models whose clips.json does not say.
@@ -59,7 +60,7 @@ func _process(_delta: float) -> void:
 
 func _clear_lens(cam: Camera3D) -> void:
 	var fade := 0.0
-	if cam:
+	if cam and not cam.is_in_group("close_up"):
 		var p := cam.global_position
 		var body := Vector3(global_position.x, clampf(p.y, global_position.y, global_position.y + 1.7), global_position.z)
 		fade = 1.0 - smoothstep(LENS_NEAR, LENS_FAR, p.distance_to(body))

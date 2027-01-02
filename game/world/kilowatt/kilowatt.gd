@@ -20,6 +20,7 @@ func _init() -> void:
 	dungeon_pos = Vector3(0, 0, -59)
 	dungeon_exit = Vector3(0, 0.1, -52)
 	dungeon_flag = "join_maren"
+	face_scene = "kw_intro"
 	auto_scenes = [["", "intro_done", "kw_intro"], ["kilowatt_clear", "kw_after_done", "kw_after"]]
 
 

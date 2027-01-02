@@ -23,3 +23,10 @@ The story is in [story.md](story.md).
 as a `postcard` (a `CityBase` with no party, travel points or story), then supper in Windrow
 (`sm_table` in `seam.json`), then the credits in `ending_credits.gd`. Confirm moves on and cancel
 twice skips to the world map.
+
+## Prologue
+
+New game opens `game/world/prologue/prologue.tscn` (`MenuFlow.new_game`), then Kilowatt. It and the
+ending extend `StoryReel` (`game/world/kit/story_reel.gd`), which has the camera, captions, name cards,
+confirm to move on and cancel twice to skip. A town's `face_scene` is the automatic scene that plays
+with the camera on the leader's face.
