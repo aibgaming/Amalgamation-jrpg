@@ -74,7 +74,7 @@ func face(target_yaw: float) -> void:
 	for i in 30:
 		_trail.append(global_position + back.z * i * 0.08)
 	for i in followers.size():
-		followers[i].global_position = _trail[(i + 1) * 6] + back.x * [-1.35, 1.45, -2.5][i % 3]
+		followers[i].global_position = _beside(_trail[(i + 1) * 6], back.x * [-1.35, 1.45, -2.5][i % 3])
 		followers[i].global_rotation.y = target_yaw
 	_snap_camera()
 
@@ -132,13 +132,25 @@ func _follow(delta: float) -> void:
 		var idx := mini((i + 1) * 6, _trail.size() - 1)
 		# fan out to the sides so nobody stands between the camera and the leader
 		var side: float = [-1.35, 1.45, -2.5][i % 3]
-		var want := _trail[idx] + Basis(Vector3.UP, yaw).x * side
+		var want := _beside(_trail[idx], Basis(Vector3.UP, yaw).x * side)
 		var before := f.global_position
 		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
 		var d := f.global_position - before
 		f.speed = d.length() / maxf(delta, 0.001)
 		if f.speed > 0.4:
 			f.global_rotation.y = lerp_angle(f.global_rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-10.0 * delta))
+
+
+## Step sideways from the trail, stopping short of walls and railings.
+func _beside(from: Vector3, offset: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return from
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape
+	q.transform.origin = from + Vector3.UP * 0.8
+	q.motion = offset
+	q.collision_mask = 1
+	return from + offset * get_world_3d().direct_space_state.cast_motion(q)[0]
 
 
 func _process(delta: float) -> void:
