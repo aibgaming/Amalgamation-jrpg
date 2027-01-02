@@ -6,6 +6,8 @@ extends Control
 
 signal closed
 
+const PHOTOS := "res://assets/environments/postcards/%s.jpg"
+
 var sections: ShardList
 var list: ShardList
 var hint := ""
@@ -144,6 +146,16 @@ func draw_title(title: String) -> void:
 	UiKit.rot_end(self)
 	if list.rows.is_empty():
 		UiKit.text(self, Vector2(660, 300), "Nothing here", 40, UiKit.ASH)
+
+
+## Fills the far side of the seam with a picture of a place. swap runs from 0 to 1 as it slides in.
+func pose_photo(place: StringName, swap: float) -> void:
+	var path := PHOTOS % (place if ResourceLoader.exists(PHOTOS % place) else &"world_map")
+	var w := size.y / size.x
+	_mat.set_shader_parameter("art", load(path))
+	_mat.set_shader_parameter("art_box", Vector4(0.55 + (1.0 - swap) * 0.14, 0.0, w, 1.0))
+	_mat.set_shader_parameter("art_shadow", Vector2.ZERO)
+	_mat.set_shader_parameter("art_alpha", clampf(swap * 1.5, 0.0, 1.0))
 
 
 func draw_footer() -> void:

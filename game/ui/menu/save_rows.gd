@@ -17,5 +17,10 @@ static func rows(saving: bool) -> Array[Dictionary]:
 	return out
 
 
+## Where a slot was saved, or nowhere for an empty one.
+static func place_of(slot: int) -> StringName:
+	return StringName(SaveManager.summary(slot).get("location", ""))
+
+
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 3600, int(seconds) / 60 % 60]
