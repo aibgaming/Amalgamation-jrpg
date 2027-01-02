@@ -225,3 +225,23 @@ func test_buttons_behind_a_menu_do_not_take_its_input() -> void:
 	Menus.close()
 	check(top.has_focus(), "the button gets its focus back")
 	_close(field)
+
+
+func test_a_guest_can_be_seen_but_not_changed() -> void:
+	var field := _field()
+	GameState.active.assign([&"ivo", &"maren", &"bram", &"samira"])
+	GameState.set_guest(&"elin")
+	Menus.open("party")
+	var menu := Menus.pause
+	var last := menu.list.rows.size() - 1
+	menu.list.index = last
+	menu._describe(last)
+	check_eq(menu.hero.id, &"elin", "the guest stands last")
+	check_eq(last, 4, "and only once")
+	check(menu.list.rows[last].note.contains("GUEST"), "and is marked")
+	menu._on_chosen(last)
+	check_eq(menu.mode, "party", "nothing opens")
+	menu._show_mode("skills")
+	check_eq(menu.hero.id, &"ivo", "other pages go back to the party")
+	GameState.set_guest(&"")
+	_close(field)

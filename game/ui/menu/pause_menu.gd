@@ -52,6 +52,12 @@ func open(section := "") -> void:
 ## The party first, then the reserve.
 func _load_heroes() -> void:
 	_heroes.assign(GameState.roster().map(func(id: StringName) -> PartyMember: return GameState.member(id)))
+	_heroes.erase(GameState.guest_member())
+
+
+## Someone who travels along for now. They can be looked at, but not changed.
+func _is_guest(m: PartyMember) -> bool:
+	return m != null and m == GameState.guest_member()
 
 
 func _in_party(m: PartyMember) -> bool:
@@ -84,6 +90,8 @@ func _first_mode(section: String) -> String:
 
 func _show_mode(to: String, start := 0) -> void:
 	mode = to
+	if mode != "party" and _is_guest(hero):
+		_set_hero(0)
 	_preview = {}
 	_fill(start)
 	_describe(list.index)
@@ -103,9 +111,10 @@ func _turn_hero(by: int) -> void:
 
 
 func _set_hero(i: int) -> void:
-	if _heroes[i] != hero:
+	var to := _heroes[i] if i < _heroes.size() else GameState.guest_member()
+	if to != hero:
 		_swap = 0.0
-	hero = _heroes[i]
+	hero = to
 	_accent_to = hero.def().color
 
 
@@ -116,6 +125,8 @@ func _fill(start := 0, animate := true) -> void:
 		"party", "skill_target", "item_target":
 			for m in _heroes:
 				rows.append(_hero_row(m))
+			if mode == "party" and GameState.guest_member():
+				rows.append(_hero_row(GameState.guest_member()))
 		"swap":
 			for m in _heroes:
 				rows.append(_hero_row(m))
@@ -167,7 +178,7 @@ func _can_swap(m: PartyMember) -> bool:
 
 func _hero_row(m: PartyMember) -> Dictionary:
 	return {"label": m.def().name.get_slice(" ", 0) + ("  *" if GameState.leader_id() == m.id else ""),
-		"note": "LV %d   %d/%d HP   %s" % [m.level, m.hp, m.max_hp(), "%d/%d MP" % [m.mp, m.max_mp()] if _in_party(m) else "RESERVE"],
+		"note": "LV %d   %d/%d HP   %s" % [m.level, m.hp, m.max_hp(), "%d/%d MP" % [m.mp, m.max_mp()] if _in_party(m) else ("GUEST" if _is_guest(m) else "RESERVE")],
 		"value": float(m.hp) / m.max_hp(), "color": m.def().color, "face": Assets.splash(m.id, &"face")}
 
 
@@ -215,6 +226,8 @@ func _describe(i: int) -> void:
 			hint = {"swap": "%s takes this place." % (_moving.def().name.get_slice(" ", 0) if _moving else ""),
 				"party": "See one hero, or change who fights and who leads.", "skill_target": "Choose who to heal.",
 				"item_target": "Choose who gets the %s." % (Db.item(_pending).name if _pending and mode == "item_target" else "")}[mode]
+			if _is_guest(hero):
+				hint = "Travels with you, and acts alone in battle."
 		"hero":
 			hint = ["The leader is who you control in the field." if _in_party(hero) else "Only someone in the party can lead.",
 				"Trade places with someone else." if _in_party(hero) or GameState.active.size() >= Rules.PARTY_SIZE else "There is a free place.", "Look over what %s knows." % _first_name(), "Change weapon, armor and accessory."][i]
@@ -264,6 +277,11 @@ func _sheet() -> Dictionary:
 func _on_chosen(i: int) -> void:
 	match mode:
 		"party":
+			if _is_guest(hero):
+				_live.react("smile")
+				Audio.play_sfx(&"ui_error")
+				_say("Guests look after themselves")
+				return
 			Audio.play_sfx(&"ui_confirm")
 			_show_mode("hero", 0 if _in_party(hero) else 1)
 		"hero":
