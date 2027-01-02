@@ -263,6 +263,9 @@ func _gravity_scale() -> float:
 				return 2.0
 			return 0.75 + _air_hits * tuning.juggle_decay
 		State.STUNNED:
+			# Rise at a normal pace after a launch, then hang.
+			if velocity.y > 0.5:
+				return 0.75
 			return tuning.air_stun_gravity if state_time < tuning.air_stun_time else 1.0
 		State.ATTACK:
 			# Hang in place during air attacks so strings connect.
