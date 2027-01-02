@@ -341,7 +341,7 @@ func test_dialogue_speakers() -> void:
 			check(l.get("mood", "auto") in ["auto", "angry", "hurt", "closed", "smile", "shout"], "%s: mood %s" % [id, l.get("mood", "")])
 	GameState.new_game()
 	var d := DialogueBox.play(self, "sm_ovi_post")
-	await frames(2)
+	await _frames(2)
 	while d._panel.speaker != "Ovi":
 		d._panel.shown = d._panel.text.length()
 		d.advance()
@@ -349,7 +349,7 @@ func test_dialogue_speakers() -> void:
 	d._panel.shown = d._panel.text.length()
 	d.advance()
 	check(d._stages[d._panel.front].who == &"ivo", "the next speaker takes over")
-	await frames(40)
+	await _frames(40)
 	check(d._stages[1 - d._panel.front].process_mode == Node.PROCESS_MODE_DISABLED, "the last speaker stops costing time")
 	while d._panel.choices.is_empty():
 		d._panel.shown = d._panel.text.length()
@@ -363,5 +363,10 @@ func test_dialogue_speakers() -> void:
 	d._mouse(click)
 	check(d.index > before and d._panel.choice == 0, "clicking an answer picks it")
 	d._close()
-	await frames(30)
+	await _frames(30)
 	check(not is_instance_valid(d), "the box leaves")
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
