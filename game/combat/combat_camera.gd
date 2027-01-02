@@ -53,8 +53,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch - turn.y, -1.2, 0.5)
 
 
+## The mouse turns the camera during play and is free in menus, dialogue and the dev panel.
+func _update_mouse() -> void:
+	if not player.use_device_input or DisplayServer.get_name() == "headless":
+		return
+	var playing := player.input_enabled and not get_tree().paused and get_window().has_focus()
+	var wanted := Input.MOUSE_MODE_CAPTURED if playing else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != wanted:
+		Input.mouse_mode = wanted
+
+
+func _exit_tree() -> void:
+	if player and player.use_device_input:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func _process(delta: float) -> void:
 	if player == null:
+		return
+	_update_mouse()
+	if get_tree().paused:
 		return
 	var stick := Controls.camera_vector() * float(Settings.value(&"camera_sensitivity"))
 	if Settings.value(&"invert_y"):

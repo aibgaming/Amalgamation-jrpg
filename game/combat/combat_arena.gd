@@ -1,6 +1,6 @@
 class_name CombatArena
 extends Node3D
-## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace resets.
+## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace resets, Escape frees the mouse.
 
 const SPAWN_KEYS := {
 	KEY_5: &"stray", KEY_6: &"pike", KEY_7: &"hound", KEY_8: &"flicker", KEY_9: &"warden", KEY_0: &"mauler",
@@ -22,17 +22,6 @@ func _ready() -> void:
 		spawn(entry[0], entry[1])
 	if DisplayServer.get_name() != "headless":
 		_build_help()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _enter_tree() -> void:
-	# Also runs when the field comes back from a battle.
-	if is_node_ready() and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _exit_tree() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func spawn(id: StringName, at: Vector3, level := 1) -> CombatEnemy:
@@ -54,8 +43,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_BACKSPACE:
 		SceneRouter.show_scene(SceneRouter.COMBAT_ARENA)
 	elif key == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
-				else Input.MOUSE_MODE_CAPTURED
+		player.input_enabled = not player.input_enabled
 
 
 func _on_defeat() -> void:
