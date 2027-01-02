@@ -314,9 +314,9 @@ func _post_box() -> void:
 func rest() -> void:
 	GameState.restore_party()
 	GameState.respawn_enemies()
-	SaveManager.save(0)
+	var saved := SaveManager.save(0)
 	Audio.play_sfx(&"checkpoint")
-	hud.notice("Rested. Progress saved.")
+	hud.notice("Rested. Progress saved." if saved else "Rested.")
 
 
 func _open_travel() -> void:
