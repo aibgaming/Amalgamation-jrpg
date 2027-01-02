@@ -69,6 +69,13 @@ func swoop_in() -> void:
 func face(target_yaw: float) -> void:
 	yaw = target_yaw
 	figure.rotation.y = target_yaw
+	_trail.clear()
+	var back := Basis(Vector3.UP, target_yaw)
+	for i in 30:
+		_trail.append(global_position + back.z * i * 0.2 + back.x * sin(i * 0.5) * 0.7)
+	for i in followers.size():
+		followers[i].global_position = _trail[(i + 1) * 6]
+		followers[i].global_rotation.y = target_yaw
 	_snap_camera()
 
 
@@ -95,13 +102,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var v := Vector2.ZERO
 	if not frozen and _swoop >= 1.0:
-		v = WorldBridge.move_vector()
-		var look := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-		if look.length() > 0.15:
+		v = Controls.move_vector()
+		var look := Controls.camera_vector()
+		if look != Vector2.ZERO:
 			yaw -= look.x * delta * 2.8
 			pitch = clampf(pitch - look.y * delta * 2.0, -1.1, 0.45)
 	var dir := Basis(Vector3.UP, yaw) * Vector3(v.x, 0, v.y)
-	var target := dir * (WALK if WorldBridge.down("walk") else RUN)
+	var target := dir.normalized() * (RUN if v.length() > 0.6 else WALK)
 	var flat := Vector3(velocity.x, 0, velocity.z).lerp(target, 1.0 - exp(-12.0 * delta))
 	velocity = Vector3(flat.x, velocity.y - 22.0 * delta, flat.z)
 	if is_on_floor() and velocity.y < 0.0:

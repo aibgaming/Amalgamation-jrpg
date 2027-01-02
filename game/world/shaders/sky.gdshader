@@ -34,8 +34,10 @@ void sky() {
 		vec2 cuv = vec2(uv.x * 0.22 + TIME * 0.02, d.y * 9.0);
 		float cl = n2(cuv) * 0.6 + n2(cuv * 2.3) * 0.3 + n2(cuv * 5.1) * 0.1;
 		float m = smoothstep(1.0 - cloud_amount, 1.02 - cloud_amount, cl + 0.15) * smoothstep(0.02, 0.1, d.y) * (1.0 - smoothstep(0.35, 0.6, d.y));
-		float under = smoothstep(1.0 - cloud_amount, 1.02 - cloud_amount, cl + 0.07);
-		c = mix(c, mix(cloud_color * 0.72, cloud_color, under), m * 0.85);
+		vec2 lo = cuv + vec2(0.05, -0.32);
+		float below = n2(lo) * 0.6 + n2(lo * 2.3) * 0.3 + n2(lo * 5.1) * 0.1;
+		float under = smoothstep(0.97 - cloud_amount, 0.99 - cloud_amount, below + 0.15);
+		c = mix(c, mix(cloud_color * 0.82, cloud_color, under), m * 0.85);
 	}
 	COLOR = c;
 }

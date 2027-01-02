@@ -1,42 +1,63 @@
 class_name WorldBridge
 extends RefCounted
-## The only file in game/world that talks to systems other folders own.
-## Each call works without them, so world scenes can always be opened on their own.
+## Small helpers over the shared autoloads that world scenes use everywhere.
 
-static var _flags: Dictionary = {}
+const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
+
+## How the player got to the scene being opened: map, post, dungeon, entrance, defeat.
 static var arrival := ""
-
-
-static func _root() -> Node:
-	return (Engine.get_main_loop() as SceneTree).root
+## Where the heroes stand on the world map.
+static var map_place: StringName = &"kilowatt"
 
 
 static func flag(id: String) -> bool:
-	return id == "" or _flags.has(id)
+	return id == "" or bool(GameState.flag(StringName(id)))
 
 
 static func set_flag(id: String) -> void:
-	if id != "":
-		_flags[id] = true
+	if id == "" or flag(id):
+		return
+	GameState.set_flag(StringName(id))
+	if id.begins_with("join_"):
+		sync_party()
 
 
-static func has_member(id: String) -> bool:
-	return id == "ivo" or flag("join_" + id)
+## The story starts with Ivo alone. Opening a scene directly without starting the
+## story keeps the full party, so every part of the game stays testable.
+static func start_story() -> void:
+	if not flag("story_started"):
+		set_flag("story_started")
+		sync_party()
 
 
-static func party() -> Array[String]:
-	var out: Array[String] = []
-	for id: String in ["ivo", "maren", "bram", "samira"]:
-		if has_member(id):
-			out.append(id)
-	return out
+static func has_joined(id: StringName) -> bool:
+	return id == &"ivo" or not flag("story_started") or flag("join_" + id)
 
 
-static func is_unlocked(place: String) -> bool:
-	return flag(WorldData.PLACES[place]["unlock"])
+static func sync_party() -> void:
+	if not flag("story_started"):
+		return
+	var active: Array[StringName] = []
+	for id in GameState.active:
+		if has_joined(id):
+			active.append(id)
+	for id in JOIN_ORDER:
+		if has_joined(id) and id not in active and GameState.members.has(id):
+			active.append(id)
+	if active != GameState.active:
+		GameState.active = active
+		Events.party_changed.emit()
 
 
-static func visited(place: String) -> bool:
+static func party() -> Array[StringName]:
+	return GameState.active
+
+
+static func is_unlocked(place: StringName) -> bool:
+	return place in GameState.unlocked_locations
+
+
+static func visited(place: StringName) -> bool:
 	return flag("visited_" + place)
 
 
@@ -47,39 +68,34 @@ static func objective() -> String:
 	return "The worlds are still here. Go and enjoy them."
 
 
-static func music(_id: String) -> void:
-	pass
-
-
-static func sfx(_id: String) -> void:
-	pass
-
-
-static func go(scene: String, p_arrival := "") -> void:
+static func go(location: StringName, p_arrival := "") -> void:
 	arrival = p_arrival
-	(Engine.get_main_loop() as SceneTree).change_scene_to_file(scene)
+	SceneRouter.go_to_location(location)
 
 
-static func down(action: String) -> bool:
-	return InputMap.has_action(action) and Input.is_action_pressed(action)
-
-
-static func pressed(event: InputEvent, action: String) -> bool:
-	return InputMap.has_action(action) and event.is_action_pressed(action)
+static func go_map(from: StringName) -> void:
+	map_place = from
+	arrival = "city"
+	GameState.location = &""
+	SceneRouter.show_scene(SceneRouter.WORLD_MAP)
 
 
 static func move_vector() -> Vector2:
-	var v := Vector2.ZERO
-	if InputMap.has_action("move_left"):
-		v = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if v == Vector2.ZERO:
-		v = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	return v
+	var v := Controls.move_vector()
+	return v if v != Vector2.ZERO else Input.get_vector(&"ui_left", &"ui_right", &"ui_up", &"ui_down")
+
+
+static func is_up(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_forward")
+
+
+static func is_down(event: InputEvent) -> bool:
+	return event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_back")
 
 
 static func is_confirm(event: InputEvent) -> bool:
-	return pressed(event, "interact") or event.is_action_pressed("ui_accept")
+	return event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
 
 
 static func is_cancel(event: InputEvent) -> bool:
-	return event.is_action_pressed("ui_cancel")
+	return event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"dodge")

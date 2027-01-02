@@ -1,57 +1,50 @@
 class_name WorldData
 extends RefCounted
-## Static facts about every place in the world.
+## World facts that are not in game/data: look, dungeon links, speakers and objectives.
+## Names, scenes, music and unlocks come from Db.location().
 
-const ORDER: Array[String] = ["kilowatt", "windrow", "ochre", "undertow", "seam"]
+const ORDER: Array[StringName] = [&"kilowatt", &"windrow", &"ochre", &"undertow", &"seam"]
+const MAP_SIZE := Vector2(960, 640)
 
 const PLACES := {
-	"kilowatt": {
-		"name": "Kilowatt", "tag": "The city that never pays its bill", "accent": Color("ff2f8e"), "second": Color("19e0ff"),
-		"scene": "res://game/world/cities/kilowatt.tscn", "dungeon": "res://game/world/dungeons/substation_zero.tscn",
-		"dungeon_name": "Substation Zero", "map": Vector2(20, 33), "unlock": "", "level": 1,
-	},
-	"windrow": {
-		"name": "Windrow", "tag": "Everyone waves. Nobody asks.", "accent": Color("5fbf3a"), "second": Color("fff2c4"),
-		"scene": "res://game/world/cities/windrow.tscn", "dungeon": "res://game/world/dungeons/hollow_granary.tscn",
-		"dungeon_name": "Hollow Granary", "map": Vector2(33, 16), "unlock": "kilowatt_clear", "level": 9,
-	},
-	"ochre": {
-		"name": "Ochre", "tag": "Mind the glass", "accent": Color("ff8a2a"), "second": Color("4b3bd6"),
-		"scene": "res://game/world/cities/ochre.tscn", "dungeon": "res://game/world/dungeons/annealing_works.tscn",
-		"dungeon_name": "The Annealing Works", "map": Vector2(65, 17), "unlock": "windrow_clear", "level": 17,
-	},
-	"undertow": {
-		"name": "Undertow", "tag": "High tide at nine. Hold on to something.", "accent": Color("12c8c0"), "second": Color("ff7a66"),
-		"scene": "res://game/world/cities/undertow.tscn", "dungeon": "res://game/world/dungeons/drowned_terminal.tscn",
-		"dungeon_name": "Drowned Terminal", "map": Vector2(74, 44), "unlock": "ochre_clear", "level": 25,
-	},
-	"seam": {
-		"name": "The Seam", "tag": "Every world, at once", "accent": Color("8a5cff"), "second": Color("ffffff"),
-		"scene": "res://game/world/dungeons/the_seam.tscn", "dungeon": "",
-		"dungeon_name": "The Seam", "map": Vector2(48, 31), "unlock": "undertow_clear", "level": 33,
-	},
+	&"kilowatt": {"tag": "The city that never pays its bill", "accent": Color("ff2f8e"), "second": Color("19e0ff"), "dungeon": &"substation_zero"},
+	&"windrow": {"tag": "Everyone waves. Nobody asks.", "accent": Color("5fbf3a"), "second": Color("fff2c4"), "dungeon": &"hollow_granary"},
+	&"ochre": {"tag": "Mind the glass", "accent": Color("ff8a2a"), "second": Color("ffe08a"), "dungeon": &"annealing_works"},
+	&"undertow": {"tag": "High tide at nine. Hold on to something.", "accent": Color("12c8c0"), "second": Color("ff9a86"), "dungeon": &"drowned_terminal"},
+	&"seam": {"tag": "Every world, at once", "accent": Color("8a5cff"), "second": Color("ffffff"), "dungeon": &""},
+	&"substation_zero": {"tag": "Authorised shifts only", "accent": Color("ffd400"), "second": Color("19e0ff"), "city": &"kilowatt"},
+	&"hollow_granary": {"tag": "Something is eating well", "accent": Color("d8b44a"), "second": Color("fff2c4"), "city": &"windrow"},
+	&"annealing_works": {"tag": "No naked flames. Too late.", "accent": Color("ff5a2a"), "second": Color("ffd08a"), "city": &"ochre"},
+	&"drowned_terminal": {"tag": "All services delayed", "accent": Color("12c8c0"), "second": Color("d8fff8"), "city": &"undertow"},
 }
-
-const WORLD_MAP := "res://game/world/map/world_map.tscn"
 
 const SPEAKERS := {
 	"ivo": ["Ivo", Color("ffd400")], "maren": ["Maren", Color("12c8c0")],
 	"bram": ["Bram", Color("5fbf3a")], "samira": ["Samira", Color("ff4f5e")],
-	"ovi": ["Ovi", Color("8a5cff")], "thole": ["Thole", Color("c9ccd4")], "elin": ["Small voice", Color("cfc2ff")],
+	"ovi": ["Ovi", Color("8a5cff")], "masked": ["Masked courier", Color("8a5cff")],
+	"thole": ["Thole", Color("c9ccd4")], "elin": ["Small voice", Color("cfc2ff")],
 	"narrator": ["", Color("ffffff")],
 }
 
-## Shown in the corner. First entry whose flag is NOT set is the current objective.
+## The first entry whose flag is not set is the current objective.
 const OBJECTIVES := [
 	["intro_done", "Open the parcel"],
-	["met_maren", "Ask the diver by the canal about the night shift"],
+	["join_maren", "Ask the diver by the canal about the night shift"],
 	["kilowatt_clear", "Find the missing shift in Substation Zero"],
-	["met_bram", "Travel to Windrow and find the orchard keeper"],
+	["kw_after_done", "Return to Kilowatt"],
+	["join_bram", "Travel to Windrow and find the orchard keeper"],
 	["windrow_clear", "Open the Hollow Granary"],
-	["met_samira", "Travel to Ochre and find the glassmaker"],
+	["wr_after_done", "Return to Windrow"],
+	["join_samira", "Travel to Ochre and find the glassmaker"],
 	["ochre_clear", "Shut down the Annealing Works"],
-	["met_teo_trail", "Travel to Undertow and ask at the harbour"],
+	["oc_after_done", "Return to Ochre"],
+	["ut_harbour", "Travel to Undertow and ask the harbourmaster"],
 	["undertow_clear", "Board the ferry at the Drowned Terminal"],
+	["ut_after_done", "Return to Undertow"],
 	["ovi_clear", "Enter the Seam"],
 	["game_clear", "Stop the Partition"],
 ]
+
+
+static func accent(id: StringName) -> Color:
+	return PLACES[id]["accent"]

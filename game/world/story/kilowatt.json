@@ -1,1 +1,112 @@
-{}
+{
+	"kw_intro": [
+		{"who": "narrator", "text": "02:04. Rain. The last parcel of the night is addressed to you."},
+		{"who": "ivo", "text": "No sender. No stamp. And that's my handwriting."},
+		{"who": "narrator", "text": "Inside is a time card. SUBSTATION ZERO, SHIFT 3. Punched in twenty-two years ago. Never punched out."},
+		{"who": "ivo", "text": "I've never worked there. I've never worked anywhere with a dental plan."},
+		{"who": "narrator", "text": "Someone has written on the back, in the same hand as the label: ASK THE DIVER. DON'T GO IN ALONE THIS TIME."},
+		{"who": "ivo", "text": "...This time.", "choices": [{"text": "Somebody is playing a joke.", "then": [{"who": "ivo", "text": "Good paper, real ink, hand delivered. Nobody in this city spends that much on a joke."}]}, {"text": "I need to find that diver.", "then": [{"who": "ivo", "text": "There's only one kind of person who stands by the canal at two in the morning. Someone who just got out of it."}]}]},
+		{"flag": "intro_done"}
+	],
+	"kilowatt_locked": [
+		{"who": "ivo", "text": "Substation Zero. The gate says authorised shifts only, and for once I'm inclined to agree."},
+		{"who": "ivo", "text": "The note said not to go alone. Diver first."}
+	],
+	"kw_maren_early": [
+		{"who": "maren", "text": "Busy."}
+	],
+	"kw_maren": [
+		{"who": "maren", "text": "If you're selling something, the canal is right there."},
+		{"who": "ivo", "text": "Ivo Tarn. Night courier. I think this is for you, except it's addressed to me."},
+		{"who": "maren", "text": "...Shift 3. Where did you get this?"},
+		{"who": "ivo", "text": "It was in my bag. I know how that sounds."},
+		{"who": "maren", "text": "My brother took a job on Shift 3. Teo Sol. Two weeks of nights, easy money. That was a month ago."},
+		{"who": "maren", "text": "I asked at the gate. They said there is no Shift 3. Then they asked for my name, and wrote it down very slowly.", "choices": [{"text": "Then let's go and ask less politely.", "then": [{"who": "maren", "text": "Ha. All right, courier. You hit things?"}, {"who": "ivo", "text": "With a sword. It's in the terms and conditions."}]}, {"text": "This sounds like a job for the authorities.", "then": [{"who": "maren", "text": "The authorities are who he was working for."}, {"who": "ivo", "text": "Right. Then it's a job for the post."}]}]},
+		{"who": "maren", "text": "You hear yours yet? Your Afterimage. Mine has been yelling since I got here. She says that building is full of people with nobody inside."},
+		{"who": "ivo", "text": "...Mine's quiet."},
+		{"who": "maren", "text": "Lucky."},
+		{"who": "narrator", "text": "You don't tell her that it has always been quiet."},
+		{"flag": "join_maren"},
+		{"who": "narrator", "text": "Maren Sol joined the party."}
+	],
+	"kw_fuse_1": [
+		{"who": "Auntie Fuse", "text": "Dumplings! Batteries! Battery dumplings, do not ask! Courier, you look like a wet receipt."},
+		{"who": "ivo", "text": "Evening, Auntie. Quiet tonight."},
+		{"who": "Auntie Fuse", "text": "Too quiet. Shift 3 used to buy forty bowls on the way home. One month I make forty bowls and eat thirty-nine."},
+		{"who": "ivo", "text": "Who gets the other one?"},
+		{"who": "Auntie Fuse", "text": "Little pale thing by the canal. Doesn't pay. Doesn't chew, either. But it says thank you."}
+	],
+	"kw_fuse_2": [
+		{"who": "Auntie Fuse", "text": "The lights stopped buzzing. First time in twenty-two years I can hear my own soup."},
+		{"who": "Auntie Fuse", "text": "I'm still making forty bowls. Somebody should."}
+	],
+	"kw_fuse_3": [
+		{"who": "Auntie Fuse", "text": "Look at you. Left with a bag, came back with a family. Sit. All of you. The big one sits on two stools."}
+	],
+	"kw_guard_1": [
+		{"who": "The off-duty guard", "text": "Off duty. Off the record. Off my feet since noon."},
+		{"who": "The off-duty guard", "text": "They moved me from the substation gate last month. New guards now. Grey suits, white gloves. Partition Office."},
+		{"who": "ivo", "text": "What does the Partition Office want with a substation?"},
+		{"who": "The off-duty guard", "text": "Said they were 'measuring the join'. I said, what join? They said, yours."}
+	],
+	"kw_guard_2": [
+		{"who": "The off-duty guard", "text": "You're going in there? Tap jump to get over the cables, and keep your guard up. Literally. Things in there telegraph."},
+		{"who": "The off-duty guard", "text": "Parry when they flash. Wear them down till they stagger, then finish it properly."}
+	],
+	"kw_guard_3": [
+		{"who": "The off-duty guard", "text": "They gave me my gate back. I don't have anyone to let in. I don't mind it."}
+	],
+	"kw_preacher_1": [
+		{"who": "The street preacher", "text": "Twenty-two years since the Merge! Two worlds lay down and one got up! Tell me, friend, who did you wake up as?"},
+		{"who": "ivo", "text": "Somebody with deliveries."},
+		{"who": "The street preacher", "text": "Everyone carries another self. Listen! What does yours say?", "choices": [{"text": "It says to keep walking.", "then": [{"who": "The street preacher", "text": "Wise voice!"}]}, {"text": "...Nothing. It says nothing.", "then": [{"who": "The street preacher", "text": "Then it is either very shy, friend, or it is not in there."}]}]}
+	],
+	"kw_preacher_2": [
+		{"who": "The street preacher", "text": "The grey men offered me money to preach the other way. Put the worlds back, they said. Everyone in their proper place."},
+		{"who": "The street preacher", "text": "I told them I was born the year after. I don't have a proper place. I have this corner."}
+	],
+	"kw_kid_1": [
+		{"who": "The kid with the drone", "text": "My drone saw inside Substation Zero! For three seconds. Then something punched its card."}
+	],
+	"kw_kid_2": [
+		{"who": "The kid with the drone", "text": "I rebuilt it with parts from two different worlds. It argues with itself but it flies GREAT."}
+	],
+	"kw_elin_1": [
+		{"who": "narrator", "text": "A small, pale figure is looking at the water. You can see the rain through it."},
+		{"who": "ivo", "text": "Hey. You lost?"},
+		{"who": "elin", "text": "I'm left over."},
+		{"who": "ivo", "text": "...From what?"},
+		{"who": "elin", "text": "Everyone got somebody. I counted. There was one too many, and it was me."},
+		{"who": "narrator", "text": "It's a Remnant. It should be trying to kill you. It offers you half a dumpling."}
+	],
+	"kw_elin_2": [
+		{"who": "elin", "text": "The loud one in the basement is asleep now. You did that."},
+		{"who": "elin", "text": "There's a man who says he'll put me back. He cries when he says it. I don't think I want to be put back."}
+	],
+	"kw_boss_pre": [
+		{"who": "narrator", "text": "The turbine hall. A time clock as tall as a house, stopped at 02:17. Under it, something is standing in line with itself."},
+		{"who": "maren", "text": "That's the shift. That's all of them. They're... stacked."},
+		{"who": "narrator", "text": "Hard hats, lunch boxes, hands. Dozens of hands. Every one of them reaches for a card that isn't there."},
+		{"who": "maren", "text": "TEO!"},
+		{"who": "narrator", "text": "The hands stop. Then, all together, they clock in."},
+		{"who": "ivo", "text": "Maren. Lance up. We can be upset in ten minutes."}
+	],
+	"kw_boss_post": [
+		{"who": "narrator", "text": "The machinery unclenches. Forty tired outlines step out of it, look at their hands, and go home through the walls."},
+		{"who": "maren", "text": "He's not here. I counted every one. Teo isn't here."},
+		{"who": "ivo", "text": "There's a badge. TEO SOL. And a transfer slip. 'Relocated to Windrow. Storage.'"},
+		{"who": "maren", "text": "Storage. They wrote storage. About a person."},
+		{"who": "masked", "text": "They would have put him back where he belonged. You've made that harder."},
+		{"who": "narrator", "text": "A figure in white stands on the gantry. His silhouette is yours, the wrong way round."},
+		{"who": "ivo", "text": "You sent me the parcel."},
+		{"who": "masked", "text": "I sent you a warning. You used to be better at reading them."},
+		{"who": "narrator", "text": "He is gone before the lights finish coming back on."}
+	],
+	"kw_after": [
+		{"who": "maren", "text": "Windrow's north. Windmills, wheat, people who wave. Who hides a missing person in a barn?"},
+		{"who": "ivo", "text": "Somebody who knows nobody would look in one."},
+		{"who": "maren", "text": "You don't have to come. You delivered your parcel.", "choices": [{"text": "It was addressed to me. I'm not done opening it.", "then": [{"who": "maren", "text": "...Fine. But I'm picking the music."}]}, {"text": "Obviously I'm coming. You don't know the roads.", "then": [{"who": "maren", "text": "I know the water. How hard can roads be? They don't even move."}]}]},
+		{"who": "ivo", "text": "There's a Night Post box in every city. Touch one and I can get us back to it any time. Courier's privilege."},
+		{"flag": "kw_after_done"}
+	]
+}

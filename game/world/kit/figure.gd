@@ -32,11 +32,11 @@ static func make(p_id: String, look: Dictionary = {}) -> WorldFigure:
 
 func _setup(look: Dictionary) -> void:
 	_phase = randf() * TAU
-	for path: String in ["res://assets/characters/%s/%s.tscn" % [id, id], "res://assets/enemies/%s/%s.tscn" % [id, id]]:
-		if id != "" and ResourceLoader.exists(path):
-			_visual = (load(path) as PackedScene).instantiate()
-			add_child(_visual)
-			return
+	var path := "res://assets/characters/%s/%s.tscn" % [id, id]
+	if id != "" and ResourceLoader.exists(path):
+		_visual = (load(path) as PackedScene).instantiate()
+		add_child(_visual)
+		return
 	var coat := Color(look.get("coat", "44405a"))
 	var trim := Color(look.get("trim", "c0b8e0"))
 	var legs := Color(look.get("legs", "2a2838"))

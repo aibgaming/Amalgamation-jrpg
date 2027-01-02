@@ -19,20 +19,20 @@ func _init() -> void:
 	post_yaw = PI / 2
 	dungeon_pos = Vector3(0, 0, -59)
 	dungeon_exit = Vector3(0, 0.1, -52)
-	dungeon_flag = "met_maren"
+	dungeon_flag = "join_maren"
 	auto_scenes = [["", "intro_done", "kw_intro"], ["kilowatt_clear", "kw_after_done", "kw_after"]]
 
 
 func _look() -> Dictionary:
 	return {
 		"sky": {"top": Color("07061c"), "mid": Color("2a0f52"), "horizon": Color("c2267f"), "disc_color": Color("ffe9f4"), "disc_dir": Vector3(0.42, 0.5, -1.0), "disc_size": 0.13, "cloud_color": Color("5a2a86"), "cloud_amount": 0.42},
-		"ambient": Color("7464d8"), "ambient_energy": 0.75, "sun": Color("a9b4ff"), "sun_energy": 0.75, "sun_dir": Vector3(0.5, 0.75, -0.6),
+		"ambient": Color("8f80ee"), "ambient_energy": 1.5, "sun": Color("b4bcff"), "sun_energy": 2.2, "sun_dir": Vector3(0.5, 0.75, -0.6),
 		"fog": Color("4a1a6a"), "fog_begin": 30.0, "fog_end": 210.0, "fog_amount": 0.85, "glow": 0.9, "glow_threshold": 0.85,
 	}
 
 
 func _build() -> void:
-	ground({"color_a": Color("191627"), "color_b": Color("211c35"), "tile": 2.5, "wet": 0.85})
+	ground({"color_a": Color("343050"), "color_b": Color("423a64"), "tile": 2.5, "wet": 0.85})
 	_plaza()
 	_avenue()
 	_canal()
@@ -63,7 +63,7 @@ func _build() -> void:
 ## A building with storefront, ledges, rooftop clutter and signs on the side facing `face_dir`.
 func tower(pos: Vector3, size: Vector3, face_dir: Vector3, detail := true) -> void:
 	var r := kit.rng
-	var base := Color.from_hsv(r.randf_range(0.66, 0.8), r.randf_range(0.3, 0.5), r.randf_range(0.2, 0.34))
+	var base := Color.from_hsv(r.randf_range(0.66, 0.8), r.randf_range(0.32, 0.5), r.randf_range(0.42, 0.62))
 	var sid := Vector2(r.randf(), r.randf_range(0.25, 0.6))
 	var h := size.y
 	var ground_h := 4.2
@@ -141,18 +141,18 @@ func tower(pos: Vector3, size: Vector3, face_dir: Vector3, detail := true) -> vo
 
 
 func _plaza() -> void:
-	kit.box("toon", Vector3(0, 0.0, 0), Vector3(13, 0.3, 13), Color("2b2542"))
+	kit.box("toon", Vector3(0, 0.0, 0), Vector3(13, 0.3, 13), Color("4d4470"))
 	kit.box("glow", Vector3(0, 0.3, 0), Vector3(12.6, 0.03, 12.6), Color("ff2f8e"))
-	kit.box("toon", Vector3(0, 0.3, 0), Vector3(12.2, 0.08, 12.2), Color("2b2542"))
+	kit.box("toon", Vector3(0, 0.3, 0), Vector3(12.2, 0.08, 12.2), Color("4d4470"))
 	kit.collider(Vector3(0, 0.1, 0), Vector3(13, 0.5, 13))
 	# the monument: a cracked coil holding a floating shard of another world
-	kit.lathe("toon", Vector3(0, 0.35, 0), [Vector2(3.2, 0), Vector2(3.0, 0.6), Vector2(1.9, 0.9), Vector2(1.5, 2.2)], Color("3a3358"), 8)
+	kit.lathe("toon", Vector3(0, 0.35, 0), [Vector2(3.2, 0), Vector2(3.0, 0.6), Vector2(1.9, 0.9), Vector2(1.5, 2.2)], Color("625890"), 8)
 	kit.collider(Vector3(0, 2, 0), Vector3(4.6, 4, 4.6))
 	for i in 4:
 		var a := TAU * i / 4.0 + PI / 4
 		var d := Vector3(cos(a), 0, sin(a))
-		kit.beam("toon", d * 2.4 + Vector3.UP * 0.9, d * 3.6 + Vector3.UP * 5.0, 0.45, Color("4a4170"))
-		kit.beam("toon", d * 3.6 + Vector3.UP * 5.0, d * 2.2 + Vector3.UP * 9.0, 0.35, Color("4a4170"))
+		kit.beam("toon", d * 2.4 + Vector3.UP * 0.9, d * 3.6 + Vector3.UP * 5.0, 0.45, Color("7568a6"))
+		kit.beam("toon", d * 3.6 + Vector3.UP * 5.0, d * 2.2 + Vector3.UP * 9.0, 0.35, Color("7568a6"))
 		kit.box("glow", d * 2.2 + Vector3.UP * 9.0, Vector3(0.5, 0.5, 0.5), Color("19e0ff"))
 	var ring_root := Node3D.new()
 	ring_root.position = Vector3(0, 6, 0)
@@ -181,7 +181,7 @@ func _plaza() -> void:
 	# benches and planters
 	for s: float in [-1.0, 1.0]:
 		for z: float in [-5.0, 5.0]:
-			kit.box("toon", Vector3(s * 10, 0, z), Vector3(1.2, 0.45, 4), Color("3a3358"), 0, true)
+			kit.box("toon", Vector3(s * 10, 0, z), Vector3(1.2, 0.45, 4), Color("625890"), 0, true)
 			kit.box("glow", Vector3(s * 10, 0.05, z), Vector3(1.3, 0.06, 4.1), Color("9b4dff"))
 	# crosswalks
 	for i in 9:
@@ -215,7 +215,7 @@ func _avenue() -> void:
 	for i in 10:
 		kit.box("glow", Vector3(0, 0.0, 24 + i * 4), Vector3(0.18, 0.02, 2.0), Color("c9a400"))
 	for s: float in [-1.0, 1.0]:
-		kit.box("toon", Vector3(s * 7.3, 0, 42), Vector3(1.6, 0.16, 36), Color("3a3358"))
+		kit.box("toon", Vector3(s * 7.3, 0, 42), Vector3(1.6, 0.16, 36), Color("625890"))
 		kit.box("glow", Vector3(s * 6.45, 0.06, 42), Vector3(0.06, 0.06, 36), NEON[0] if s < 0 else NEON[1])
 		for z: float in [27.0, 37.0, 48.0]:
 			_lamp(Vector3(s * 6.9, 0, z), NEON[0] if s < 0 else NEON[1])
@@ -223,8 +223,8 @@ func _avenue() -> void:
 		var z := 24.0 + i * 5.0
 		kit.cable(Vector3(-8, 9 + i % 3, z), Vector3(8, 10 - i % 2, z + 2), 1.4)
 	# gate arch
-	kit.box("toon", Vector3(-7.2, 0, 59), Vector3(1.4, 11, 1.4), Color("3a3358"), 0, true)
-	kit.box("toon", Vector3(7.2, 0, 59), Vector3(1.4, 11, 1.4), Color("3a3358"), 0, true)
+	kit.box("toon", Vector3(-7.2, 0, 59), Vector3(1.4, 11, 1.4), Color("625890"), 0, true)
+	kit.box("toon", Vector3(7.2, 0, 59), Vector3(1.4, 11, 1.4), Color("625890"), 0, true)
 	kit.box("toon", Vector3(0, 9.2, 59), Vector3(16, 2.2, 1.2), INK)
 	kit.label("KILOWATT", Vector3(0, 10.3, 58.3), PI, 1.9, Color("ff2f8e"), 1.5)
 	kit.label("KILOWATT", Vector3(0, 10.3, 59.7), 0, 1.9, Color("19e0ff"), 1.5)
@@ -258,10 +258,10 @@ func _canal() -> void:
 		for seg: Array in [[-25.5, -4.0], [4.0, 47.0]]:
 			var cx: float = (seg[0] + seg[1]) * 0.5
 			var w: float = seg[1] - seg[0]
-			kit.box("toon", Vector3(cx, 0, -30 + s * 4.8), Vector3(w, 0.9, 0.6), Color("3a3358"), 0, true)
+			kit.box("toon", Vector3(cx, 0, -30 + s * 4.8), Vector3(w, 0.9, 0.6), Color("625890"), 0, true)
 			kit.box("glow", Vector3(cx, 0.9, -30 + s * 4.8), Vector3(w, 0.05, 0.12), Color("19e0ff"))
 	# bridge, flat to walk, arched to look at
-	kit.box("toon", Vector3(0, 0.05, -30), Vector3(8, 0.15, 11), Color("4a4170"))
+	kit.box("toon", Vector3(0, 0.05, -30), Vector3(8, 0.15, 11), Color("7568a6"))
 	for s: float in [-1.0, 1.0]:
 		kit.collider(Vector3(s * 4.1, 1, -30), Vector3(0.4, 2, 10))
 		var prev := Vector3(s * 4, 0.3, -35)
@@ -280,7 +280,7 @@ func _canal() -> void:
 
 func _boat(p: Vector3) -> void:
 	kit.box("toon", p, Vector3(5, 0.7, 1.8), Color("5a2a4a"))
-	kit.box("toon", p + Vector3(-0.6, 0.7, 0), Vector3(2.4, 1.1, 1.5), Color("2b2542"))
+	kit.box("toon", p + Vector3(-0.6, 0.7, 0), Vector3(2.4, 1.1, 1.5), Color("4d4470"))
 	kit.box("glow", p + Vector3(-0.6, 1.0, 0), Vector3(2.0, 0.5, 1.56), Color("ffb45a"))
 	kit.box("toon", p + Vector3(-0.6, 1.8, 0), Vector3(2.9, 0.12, 1.9), Color("ff2f8e"))
 
@@ -296,7 +296,7 @@ func _market() -> void:
 		for s: float in [-1.0, 1.0]:
 			var col := NEON[(i + (0 if s < 0 else 3)) % 6]
 			var c := Vector3(x, 0, s * 4.6)
-			kit.box("toon", c, Vector3(3.2, 0.95, 1.5), Color("4a2f3c"), 0, true)
+			kit.box("toon", c, Vector3(3.2, 0.95, 1.5), Color("8a4a52"), 0, true)
 			kit.box("toon", c + Vector3(0, 0.95, 0), Vector3(3.4, 0.08, 1.7), Color("8a5a48"))
 			for px: float in [-1.5, 1.5]:
 				kit.beam("toon", c + Vector3(px, 0, s * 0.7), c + Vector3(px, 2.9, s * 0.7), 0.1, INK)
@@ -333,12 +333,12 @@ func _market() -> void:
 func _substation() -> void:
 	# forecourt and the great dark drum of Substation Zero
 	var z := -62.0
-	kit.box("toon", Vector3(0, 0, -47), Vector3(20, 0.06, 22), Color("2b2542"))
-	kit.lathe("windows", Vector3(0, 0, z - 24), [Vector2(25, 0), Vector2(24, 26), Vector2(18, 34)], Color("2a2444"), 20)
-	kit.lathe("toon", Vector3(0, 34, z - 24), [Vector2(19, 0), Vector2(19, 2), Vector2(8, 10), Vector2(6, 46), Vector2(0.01, 60)], Color("2f2850"), 12)
+	kit.box("toon", Vector3(0, 0, -47), Vector3(20, 0.06, 22), Color("4d4470"))
+	kit.lathe("windows", Vector3(0, 0, z - 24), [Vector2(25, 0), Vector2(24, 26), Vector2(18, 34)], Color("4a4072"), 20)
+	kit.lathe("toon", Vector3(0, 34, z - 24), [Vector2(19, 0), Vector2(19, 2), Vector2(8, 10), Vector2(6, 46), Vector2(0.01, 60)], Color("54488a"), 12)
 	for i in 5:
 		kit.lathe("glow", Vector3(0, 46 + i * 7, z - 24), [Vector2(8.6, 0), Vector2(8.6, 0.5)], Color("ffd400") if i % 2 == 0 else Color("ff2f8e"), 16)
-	kit.box("toon", Vector3(0, 0, z), Vector3(26, 13, 4), Color("2a2444"), 0, true)
+	kit.box("toon", Vector3(0, 0, z), Vector3(26, 13, 4), Color("4a4072"), 0, true)
 	kit.box("toon", Vector3(0, 0, z + 2.05), Vector3(7.5, 7, 0.4), INK)
 	kit.box("glow", Vector3(0, 0, z + 2.3), Vector3(5.6, 5.8, 0.1), Color("2a1a04"))
 	for i in 5:
@@ -347,7 +347,7 @@ func _substation() -> void:
 		kit.box("glow", Vector3(s * 3.5, 0, z + 2.3), Vector3(0.18, 6.6, 0.18), Color("ffd400"))
 		for j in 3:
 			var c := Vector3(s * (6.0 + j * 3.0), 0, -53 + j * 0.5)
-			kit.box("toon", c, Vector3(1.8, 2.4, 1.8), Color("3c3560"), 0, true)
+			kit.box("toon", c, Vector3(1.8, 2.4, 1.8), Color("665a98"), 0, true)
 			for q in 5:
 				kit.cyl("toon", c + Vector3(0, 2.4 + q * 0.42, 0), 0.62 - q * 0.05, 0.62 - q * 0.05, 0.22, Color("c9b6e8"), 8)
 				kit.cyl("toon", c + Vector3(0, 2.62 + q * 0.42, 0), 0.3, 0.3, 0.2, INK, 6)
@@ -372,9 +372,9 @@ func _rail() -> void:
 		var z := 60.0 - i * 12.0
 		if z < -20 or z > 34:
 			continue
-		kit.box("toon", Vector3(x, 0, z), Vector3(1.4, 8, 1.4), Color("3a3358"), 0, true)
-		kit.box("toon", Vector3(x, 8, z), Vector3(5, 0.8, 1.8), Color("3a3358"))
-	kit.box("toon", Vector3(x, 8.8, 0), Vector3(4.4, 0.5, 300), Color("2b2542"))
+		kit.box("toon", Vector3(x, 0, z), Vector3(1.4, 8, 1.4), Color("625890"), 0, true)
+		kit.box("toon", Vector3(x, 8, z), Vector3(5, 0.8, 1.8), Color("625890"))
+	kit.box("toon", Vector3(x, 8.8, 0), Vector3(4.4, 0.5, 300), Color("4d4470"))
 	for s: float in [-2.1, 2.1]:
 		kit.box("glow", Vector3(x + s, 9.3, 0), Vector3(0.08, 0.08, 300), Color("9b4dff"))
 	_train = Node3D.new()
@@ -431,8 +431,8 @@ func _weather() -> void:
 func _people() -> void:
 	person("maren", Vector3(7, 0, -22), 2.4, "the diver", [["", "kw_maren_early"], ["intro_done", "kw_maren"]], {}, "join_maren")
 	person("", Vector3(25.5, 0, 2.4), 0.0, "Auntie Fuse", [["", "kw_fuse_1"], ["kilowatt_clear", "kw_fuse_2"], ["undertow_clear", "kw_fuse_3"]], {"coat": "a8324a", "trim": "ffe2a8", "legs": "2a1a2a", "skin": "c98f66", "hair": "e8e4ee", "w": 1.25, "h": 0.92})
-	person("", Vector3(-12, 0, 9), -1.2, "the off-duty guard", [["", "kw_guard_1"], ["met_maren", "kw_guard_2"], ["kilowatt_clear", "kw_guard_3"]], {"coat": "2a3658", "trim": "19e0ff", "legs": "161a2c", "skin": "e2b590", "hair": "2a2020"})
-	person("", Vector3(5.8, 0, 38), 1.3, "the street preacher", [["", "kw_preacher_1"], ["ochre_clear", "kw_preacher_2"]], {"coat": "5a4a86", "trim": "ffffff", "legs": "2b2542", "skin": "7a4a30", "hair": "b8b2d0", "h": 1.06})
+	person("", Vector3(-12, 0, 9), -1.2, "the off-duty guard", [["", "kw_guard_1"], ["join_maren", "kw_guard_2"], ["kilowatt_clear", "kw_guard_3"]], {"coat": "2a3658", "trim": "19e0ff", "legs": "161a2c", "skin": "e2b590", "hair": "2a2020"})
+	person("", Vector3(5.8, 0, 38), 1.3, "the street preacher", [["", "kw_preacher_1"], ["ochre_clear", "kw_preacher_2"]], {"coat": "5a4a86", "trim": "ffffff", "legs": "4d4470", "skin": "7a4a30", "hair": "b8b2d0", "h": 1.06})
 	person("", Vector3(-10.5, 0, -16), 0.6, "the kid with the drone", [["", "kw_kid_1"], ["kilowatt_clear", "kw_kid_2"]], {"coat": "ffb02e", "trim": "2bff9a", "legs": "2c2748", "skin": "d9a37c", "hair": "26163a", "h": 0.72})
 	if WorldBridge.flag("intro_done"):
 		person("elin", Vector3(-16.5, 0, -21.5), 2.6, "???", [["", "kw_elin_1"], ["kilowatt_clear", "kw_elin_2"]])

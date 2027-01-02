@@ -16,11 +16,14 @@ class HudDraw:
 	var accent := Color.WHITE
 	var second := Color.WHITE
 	var title_t := -1.0
+	var notice := ""
+	var notice_t := 99.0
 	var font: Font = ThemeDB.fallback_font
 
 	func _process(delta: float) -> void:
 		prompt_a = move_toward(prompt_a, 1.0 if prompt != "" else 0.0, delta * 8.0)
 		obj_t += delta
+		notice_t += delta
 		if title_t >= 0.0:
 			title_t += delta
 			if title_t > 4.2:
@@ -40,6 +43,12 @@ class HudDraw:
 			var c := Vector2(s.x * 0.5 - w2 * 0.5, s.y * 0.72 + (1.0 - prompt_a) * 14.0)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-26, -26), c + Vector2(w2 + 30, -30), c + Vector2(w2 + 20, 12), c + Vector2(-16, 12)]), Color(accent, prompt_a))
 			draw_string(font, c, prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.04, 0.035, 0.07, prompt_a))
+		if notice_t < 3.0:
+			var nx := -420.0 * (pow(1.0 - clampf(notice_t * 4.0, 0.0, 1.0), 3.0) + pow(clampf((notice_t - 2.6) * 2.5, 0.0, 1.0), 3.0))
+			var nw := font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+			var ny := 96.0
+			draw_colored_polygon(PackedVector2Array([Vector2(nx, ny), Vector2(nx + nw + 76, ny - 6), Vector2(nx + nw + 62, ny + 34), Vector2(nx, ny + 38)]), accent)
+			draw_string(font, Vector2(nx + 34, ny + 23), notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("0b0912"))
 		if title_t >= 0.0:
 			_draw_title(s)
 
@@ -81,6 +90,11 @@ func set_objective(text: String) -> void:
 	if text != _draw_node.objective:
 		_draw_node.objective = text
 		_draw_node.obj_t = 0.0
+
+
+func notice(text: String) -> void:
+	_draw_node.notice = text
+	_draw_node.notice_t = 0.0
 
 
 func set_colors(accent: Color, second: Color) -> void:

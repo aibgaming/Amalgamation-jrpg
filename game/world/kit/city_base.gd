@@ -3,9 +3,10 @@ extends Node3D
 ## Shared behaviour for every town: lighting, player, people, travel points, story triggers.
 ## Subclasses override _look(), _build(), _people() and the layout variables.
 
-var place := "kilowatt"
+var place: StringName = &"kilowatt"
 var kit: WorldKit
-var player: WorldExplorer
+## WorldExplorer in towns, the combat player in dungeons.
+var player: CharacterBody3D
 var hud: WorldHud
 var spawn := Vector3(0, 0.1, 50)
 var spawn_yaw := 0.0
@@ -47,11 +48,14 @@ func info() -> Dictionary:
 
 
 func _ready() -> void:
+	if place == &"kilowatt":
+		WorldBridge.start_story()
+	WorldBridge.sync_party()
 	kit = WorldKit.new(self, hash(place))
 	_environment(_look())
 	_build()
-	kit.commit()
 	_bounds_floor()
+	kit.commit()
 	_post_box()
 	_people()
 	_gate()
@@ -61,9 +65,10 @@ func _ready() -> void:
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.set_colors(info()["accent"], info()["second"])
-	hud.show_title(info()["name"], info()["tag"])
+	hud.show_title(Db.location(place).name, info()["tag"])
 	WorldBridge.set_flag("visited_" + place)
-	WorldBridge.music(place)
+	GameState.location = place
+	Audio.play_bgm(Db.location(place).bgm)
 	ScreenWipe.reveal(self)
 
 
@@ -103,11 +108,11 @@ func _environment(l: Dictionary) -> void:
 	sun.light_color = l.get("sun", Color("b0a0ff"))
 	sun.light_energy = l.get("sun_energy", 0.9)
 	var d: Vector3 = l.get("sun_dir", Vector3(0.5, 0.8, 0.4))
-	sun.look_at_from_position(d * 50.0, Vector3.ZERO)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	add_child(sun)
+	sun.look_at_from_position(d * 50.0, Vector3.ZERO)
 
 
 func _bounds_floor() -> void:
@@ -130,12 +135,61 @@ func ground(shader_params: Dictionary, size := 400.0, y := 0.0) -> void:
 	kit.quad("ground", Vector3(-s, y, s), Vector3(s, y, s), Vector3(s, y, -s), Vector3(-s, y, -s), Color.WHITE)
 
 
+## Flat strip of the "path" material through a list of points.
+func path(points: Array, width: float, mat := "path", y := 0.03) -> void:
+	for i in points.size() - 1:
+		var a: Vector3 = points[i] + Vector3.UP * y
+		var b: Vector3 = points[i + 1] + Vector3.UP * y
+		var s := (b - a).normalized().cross(Vector3.UP) * width * 0.5
+		kit.quad(mat, a - s, a + s, b + s, b - s, Color.WHITE)
+		kit.cyl(mat, points[i + 1] + Vector3.UP * (y - 0.02), width * 0.5, width * 0.5, 0.021, Color.WHITE, 14)
+
+
+func foliage_material(root_col: Color, tip: Color, sway := 0.35) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://game/world/shaders/foliage.gdshader")
+	m.set_shader_parameter("root_color", root_col)
+	m.set_shader_parameter("tip_color", tip)
+	m.set_shader_parameter("sway", sway)
+	return m
+
+
+func drift(amount: int, extents: Vector3, at: Vector3, col: Color, size: float, velocity: Vector3, life := 8.0) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.preprocess = life
+	p.visibility_aabb = AABB(-extents * 2.0, extents * 4.0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = extents
+	pm.direction = velocity.normalized()
+	pm.spread = 25.0
+	pm.initial_velocity_min = velocity.length() * 0.6
+	pm.initial_velocity_max = velocity.length() * 1.3
+	pm.gravity = Vector3.ZERO
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = col
+	q.material = m
+	p.draw_pass_1 = q
+	p.position = at
+	add_child(p)
+	return p
+
+
 func add_item(pos: Vector3, prompt: String, on_use: Callable, radius := 2.6) -> WorldInteractable:
 	var it := WorldInteractable.new()
 	it.position = pos
 	it.prompt = prompt
 	it.radius = radius
-	it.used.connect(on_use)
+	if on_use.is_valid():
+		it.used.connect(on_use)
 	add_child(it)
 	_items.append(it)
 	return it
@@ -174,13 +228,15 @@ func play_scene(id: String, after := Callable()) -> void:
 	d.finished.connect(func(_s: String) -> void:
 		if after.is_valid():
 			after.call()
-		if WorldBridge.party().size() > before:
+		if WorldBridge.party().size() != before:
 			_respawn_party())
 
 
 func _respawn_party() -> void:
+	if player is not WorldExplorer:
+		return
 	var at := player.global_position
-	var y := player.yaw
+	var y: float = player.yaw
 	player.queue_free()
 	player = WorldExplorer.new()
 	player.position = at
@@ -205,7 +261,17 @@ func _post_box() -> void:
 	k.label("NIGHT POST", Vector3(0, 1.72, 0.385), 0, 0.2, Color("15121f"))
 	k.light(Vector3(0, 2.4, 1.2), Color("ffd400"), 1.2, 6.0)
 	k.commit()
-	add_item(post_pos, "Night Post: fast travel", func() -> void: _open_travel())
+	add_item(post_pos, "Night Post: rest and fast travel", func() -> void:
+		rest()
+		_open_travel())
+
+
+## Night Post stops heal the party, bring enemies back and autosave.
+func rest() -> void:
+	GameState.restore_party()
+	GameState.respawn_enemies()
+	SaveManager.save(0)
+	hud.notice("Rested. Progress saved.")
 
 
 func _open_travel() -> void:
@@ -215,16 +281,16 @@ func _open_travel() -> void:
 
 
 func _gate() -> void:
-	add_item(gate_pos, "Leave for the world map", func() -> void: leave(WorldData.WORLD_MAP, place), 4.0)
+	add_item(gate_pos, "Leave for the world map", func() -> void: leave(WorldBridge.go_map.bind(place)), 4.0)
 
 
 func _dungeon_door() -> void:
-	var target: String = info()["dungeon"]
-	if target == "":
+	var target: StringName = info()["dungeon"]
+	if target == &"":
 		return
-	add_item(dungeon_pos, "Enter " + info()["dungeon_name"], func() -> void:
+	add_item(dungeon_pos, "Enter " + Db.location(target).name, func() -> void:
 		if WorldBridge.flag(dungeon_flag):
-			leave(target, "entrance")
+			leave(WorldBridge.go.bind(target, "entrance"))
 		else:
 			play_scene(place + "_locked"), 4.0)
 
@@ -254,14 +320,22 @@ func _spawn_player() -> void:
 	player.face(y)
 	if WorldBridge.arrival == "map":
 		player.swoop_in()
+		PixelArrival.play(self, info()["accent"])
 
 
-func leave(scene: String, arrival: String) -> void:
+func leave(then: Callable) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	player.frozen = true
-	ScreenWipe.cover(self, info()["accent"], func() -> void: WorldBridge.go(scene, arrival))
+	_freeze(true)
+	ScreenWipe.cover(self, info()["accent"], then)
+
+
+func _freeze(on: bool) -> void:
+	if player is WorldExplorer:
+		player.frozen = on
+	else:
+		player.set("input_enabled", not on)
 
 
 func busy() -> bool:
@@ -273,7 +347,7 @@ func _process(delta: float) -> void:
 	_move_crowd(delta)
 	var b := busy()
 	if is_instance_valid(player):
-		player.frozen = b
+		_freeze(b)
 	_current = null
 	if not b and player:
 		var best := INF
@@ -297,7 +371,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _current and WorldBridge.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		_current.used.emit()
-	elif WorldBridge.pressed(event, "map"):
+	elif event.is_action_pressed(&"map"):
 		_open_travel()
 
 

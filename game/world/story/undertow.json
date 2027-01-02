@@ -1,0 +1,98 @@
+{
+	"ut_arrive": [
+		{"who": "maren", "text": "Home. Don't lean on the rails, don't feed the gulls, and if anyone offers you a card game, you're allergic."},
+		{"who": "samira", "text": "It's gorgeous. Is it meant to sway?"},
+		{"who": "maren", "text": "It's meant to float. The sway's free."},
+		{"who": "bram", "text": "I think I'll stand in the middle."},
+		{"who": "maren", "text": "The harbourmaster will be on the north pier. If a ghost ship's been docking, she'll have charged it for parking."},
+		{"flag": "ut_arrive"}
+	],
+	"undertow_locked": [
+		{"who": "maren", "text": "The terminal's been shut since before I could swim. Harbourmaster has the key. North side of the plaza."}
+	],
+	"ut_harbour_1": [
+		{"who": "The harbourmaster", "text": "Maren Sol. You owe me for a buoy."},
+		{"who": "maren", "text": "The buoy started it. Is the ferry running?"},
+		{"who": "The harbourmaster", "text": "...Nine nights now. 02:17. No lights. It ties up, it waits, it goes. I've a passenger list here that writes itself."},
+		{"who": "The harbourmaster", "text": "Nine new names. And one old one, top of the page. Adela Sol."},
+		{"who": "maren", "text": "That's Mum."},
+		{"who": "The harbourmaster", "text": "And this one went on tonight. In pencil."},
+		{"who": "narrator", "text": "TEO SOL. And under it, still wet: IVO TARN.", "choices": [{"text": "I don't remember buying a ticket.", "then": [{"who": "The harbourmaster", "text": "Nobody does, love."}]}, {"text": "Then I'm expected. That makes it easier to get on.", "then": [{"who": "maren", "text": "You're not getting on. You're getting him off."}]}]},
+		{"who": "samira", "text": "If everyone on that ferry was mid-crossing when the worlds met, they'd have been halfway between. They never landed in either one."},
+		{"who": "bram", "text": "Twenty-two years on a boat."},
+		{"who": "The harbourmaster", "text": "Here's the key. Mind the third step. There isn't one."},
+		{"flag": "ut_harbour"}
+	],
+	"ut_harbour_2": [
+		{"who": "The harbourmaster", "text": "Terminal's at the end of the long pier. If it asks for your ticket, say you've lost it."}
+	],
+	"ut_harbour_3": [
+		{"who": "The harbourmaster", "text": "She docked at dawn. In the sun! Thirty-one passengers, all complaining about the delay. Best morning of my life."}
+	],
+	"ut_fish_1": [
+		{"who": "The fishmonger", "text": "Fresh today! This one's got two left sides. That one's see-through. This one told me its name, so it isn't for sale."}
+	],
+	"ut_fish_2": [
+		{"who": "The fishmonger", "text": "Sold out! Thirty-one people off a boat who've not had breakfast since before I was born."}
+	],
+	"ut_gran_1": [
+		{"who": "Grandmother Sol", "text": "You've got thin. Who are these? The big one can stay."},
+		{"who": "maren", "text": "Gran, it's the ferry. I think Mum is on it."},
+		{"who": "Grandmother Sol", "text": "Of course she's on it. I've kept her dinner warm."},
+		{"who": "bram", "text": "For twenty-two years, ma'am?"},
+		{"who": "Grandmother Sol", "text": "It's a stew."}
+	],
+	"ut_gran_2": [
+		{"who": "Grandmother Sol", "text": "She walked in, took off her coat, and said that it wanted salt."},
+		{"who": "Grandmother Sol", "text": "And that lanky boy hugged me so hard my hat fell in the sea. Good. I never liked that hat."}
+	],
+	"ut_light_1": [
+		{"who": "The lighthouse keeper", "text": "The light's meant to face the sea. At 02:17, it turns round and points at us. I've oiled it. I've shouted at it."}
+	],
+	"ut_light_2": [
+		{"who": "The lighthouse keeper", "text": "She's turning the right way again. I think that she was only ever showing them where the door was."}
+	],
+	"ut_boy_1": [
+		{"who": "The ticket boy", "text": "Ferry terminal's closed! I sell tickets to look at it being closed. Two coins."}
+	],
+	"ut_boy_2": [
+		{"who": "The ticket boy", "text": "You're going IN? That's... I don't have a ticket for that. Just go. Tell me what the toilets are like."}
+	],
+	"ut_elin_1": [
+		{"who": "elin", "text": "I don't like this one. Everyone on that boat is like me, and they don't know it yet."},
+		{"who": "ivo", "text": "Stay here. Please."},
+		{"who": "elin", "text": "You said please to me."}
+	],
+	"ut_elin_2": [
+		{"who": "elin", "text": "There's a crack in the middle of everything. He's gone in there. He's going to pull."},
+		{"who": "elin", "text": "If he does it, I get a father, and nobody else gets anything. I did the sum. It's a bad sum."}
+	],
+	"ut_boss_pre": [
+		{"who": "narrator", "text": "02:17. A horn, from underneath. The slipway fills with a ship that was never raised."},
+		{"who": "narrator", "text": "ALL ABOARD, says the board. ALL ABOARD, say the windows. Behind each one is a face, politely waiting."},
+		{"who": "maren", "text": "MUM! TEO! It's Maren! You're home, you're HOME, get off the damn boat!"},
+		{"who": "narrator", "text": "A lanky figure bangs on the glass. The ferry notices. It leans over to see who is holding up departure."},
+		{"who": "samira", "text": "It won't let them off. It doesn't know that it arrived!"},
+		{"who": "maren", "text": "Then we'll tell it. Ivo. Plimsoll says hit it at the waterline."}
+	],
+	"ut_boss_post": [
+		{"who": "narrator", "text": "The horn sounds once more, and this time it is a ship's horn and nothing else. The gangway comes down."},
+		{"who": "Teo", "text": "Mar? You got tall. No, hang on. I've only been gone a month. You got ANGRY."},
+		{"who": "maren", "text": "Shut up. Shut up, come here. ...Mum?"},
+		{"who": "narrator", "text": "Adela Sol steps onto the dock with her coat over her arm, and she looks at her daughter, who is the same age as she is."},
+		{"who": "bram", "text": "We'll just look at the sea for a bit."},
+		{"who": "ovi", "text": "You've done it again. Everyone lands. Everyone gets somebody."},
+		{"who": "narrator", "text": "The man in white takes off his mask. It's your face. He wears it better."},
+		{"who": "ivo", "text": "...You're the voice. The one I never heard."},
+		{"who": "ovi", "text": "I was four minutes from being you. I came through whole. Nobody does that. I had your name, and your birthday, and nowhere to put them. So I turned the name round."},
+		{"who": "ovi", "text": "Ovi. Thole found me. He said he could send me home. There's no home, Ivo. You're standing in it.", "choices": [{"text": "You sent me the parcels. You wanted me to stop him.", "then": [{"who": "ovi", "text": "I wanted you to be worse than me. It would have been so much simpler."}]}, {"text": "Come with us.", "then": [{"who": "ovi", "text": "Don't. Don't be kind about it."}]}]},
+		{"who": "ovi", "text": "He's in the Seam, and he's going to pull it open tonight. I'll be at the door. I said I would."}
+	],
+	"ut_after": [
+		{"who": "samira", "text": "The Seam is where the worlds actually touch. Dead centre of the map. If he opens it there, it isn't six people on a table. It's everyone."},
+		{"who": "maren", "text": "Mum's asleep. Teo's asleep. Gran is packing me a stew. I've got until it's cold."},
+		{"who": "bram", "text": "I've made sandwiches.", "choices": [{"text": "Nobody has to do this who doesn't want to.", "then": [{"who": "maren", "text": "Ivo. Get in the group photo."}]}, {"text": "He's got my face. I have to go and get it back.", "then": [{"who": "samira", "text": "I thought that it suited him less, if it helps."}]}]},
+		{"who": "ivo", "text": "Then it's one more delivery."},
+		{"flag": "ut_after_done"}
+	]
+}

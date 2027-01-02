@@ -1,0 +1,51 @@
+{
+	"sm_ovi_pre": [
+		{"who": "narrator", "text": "A white platform. Somebody has swept it. Ovi is sitting on the steps with his sword across his knees."},
+		{"who": "ovi", "text": "I used to imagine your life, you know. I got a lot of it right. I gave you a cat."},
+		{"who": "ivo", "text": "I'm allergic."},
+		{"who": "ovi", "text": "So am I."},
+		{"who": "maren", "text": "We don't have to fight him. Do we?"},
+		{"who": "ovi", "text": "I gave my word at the door. It's the only thing I own that isn't also yours."},
+		{"who": "ivo", "text": "Then let's get it over with. And afterwards you're going to explain about the handwriting."}
+	],
+	"sm_ovi_post": [
+		{"who": "narrator", "text": "His sword skids to the edge and stops there, rocking. Neither of you goes to get it."},
+		{"who": "ovi", "text": "Well. That's settled which of us is the spare."},
+		{"who": "ivo", "text": "There isn't a spare."},
+		{"who": "samira", "text": "There's, um. There's something I should say. You could still fuse. Here, now. It'd work. You'd be one person, like everyone else. Ivo would finally hear a voice."},
+		{"who": "ovi", "text": "Go on, then. It's your name.", "choices": [{"text": "Not unless you want to. Do you want to?", "then": [{"who": "ovi", "text": "Nobody's ever... No. I don't. I want to see what I look like when I'm older."}, {"who": "ivo", "text": "Like me, I expect."}, {"who": "ovi", "text": "I was hoping for better."}]}, {"text": "I've had twenty-two years of quiet. I'd rather have a brother.", "then": [{"who": "ovi", "text": "...That's a terrible line."}, {"who": "ivo", "text": "I know. You'd have said it too."}]}]},
+		{"who": "bram", "text": "There are five of us, then. I knew I'd made a spare sandwich for a reason."},
+		{"who": "ovi", "text": "Thole is through that door. He isn't cruel. Please remember that. It's what makes him so hard to stop."},
+		{"flag": "ovi_named"}
+	],
+	"sm_thole_pre": [
+		{"who": "thole", "text": "Four people and a great deal of noise. Do come in. Mind the edge, it goes all the way down."},
+		{"who": "narrator", "text": "Behind him stands a door with white light on both sides. His gloves are folded on the floor."},
+		{"who": "thole", "text": "My daughter was six. She was colouring in. At 02:17 everybody in the building became twice what they were, and the chair beside me was empty, and the crayon was still rolling."},
+		{"who": "thole", "text": "I have put that crayon back on the table every night for twenty-two years."},
+		{"who": "maren", "text": "And how many people is it worth?"},
+		{"who": "thole", "text": "All of them. I won't insult you by pretending I haven't counted."},
+		{"who": "elin", "text": "Papa?"},
+		{"who": "narrator", "text": "The small voice has followed you in. It stands in the light, and the light goes through it."},
+		{"who": "thole", "text": "...Not yet, darling. You're not finished. I'm going to finish you."},
+		{"who": "elin", "text": "I'm finished. I'm this. I like soup and I can't eat it. I have a sandwich."},
+		{"who": "ivo", "text": "She's right there, Thole. She's been walking across the whole world to stand next to you, and you keep looking over her head."},
+		{"who": "narrator", "text": "For a moment, he looks down. Then his hands find the two edges of the door."},
+		{"who": "thole", "text": "Forgive me. I can't be this close and stop."}
+	],
+	"sm_thole_post": [
+		{"who": "narrator", "text": "The door closes. It was never a large sound, for so large a thing."},
+		{"who": "thole", "text": "It's gone. I had it in my hands."},
+		{"who": "elin", "text": "You dropped this."},
+		{"who": "narrator", "text": "She is holding a crayon. It's violet. She is, you notice, holding it. It doesn't fall through."},
+		{"who": "thole", "text": "...What would you like to draw?"},
+		{"who": "samira", "text": "She's solid. Ivo, she's solid. Somebody gave her a name and she STUCK."},
+		{"who": "bram", "text": "That's generally how it works."},
+		{"who": "narrator", "text": "The Seam quiets. Four skies settle into one, with the joins still showing. Nobody tries to hide them."},
+		{"who": "maren", "text": "So that's it. World's still broken in the middle."},
+		{"who": "ivo", "text": "Mended. It's just the kind you can see."},
+		{"who": "ovi", "text": "What happens now?"},
+		{"who": "ivo", "text": "Now? It's 02:18. I've got deliveries."},
+		{"who": "narrator", "text": "AMALGAMATION. Thank you for playing. The roads are open, the post still runs, and Auntie Fuse is making forty-one bowls."}
+	]
+}

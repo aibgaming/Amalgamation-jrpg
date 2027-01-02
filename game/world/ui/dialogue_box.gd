@@ -131,10 +131,7 @@ func _next() -> void:
 	_panel.shown = 0.0
 	_panel.choices = l.get("choices", [])
 	_panel.choice = 0
-	_panel.portrait = null
-	var tex := "res://assets/splash/%s/portrait.png" % who
-	if ResourceLoader.exists(tex):
-		_panel.portrait = load(tex)
+	_panel.portrait = Assets.splash(&"ovi" if who == "masked" else StringName(who), &"portrait")
 
 
 func _close() -> void:
@@ -155,12 +152,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_panel.shown = _panel.text.length()
 		return
 	if not _panel.choices.is_empty() and _panel.done():
-		if event.is_action_pressed("ui_down") or WorldBridge.pressed(event, "move_back"):
+		if WorldBridge.is_down(event):
 			_panel.choice = (_panel.choice + 1) % _panel.choices.size()
-			WorldBridge.sfx("ui_move")
-		elif event.is_action_pressed("ui_up") or WorldBridge.pressed(event, "move_forward"):
+			Audio.play_sfx(&"ui_move")
+		elif WorldBridge.is_up(event):
 			_panel.choice = posmod(_panel.choice - 1, _panel.choices.size())
-			WorldBridge.sfx("ui_move")
+			Audio.play_sfx(&"ui_move")
 	if WorldBridge.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		advance()
@@ -176,5 +173,5 @@ func advance() -> void:
 		var extra: Array = c.get("then", [])
 		if not extra.is_empty():
 			lines = lines.slice(0, index + 1) + extra + lines.slice(index + 1)
-	WorldBridge.sfx("ui_confirm")
+	Audio.play_sfx(&"ui_confirm")
 	_next()

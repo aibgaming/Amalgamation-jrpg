@@ -8,16 +8,18 @@ uniform vec3 dark : source_color = vec3(0.03, 0.03, 0.08);
 uniform vec2 cell = vec2(2.0, 3.0);
 uniform vec2 pane = vec2(0.66, 0.58);
 uniform float energy = 1.1;
+varying flat vec2 info;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() { info = UV2; }
 void fragment() {
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	vec2 g = UV / cell;
-	vec2 id = floor(g);
-	vec2 f = fract(g) - 0.5;
+	vec2 id = floor(g + 0.001);
+	vec2 f = g - id - 0.5;
 	float inside = step(abs(f.x), pane.x * 0.5) * step(abs(f.y), pane.y * 0.5);
-	float r = h(id + UV2.x * 53.0);
-	float on = step(1.0 - UV2.y, r);
-	float pick = h(id.yx + UV2.x * 11.0);
+	float r = h(id + info.x * 53.0);
+	float on = step(1.0 - info.y, r);
+	float pick = h(id.yx + info.x * 11.0);
 	vec3 c = pick < 0.6 ? lit_a : (pick < 0.85 ? lit_b : lit_c);
 	float blind = step(f.y + 0.5, 0.35 + h(id * 3.1) * 0.9);
 	float band = step(0.94, fract(g.y));

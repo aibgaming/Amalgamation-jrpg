@@ -2,7 +2,9 @@ class_name FastTravelMenu
 extends CanvasLayer
 ## Night Post: pick any visited city and be there. Selection previews instantly.
 
-var here := ""
+var here: StringName
+## Opened while standing on the world map, where the last city is still a valid stop.
+var from_map := false
 var _view: View
 
 
@@ -15,7 +17,7 @@ class View:
 	var leaving := -1.0
 	var t := 0.0
 	var map_tex: Texture2D
-	var here := ""
+	var here: StringName
 	var font: Font = ThemeDB.fallback_font
 
 	func _process(delta: float) -> void:
@@ -26,6 +28,10 @@ class View:
 			leaving += delta
 		queue_redraw()
 
+	func _at(id: StringName) -> Vector2:
+		var p := Db.location(id).map_position
+		return Vector2(p[0], p[1])
+
 	func _draw() -> void:
 		var e := 1.0 - pow(1.0 - enter, 3.0)
 		var s := size
@@ -35,21 +41,21 @@ class View:
 		var mw := s.x * 0.5
 		var off := (1.0 - e) * 500.0
 		draw_set_transform(Vector2(s.x * 0.47 + off, s.y * 0.17), 0.035)
-		var mh := mw * 0.6667
+		var mh := mw * WorldData.MAP_SIZE.y / WorldData.MAP_SIZE.x
 		draw_rect(Rect2(-12, -12, mw + 24, mh + 24), place["accent"])
 		draw_rect(Rect2(-5, -5, mw + 10, mh + 10), Color("0b0912"))
 		if map_tex:
 			draw_texture_rect(map_tex, Rect2(0, 0, mw, mh), false)
-		var cell := mw / 96.0
+		var cell := mw / WorldData.MAP_SIZE.x
 		for i in rows.size():
-			var p: Vector2 = WorldData.PLACES[rows[i]]["map"] * cell + Vector2(cell, cell)
+			var p := _at(rows[i]) * cell
 			var on := i == sel
 			var r := (13.0 + sin(t * 7.0) * 3.0) if on else 6.0
 			draw_circle(p, r + 4.0, Color("0b0912"))
 			draw_circle(p, r, WorldData.PLACES[rows[i]]["accent"] if on else Color.WHITE)
-		if here != "":
-			var a: Vector2 = WorldData.PLACES[here]["map"] * cell + Vector2(cell, cell)
-			var b: Vector2 = place["map"] * cell + Vector2(cell, cell)
+		if here != &"":
+			var a := _at(here) * cell
+			var b := _at(rows[sel]) * cell
 			if a != b:
 				var n := 14
 				for i in n:
@@ -66,10 +72,9 @@ class View:
 		draw_colored_polygon(PackedVector2Array([Vector2(-100, sy - 4), Vector2(430, sy - 12), Vector2(408, sy + 58), Vector2(-100, sy + 54)]), place["accent"])
 		for i in rows.size():
 			var on := i == sel
-			var d: Dictionary = WorldData.PLACES[rows[i]]
 			var x := 26.0 if on else 0.0
-			draw_string(font, Vector2(x, y0 + i * 74.0 + 40), d["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 40 if on else 32, Color("0b0912") if on else Color.WHITE)
-			if rows[i] == here:
+			draw_string(font, Vector2(x, y0 + i * 74.0 + 40), Db.location(rows[i]).name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40 if on else 32, Color("0b0912") if on else Color.WHITE)
+			if rows[i] == here and not get_parent().from_map:
 				draw_string(font, Vector2(x + 232, y0 + i * 74.0 + 38), "you are here", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("0b0912") if on else Color("ffd400"))
 		draw_set_transform(Vector2.ZERO)
 		draw_string(font, Vector2(s.x * 0.47, s.y - 60), place["tag"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 1, e))
@@ -96,12 +101,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _view.leaving >= 0.0:
 		return
 	var n := _view.rows.size()
-	if event.is_action_pressed("ui_down") or WorldBridge.pressed(event, "move_back"):
+	if WorldBridge.is_down(event):
 		_view.sel = (_view.sel + 1) % n
-		WorldBridge.sfx("ui_move")
-	elif event.is_action_pressed("ui_up") or WorldBridge.pressed(event, "move_forward"):
+		Audio.play_sfx(&"ui_move")
+	elif WorldBridge.is_up(event):
 		_view.sel = posmod(_view.sel - 1, n)
-		WorldBridge.sfx("ui_move")
+		Audio.play_sfx(&"ui_move")
 	elif WorldBridge.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		queue_free()
@@ -111,10 +116,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func choose() -> void:
-	var target: String = _view.rows[_view.sel]
-	if target == here:
+	var target: StringName = _view.rows[_view.sel]
+	if target == here and not from_map:
 		queue_free()
 		return
 	_view.leaving = 0.0
-	WorldBridge.sfx("ui_confirm")
-	ScreenWipe.cover(self, WorldData.PLACES[target]["accent"], func() -> void: WorldBridge.go(WorldData.PLACES[target]["scene"], "post"))
+	Audio.play_sfx(&"ui_confirm")
+	ScreenWipe.cover(self, WorldData.PLACES[target]["accent"], func() -> void: 
+		GameState.respawn_enemies()
+		WorldBridge.go(target, "post"))
