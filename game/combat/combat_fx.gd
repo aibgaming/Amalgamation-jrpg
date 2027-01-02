@@ -1,0 +1,189 @@
+class_name CombatFx
+extends Node3D
+## Combat effects: sparks, rings, flashes and sounds. Shake and rumble go through Feedback.
+
+signal punch_requested(amount: float)
+signal flash_requested(color: Color, seconds: float)
+signal cinematic_requested(target: CombatActor, seconds: float, in_air: bool)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func on_hit(hit: CombatHit, outcome: CombatDefs.Outcome) -> void:
+	var at := hit.victim.center() - hit.direction * hit.victim.body_radius
+	var by_player := hit.attacker.team == 0
+	match outcome:
+		CombatDefs.Outcome.HIT:
+			var color := Color.WHITE if by_player else Color("ff4060")
+			if hit.matchup > 0:
+				color = Color("ffe14d")
+			sparks(at, color, 14 if hit.move.heavy else 7, 7.0 if hit.move.heavy else 4.5)
+			if hit.victim.visual:
+				hit.victim.visual.flash(Color.WHITE, 0.08)
+			Feedback.shake(hit.move.shake if by_player else hit.move.shake + 0.2)
+			Feedback.rumble(0.3, 0.7 if hit.move.heavy else 0.25, 0.16 if hit.move.heavy else 0.08)
+			Audio.play_sfx(&"heavy_hit" if hit.move.heavy else &"hit", 1.0, 0.08)
+		CombatDefs.Outcome.BLOCKED:
+			sparks(at, Color("ffb060"), 6, 4.0)
+			Feedback.shake(0.12)
+			Feedback.rumble(0.4, 0.2, 0.1)
+			Audio.play_sfx(&"block")
+		CombatDefs.Outcome.PARRIED:
+			sparks(at, Color("fff2b0"), 22, 9.0)
+			ring(at, 1.6, Color("fff2b0"))
+			flash_requested.emit(Color(1, 1, 1, 0.18), 0.08)
+			punch_requested.emit(4.0)
+			Feedback.shake(0.25)
+			Feedback.rumble(1.0, 0.5, 0.14)
+			Audio.play_sfx(&"parry")
+		CombatDefs.Outcome.GUARD_BROKEN:
+			ring(at, 2.2, Color("ff4060"))
+			Feedback.shake(0.6)
+			Feedback.rumble(1.0, 1.0, 0.4)
+			Audio.play_sfx(&"guard_break")
+
+
+func stun(actor: CombatActor, in_air: bool) -> void:
+	Feedback.impact(&"stun")
+	ring(actor.center(), 3.0, Color("ffe14d"))
+	sparks(actor.center(), Color("ffe14d"), 24, 8.0)
+	if in_air:
+		Feedback.shake(0.85)
+	punch_requested.emit(7.0)
+	Audio.play_sfx(&"stun")
+
+
+func perfect_dodge(actor: CombatActor) -> void:
+	ring(actor.center(), 2.4, Color("7df9ff"))
+	flash_requested.emit(Color(0.3, 0.8, 1.0, 0.22), 0.25)
+	punch_requested.emit(-5.0)
+	Feedback.rumble(0.6, 0.1, 0.2)
+	Audio.play_sfx(&"perfect_dodge")
+
+
+## Red mark over an enemy whose attack cannot be guarded, shown until just before it lands.
+func peril(actor: CombatActor) -> void:
+	var mark := Label3D.new()
+	mark.text = "!"
+	mark.font_size = 220
+	mark.outline_size = 40
+	mark.modulate = Color("ff2040")
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.pixel_size = 0.005
+	actor.add_child(mark)
+	mark.position.y = actor.body_height + 0.6
+	var tween := mark.create_tween()
+	tween.tween_property(mark, "scale", Vector3.ONE, 0.12).from(Vector3.ONE * 2.2)
+	tween.tween_interval(maxf(actor.move.startup - 0.2, 0.2))
+	tween.tween_property(mark, "modulate:a", 0.0, 0.1)
+	tween.parallel().tween_property(mark, "outline_modulate:a", 0.0, 0.1)
+	tween.tween_callback(mark.queue_free)
+	Feedback.rumble(0.2, 0.0, 0.1)
+	Audio.play_sfx(&"peril")
+
+
+func grapple(from: CombatActor, to: CombatActor) -> void:
+	var line := CombatGrappleLine.new()
+	line.from = from
+	line.to = to
+	add_child(line)
+	Feedback.rumble(0.5, 0.2, 0.12)
+	Audio.play_sfx(&"grapple")
+
+
+func slam(at: Vector3) -> void:
+	ring(at + Vector3.UP * 0.1, 3.0, Color("ffd9a0"))
+	sparks(at, Color("d8c0a0"), 18, 7.0)
+	Feedback.shake(0.6)
+	Feedback.rumble(0.4, 1.0, 0.25)
+	Audio.play_sfx(&"slam")
+
+
+func burst(at: Vector3, radius: float, color: Color) -> void:
+	ring(at, radius, color)
+	sparks(at, color, 16, radius * 2.5)
+
+
+func kill(actor: CombatActor) -> void:
+	sparks(actor.center(), Color("ff4060"), 26, 9.0)
+	Feedback.shake(0.5)
+	Feedback.rumble(0.7, 1.0, 0.3)
+	Audio.play_sfx(&"kill")
+
+
+func finisher_begin(_from: CombatActor, to: CombatEnemy, in_air: bool) -> void:
+	if not Settings.skip_animations():
+		cinematic_requested.emit(to, 1.05, in_air)
+
+
+func finisher_strike(actor: CombatEnemy, kills: bool, in_air: bool) -> void:
+	flash_requested.emit(Color(1, 1, 1, 0.75) if not kills else Color(1, 0.1, 0.2, 0.55), 0.18)
+	ring(actor.center(), 4.0 if in_air else 3.0, Color("ffe14d") if not kills else Color("ff2040"))
+	sparks(actor.center(), Color.WHITE, 30, 11.0)
+	Feedback.impact(&"deathblow")
+	Audio.play_sfx(&"deathblow")
+
+
+func battle_transition(ambushed: bool) -> void:
+	flash_requested.emit(Color("ff3355") if ambushed else Color.WHITE, 0.45)
+	Feedback.rumble(0.5, 1.0, 0.3)
+	Audio.play_sfx(&"battle_start")
+
+
+# --- Small effect builders ---------------------------------------------------
+
+static func glow_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+func sparks(at: Vector3, color: Color, count: int, speed: float) -> void:
+	var burst_node := CPUParticles3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.025, 0.025, 0.2)
+	mesh.material = glow_material(color)
+	burst_node.mesh = mesh
+	burst_node.amount = count
+	burst_node.lifetime = 0.32
+	burst_node.one_shot = true
+	burst_node.explosiveness = 1.0
+	burst_node.spread = 180.0
+	burst_node.particle_flag_align_y = false
+	burst_node.initial_velocity_min = speed * 0.5
+	burst_node.initial_velocity_max = speed
+	burst_node.angular_velocity_max = 400.0
+	burst_node.gravity = Vector3(0, -9, 0)
+	burst_node.scale_amount_min = 0.4
+	burst_node.scale_amount_max = 1.2
+	burst_node.position = at
+	burst_node.emitting = true
+	add_child(burst_node)
+	burst_node.finished.connect(burst_node.queue_free)
+
+
+func ring(at: Vector3, radius: float, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.9
+	mesh.outer_radius = 1.0
+	mesh.rings = 32
+	mesh.ring_segments = 4
+	var material := glow_material(color)
+	mesh.material = material
+	node.mesh = mesh
+	node.position = at
+	add_child(node)
+	var tween := node.create_tween().set_parallel()
+	tween.tween_property(node, "scale", Vector3.ONE * radius, 0.28).from(Vector3.ONE * 0.2) \
+			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.28)
+	tween.chain().tween_callback(node.queue_free)
