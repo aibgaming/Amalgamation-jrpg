@@ -13,6 +13,8 @@ var shop: ShopMenu
 var picker: PartyPicker
 var _toasts: ToastStack
 var _was_paused := false
+## The button that had focus behind the menu. Left focused, it would eat the first presses.
+var _focus: Control
 
 
 func _ready() -> void:
@@ -78,6 +80,9 @@ func pick_party(on_done: Callable) -> void:
 func _pause_game() -> void:
 	_was_paused = get_tree().paused
 	get_tree().paused = true
+	_focus = get_viewport().gui_get_focus_owner()
+	if _focus:
+		_focus.release_focus()
 
 
 func close() -> void:
@@ -91,6 +96,9 @@ func close() -> void:
 	picker = null
 	pause = null
 	get_tree().paused = _was_paused
+	if is_instance_valid(_focus) and _focus.is_visible_in_tree():
+		_focus.grab_focus()
+	_focus = null
 	Audio.play_sfx(&"ui_close")
 	if was_shop:
 		shop_closed.emit()

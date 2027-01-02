@@ -204,3 +204,24 @@ func test_picks_a_test_party() -> void:
 	Menus.close()
 	check(done[0], "backing out starts nothing")
 	_close(field)
+
+
+func test_buttons_behind_a_menu_do_not_take_its_input() -> void:
+	var field := _field()
+	var box := VBoxContainer.new()
+	field.add_child(box)
+	for i in 3:
+		var b := Button.new()
+		box.add_child(b)
+	await get_tree().process_frame
+	var top: Button = box.get_child(0)
+	top.grab_focus()
+	Menus.pick_party(func() -> void: pass)
+	var p := Menus.picker
+	p.list.index = 0
+	await _press(&"ui_down")
+	await get_tree().process_frame
+	check_eq(p.list.index, 1, "the first press moves the menu")
+	Menus.close()
+	check(top.has_focus(), "the button gets its focus back")
+	_close(field)
