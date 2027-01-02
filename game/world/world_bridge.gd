@@ -2,6 +2,8 @@ class_name WorldBridge
 extends RefCounted
 ## Small helpers over the shared autoloads that world scenes use everywhere.
 
+const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
+
 ## How the player got to the scene being opened: map, post, dungeon, entrance, defeat.
 static var arrival := ""
 ## Where the heroes stand on the world map.
