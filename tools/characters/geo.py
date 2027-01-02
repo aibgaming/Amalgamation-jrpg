@@ -193,9 +193,9 @@ def bezier(pts, n):
     while P.shape[1] > 1: P = P[:, :-1]*(1-t[:, :, None])+P[:, 1:]*t[:, :, None]
     return P[:, 0]
 
-def lock(path, width, thick, mat, out, weights=None, steps=9, tip=.02, root=.75, peak=.35, center=None, blend=.55, ridge=1., shade=None, curl=None):
+def lock(path, width, thick, mat, out, weights=None, steps=9, tip=.02, root=.75, peak=.35, center=None, blend=.82, ridge=1., shade=None, raw=False):
     """Hair lock / spike: flattened tapering loft. out: the outward direction or a centre via `center`."""
-    P = bezier(path, steps); t = np.linspace(0, 1, steps)
+    P = np.asarray(path, float) if raw else bezier(path, steps); steps = len(P); t = np.linspace(0, 1, steps)
     w = width*np.where(t < peak, root+(1-root)*np.sin(t/peak*np.pi/2), np.maximum(np.cos((t-peak)/(1-peak)*np.pi/2), 0)**.8*(1-tip)+tip)
     h = thick*np.clip(w/width, .08, 1)
     T = unit(np.gradient(P, axis=0))

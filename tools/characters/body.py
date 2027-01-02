@@ -161,28 +161,32 @@ class Build:
         return solid(R, mat, chain(['UpperChest', 'Neck', 'Head'], [s.p('UpperChest'), s.p('Neck'), s.p('Head'), s.p('Head')+v3(0, .1, 0)], [.02*s.k, .02*s.k]))
     # ---- head ----------------------------------------------------------
     HEAD = np.array([  # y, half width, front, back  (units of head height, chin = 0)
-        (0., .070, .300, -.100), (.02, .112, .332, -.060), (.07, .170, .346, .010), (.14, .232, .352, .110), (.22, .290, .356, .240), (.31, .330, .360, .340), (.42, .352, .356, .410),
-        (.52, .362, .352, .445), (.62, .372, .362, .462), (.72, .372, .358, .460), (.82, .345, .318, .420), (.90, .285, .250, .345), (.955, .205, .175, .250), (.99, .100, .085, .125), (1., .02, .02, .03)])
-    def head_part(s, mat, jaw=1., cheek=1., nose=1., lips=1., chin=1., brow=1., fine=False):
-        """Face with UVs. UV covers x -0.5..0.5, y -0.05..0.95 of head height. jaw widens the lower face, the rest scale that feature."""
+        (0., .038, .268, -.130), (.012, .078, .300, -.100), (.04, .126, .322, -.040), (.08, .176, .332, .030), (.13, .226, .335, .120), (.19, .271, .334, .215), (.25, .301, .331, .290), (.32, .320, .330, .355), (.42, .334, .328, .410),
+        (.52, .350, .336, .445), (.62, .366, .350, .462), (.72, .370, .350, .460), (.82, .345, .314, .420), (.90, .285, .250, .345), (.955, .205, .175, .250), (.99, .100, .085, .125), (1., .02, .02, .03)])
+    def face_at(s, deg, y, off=0.):
+        """Point on the face (head units) at an angle from straight ahead, pushed out by `off`; roots beards on the skin."""
+        w, f, _ = interp([y], s.HEAD[:, 0], s.HEAD[:, 1:])[0]; a = np.radians(deg); z = np.sign(np.cos(a))*abs(np.cos(a))**.86*(f if abs(deg) <= 90 else .30); return np.sin(a)*(w+off), y, z+np.cos(a)*off
+    def head_part(s, mat, jaw=1., nose=1., chin=1., fine=False):
+        """Face with UVs. UV covers x -0.5..0.5, y -0.05..0.95 of head height. Smooth planes with a small pointed nose; eyes, nose shadow
+        and mouth are painted. jaw widens the lower face, chin makes it squarer, nose scales the tip."""
         H = s.headh; o = s.head_origin(); T = s.HEAD; R = []; G = lambda u, c, w: np.exp(-((u-c)/w)**2)
-        ys = np.unique(np.round(np.r_[np.linspace(0, 1, 40), np.linspace(.12, .52, 44 if fine else 24)], 4)); k = 72 if fine else 56; a = np.arange(k)*2*np.pi/k; a = a-.34*np.sin(a)     # more columns in front
+        ys = np.unique(np.round(np.r_[np.linspace(0, 1, 40), np.linspace(0, .40, 48 if fine else 24)], 4)); k = 72 if fine else 56; a = np.arange(k)*2*np.pi/k; a = a-.34*np.sin(a)     # more columns in front
         for y in ys:
-            w, f, b = interp([y], T[:, 0], T[:, 1:])[0]; w *= 1+(jaw-1)*(1-smooth(y, .15, .42))+.035*(cheek)*G(y, .335, .05)-.02*cheek*G(y, .20, .05)
-            sn, c = np.sin(a), np.cos(a); zf = np.sign(c)*np.abs(c)**(.92)*f; zb = -np.abs(c)*b; r = np.c_[sn*w, np.full(k, y), np.where(c >= 0, zf, zb if b > 0 else np.abs(c)*-b)]; x = np.abs(r[:, 0]); d = 0*x
-            if y < .62:
-                ridge = interp([y], [.26, .288, .318, .335, .40, .47, .53], [0, .010, .066, .078, .050, .024, .0])[0]; rw = interp([y], [.28, .32, .36, .45, .5], [.030, .042, .030, .022, .034])[0]
-                d = d+nose*(ridge*G(x, 0, rw)+.022*G(x, .044, .016)*G(y, .309, .018))+brow*.016*G(y, .505, .028)*G(x, .15, .09)-.016*G(x, .165, .085)*G(y, .43, .05)+cheek*(.018*G(x, .24, .06)*G(y, .335, .045)-.016*G(x, .235, .07)*G(y, .19, .06))
-                lw = np.clip(1-(x/.088)**2, 0, 1); d = d+lips*lw*(.019*G(y, .215, .013)+.024*G(y, .178, .016)-.007*G(y, .197, .006))-.010*G(x, 0, .07)*G(y, .143, .014)+chin*.020*G(x, 0, .075)*G(y, .065, .045)
+            w, f, b = interp([y], T[:, 0], T[:, 1:])[0]; w *= 1+(jaw-1)*(1-smooth(y, .22, .42)); w *= 1+(chin-1)*(1-smooth(y, .02, .14))
+            sn, c = np.sin(a), np.cos(a); zf = np.sign(c)*np.abs(c)**.86*f; zb = -np.abs(c)*b; r = np.c_[sn*w, np.full(k, y), np.where(c >= 0, zf, zb if b > 0 else np.abs(c)*-b)]; x = np.abs(r[:, 0]); d = 0*x
+            if y < .5:
+                ridge = interp([y], [.17, .196, .212, .226, .30, .38, .46], [0, .006, .046, .066, .034, .004, 0])[0]*nose; d = d+ridge*np.maximum(0, 1-x/interp([y], [.19, .222, .30, .46], [.034, .034, .040, .060])[0])**1.1
+                d = d-.016*G(x, .165, .09)*G(y, .41, .055)+G(x, 0, .05)*(.007*G(y, .140, .010)+.006*G(y, .108, .010)-.006*G(y, .085, .012))*(y < .2)
             r[:, 2] += d*(c > 0); R.append(r)
         p = solid(np.array(R), mat, 'Head'); uv = np.c_[p.V[:, 0]+.5, .95-p.V[:, 1]]
         z = p.V[:, 2]; side = np.where(p.V[:, 0] > 0, .999, .001); uv[z < .02, 0] = side[z < .02]; uv[z < -.12, 1] = .001; p.uv = uv; p.surface = 'face'     # sides and back use the sheet's empty edge
-        cen = v3(0, .5, -.05); n = p.normals(); sph = unit((p.V-cen)*[1, .8, 1]); m = smooth(p.V[:, 2], -.05, .2)[:, None]*.80; p.N = unit(n*(1-m)+sph*m)
+        # shaded as one smooth form, so light makes a single clean shape across the cheek
+        cen = v3(0, .5, -.05); n = p.normals(); sph = unit((p.V-cen)*[1.25, .55, 1]); m = smooth(p.V[:, 2], -.05, .15)[:, None]*(1-.55*smooth(-n[:, 1:2], .5, .9)); p.N = unit(n*(1-m)+sph*m)
         p.xf(scale=H, t=o); return p
     def head_origin(s): return s.p('Head')+v3(0, -.012*s.k, .012*s.k)
     def hp(s, x, y, z): return s.head_origin()+np.array([x, y, z], float)*s.headh
     def ears(s, mat):
-        H = s.headh; c = s.hp(.362, .40, -.04); R = []
+        H = s.headh; c = s.hp(.338, .36, -.05); R = []
         for a, r in ((0, .3), (.3, .9), (.6, 1.), (1, .55)): R.append([c+np.array([a*.07, np.cos(t)*.088*r+.02*a, np.sin(t)*.05*r-.055*a])*H for t in np.arange(10)*2*np.pi/10])
         return s.both(solid(R, mat, 'Head'))
     def skull(s, d, off=0.):
@@ -197,7 +201,7 @@ class Build:
                 f = (np.cos(a)+1)/2; lo = back+(temple-back)*smooth(f, .30, .52)+(line-temple)*smooth(f, .60, .85); e = np.pi/2-(np.pi/2-np.arcsin(lo))*q; r.append(s.skull((np.cos(e)*np.sin(a), np.sin(e), np.cos(e)*np.cos(a)), off*(1-.5*max(0, q-.85)/.15)))
             R.append(r)
         p = shell(R, .01*s.k, mat, 'Head', closed=True, out=s.hp(0, .5, 0)); return p
-    def hair_field(s, mat, n, length, width, thick, seed=1, whorl=(0, .9, -.45), y_min=-.45, front_cut=.35, lift=.10, droop=.5, jitter=.25, tipout=.12, weights='Head', outw=1., hang=1.):
+    def hair_field(s, mat, n, length, width, thick, seed=1, whorl=(0, .9, -.45), y_min=-.45, front_cut=.35, lift=.10, droop=.5, jitter=.25, tipout=.12, weights='Head', outw=1., hang=1., skip=None):
         """Scatter overlapping locks over the back and sides of the scalp, flowing out from a whorl."""
         rg = np.random.default_rng(seed); wh = unit(whorl); parts = []; cen = s.hp(0, .5, -.04); H = s.headh
         L = length if callable(length) else (lambda d: length); WW = width if callable(width) else (lambda d: width)
@@ -211,5 +215,6 @@ class Build:
             d = unit(d+rg.normal(0, .06, 3)); flow = unit(d-wh*(d@wh)*1.0 if abs(d@wh) < .98 else unit(rg.normal(0, 1, 3))); flow = unit(flow*(1-droop)+v3(0, -1, 0)*droop+rg.normal(0, jitter, 3)); flow = flow-d*(flow@d); flow = unit(flow)
             l = L(d)*rg.uniform(.8, 1.2); p0 = s.skull(d, -.01); up = lift*rg.uniform(.6, 1.3)
             p1 = s.skull(unit(d+flow*l*.45), up); d2 = unit(d+flow*l*.9); p2 = s.skull(d2, up*.8); p3 = s.skull(d2, up*.5)+(flow*l*.45*outw+d2*tipout*rg.uniform(.3, 1.5)+v3(0, -1, 0)*.12*l*hang)*H
+            if skip and skip(*((p3-s.hp(0, 0, 0))/H)): continue
             parts.append(lock([p0, p1, p2, p3], WW(d)*H*rg.uniform(.8, 1.15), thick*H, mat(d) if callable(mat) else mat, None, weights, center=cen, steps=8))
         return parts

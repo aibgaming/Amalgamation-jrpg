@@ -51,7 +51,7 @@ def elin(kid, F):
     skin = Mat('#eee4f8'); hair = Mat('#a58be6', HAIR); hair2 = Mat('#7f62c9', HAIR); blk = Mat('#241d33'); blk2 = Mat('#372c50'); vio = Mat('#6a3fb5'); vio2 = Mat('#4a2b86'); wht = Mat('#f3eefc'); lace = Mat('#cfc2ee'); glow = Mat('#8f5cff', 0, .5, .5); shoe = Mat('#1a1526'); gem = Mat('#b48cff', 1., .15)
     b.coat_push = 1.12; b.coat_knee = True
     # bloomers, opaque tights, gloves, laced boots
-    m.add(b.head_part(skin, 1.0, cheek=.2, nose=.6, lips=.8, brow=.5, fine=True), b.neck_part(skin), b.ears(skin), b.torso(.845, 1.05, wht, .006), b.trouser(-.1, .36, wht, .016, steps=8), b.trouser(-.1, 1.02, blk2, .003), b.hand_parts(blk, blk))
+    m.add(b.head_part(skin, 1.0, nose=.6, fine=True), b.neck_part(skin), b.ears(skin), b.torso(.845, 1.05, wht, .006), b.trouser(-.1, .36, wht, .016, steps=8), b.trouser(-.1, 1.02, blk2, .003), b.hand_parts(blk, blk))
     m.add(b.trouser(.66, 1.02, lambda t, a: lace if t < .69 else shoe, lambda t: .012+.006*(t < .69), cuts=(.69,), steps=12), b.shoe(shoe, vio2, .96, 1.9))
     for t in (.74, .80, .86): m.add(b.trouser(t, t+.018, vio, .020, steps=3))
     # bodice: black with a white front, violet lacing, high ruffled collar
@@ -108,7 +108,7 @@ def elin(kid, F):
     m.add(sheet(np.array([[b.hp(np.sin(a)*(.47+.10*t+.014*np.cos(a*17)*t), 1.04-.44*t-.10*(1-np.cos(a)), np.cos(a)*(.16+.44*t**.6+.014*np.cos(a*17)*t)+.03) for a in An] for t in T]), net, W2, 11, c))
     # what the Merge took: a cracked cheek and splinters drifting off
     m.add(E.shards(b.hp(-.64, 1.10, -.16), 7, .26*H, .050*H, [hair, hair2, glow], 'Head', 14), E.crack(b, [b.hp(-.30, .60, .29), b.hp(-.25, .52, .345), b.hp(-.28, .42, .33), b.hp(-.22, .32, .36), b.hp(-.24, .22, .33)], 'Head', .0035, glow))
-    return b, m, F(1, w=.215, h=.140, iris='#8a5cff', dark='#3b2080', light='#e0d0ff', browc='#5c4494', shade='#b39ad2', lash='#1f1630', mouth=.72, blush='#c79aff', lip='#8d5aa8', lid=.94, hollow=.10, nose=.85, open=1.)
+    return b, m, F(1, w=.198, h=.142, iris='#8a5cff', dark='#3b2080', light='#dccbff', browc='#5c4494', shade='#c9b2e0', lash='#1f1630', mouth=.80, blush='#d79aff', lip='#a274b8', mline='#6a4080', slant=.14, lid=.96, nose=.85, brow=8, browtilt=-.02, ex=.172)
 
 def clips(cl):
     """Her own set: small, careful movements that set the skirt, curls and veil swinging."""

@@ -1,6 +1,6 @@
 """Draws the face texture sheets as SVG: 12 tiles, 4x3. The shader takes the part above the nostrils (eyes, brows) from one tile
 and the part below (mouth) from another, so blinking, looking and talking combine with any expression.
-Coordinates match the head UVs (x+.5, .95-y in head units). Nose, cheeks and lips are painted as hard-edged planes."""
+Coordinates match the head UVs (x+.5, .95-y in head units). The face itself stays clean: fine lash lines, a nose-tip shadow, a thin mouth."""
 import json, subprocess, os, tempfile
 S = 1024; COLS, ROWS = 4, 3; PX = 768
 #        0          1        2       3         4        5        6       7         8         9        10       11
@@ -10,76 +10,67 @@ X = lambda x: (x+.5)*S
 Y = lambda y: (.95-y)*S
 def P(*pts): return ' '.join(f'{X(x):.1f} {Y(y):.1f}' for x, y in pts)
 
+def grad(i, stops, r=None): return f'<linearGradient id="{i}" x1="0" y1="0" x2="0" y2="1">'+''.join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops)+'</linearGradient>'
+
 def eye(f, e, side):
-    """One eye, drawn with the outer corner towards +x; the caller mirrors it. side: +1 or -1, for glances."""
-    w, h = f['w']*S*1.04, f['h']*S*f.get('open', .92); iris, dark, light = f['iris'], f['dark'], f['light']; lash = f.get('lash', '#15121a'); tilt = f.get('tilt', .12)+.05; skin = f['shade']; fem = f.get('fem', 0); o = ''
-    up = {'angry': .74, 'hurt': .60, 'closed': 0, 'smile': .78, 'shout': 1.06, 'half': .34, 'smirk': .68, 'wide': 1.16, 'sad': .74}.get(e, f.get('lid', .84)); lo = {'angry': .82, 'hurt': .78, 'smile': .62, 'smirk': .74, 'half': .92, 'wide': 1.08}.get(e, 1.)
-    xi, xo = -w*.53, w*.50; yi, yo = h*.20, -h*(.04+tilt)+(1-min(up, 1))*h*.22; top = -h*.60*up+(1-min(up, 1))*h*.16; bot = h*.44*lo; px = -w*.10
-    # brow: a tapered blade with a hard arch
-    bw = f.get('brow', 13)*1.12; by = -h*f.get('browy', 1.06)*1.02-4; ang = {'angry': .40, 'hurt': -.30, 'closed': -.02, 'smile': -.06, 'shout': .26, 'smirk': .12 if side > 0 else -.16, 'wide': -.14, 'sad': -.34}.get(e, .07); dy = {'angry': h*.20, 'hurt': h*.02, 'closed': h*.07, 'smile': -h*.05, 'shout': -h*.02, 'smirk': -h*.16 if side < 0 else h*.10, 'wide': -h*.24, 'sad': 0}.get(e, 0)
-    b0 = (xi-w*.03, by+dy+ang*h*.9); b1 = (w*.20, by+dy-h*.20-ang*h*.22); b2 = (xo*1.24, by+dy+h*.02-ang*h*.5)
-    o += f'<path d="M{b0[0]:.1f} {b0[1]-bw*.55:.1f} L{b1[0]:.1f} {b1[1]-bw*.62:.1f} L{b2[0]:.1f} {b2[1]:.1f} L{b1[0]-w*.03:.1f} {b1[1]+bw*.50:.1f} L{b0[0]+5:.1f} {b0[1]+bw*.72:.1f}Z" fill="{f["browc"]}" stroke="{f["browc"]}" stroke-width="2" stroke-linejoin="round"/>'
-    # socket plane between brow and lid
-    o += f'<path d="M{xi-w*.04:.1f} {yi-h*.12:.1f} L{xi+w*.10:.1f} {by+h*.44:.1f} L{px:.1f} {min(top, -h*.30)-h*.16:.1f} Q{w*.25:.1f} {min(top, -h*.3)-h*.12:.1f} {xo*1.05:.1f} {yo-h*.20:.1f} L{xo:.1f} {yo:.1f} Q{w*.2:.1f} {top:.1f} {px:.1f} {top:.1f} Q{xi*.8:.1f} {top*.6:.1f} {xi:.1f} {yi:.1f}Z" fill="{skin}" opacity=".36"/>'
-    wing = .17+.08*fem
+    """One eye, drawn with the outer corner towards +x; the caller mirrors it. side: +1 or -1, for glances.
+    An almond with a fine tapered lash line; the lids cut into a large iris at top and bottom."""
+    w, h = f['w']*S, f['h']*S; iris, dark, light = f['iris'], f['dark'], f['light']; lash = f.get('lash', '#1c1620'); skin = f['shade']; fem = f.get('fem', 0); sl = f.get('slant', .16); o = ''; cid = f'e{EYES.index(e)}{"a" if side > 0 else "b"}'
+    up = {'angry': .80, 'hurt': .62, 'closed': 0, 'smile': .82, 'shout': 1.06, 'half': .42, 'smirk': .76, 'wide': 1.16, 'sad': .84}.get(e, 1.)*f.get('lid', 1.); lo = {'angry': .88, 'hurt': .80, 'smile': .74, 'smirk': .84, 'wide': 1.05}.get(e, 1.)
+    bot = h*.46*lo; top = bot-(bot+h*.52)*up; xi, xo = -w*.50, w*.50; yi = h*.20; yo = -h*sl+(bot*.35+h*sl)*(1-min(up, 1))
+    # brow: a thin stroke, widest near the nose, sitting close to the eye
+    bw = f.get('brow', 9); by = -h*.52-f.get('gap', .040)*S; ang = {'angry': .17, 'hurt': -.15, 'smile': -.02, 'shout': .13, 'smirk': .06 if side > 0 else -.07, 'wide': -.05, 'sad': -.15}.get(e, f.get('browtilt', .04))*w; dy = {'angry': h*.20, 'hurt': h*.05, 'closed': h*.10, 'shout': h*.02, 'smirk': -h*.14 if side < 0 else h*.10, 'wide': -h*.18}.get(e, 0)
+    a, b, c = (xi-w*.02, by+dy+ang), (w*.16, by+dy-h*.10-ang*.35), (xo*1.20, by+dy+h*.10-ang*.55)
+    o += f'<path d="M{a[0]:.1f} {a[1]-bw*.5:.1f} Q{b[0]-w*.16:.1f} {b[1]-bw*.45:.1f} {b[0]:.1f} {b[1]-bw*.40:.1f} T{c[0]:.1f} {c[1]:.1f} Q{b[0]+w*.14:.1f} {b[1]+bw*.50:.1f} {b[0]-w*.04:.1f} {b[1]+bw*.62:.1f} T{a[0]+3:.1f} {a[1]+bw*.5:.1f}Z" fill="{f["browc"]}"/>'
+    wing = .09+.05*fem; th = h*(.115+.035*fem)*f.get('lashw', 1.)
     if e == 'closed':
-        o += f'<path d="M{xi:.1f} {h*.20:.1f} Q{-w*.05:.1f} {h*.50:.1f} {xo:.1f} {h*.08:.1f} L{xo+w*wing:.1f} {-h*.04:.1f} L{xo+w*.02:.1f} {h*.20:.1f} Q{-w*.02:.1f} {h*.70:.1f} {xi:.1f} {h*.20:.1f}Z" fill="{lash}"/>'
-        for q in range(1+2*fem): o += f'<path d="M{xo*(.50+.2*q):.1f} {h*(.38-.10*q):.1f} l{w*.12:.1f} {h*.12:.1f} l{-w*.01:.1f} {-h*.17:.1f}Z" fill="{lash}"/>'
-        return o
-    lid = f'M{xi:.1f} {yi:.1f} Q{xi*.80:.1f} {top*.72:.1f} {px:.1f} {top:.1f} Q{w*.26:.1f} {top*1.02:.1f} {xo:.1f} {yo:.1f}'; shape = lid+f' Q{w*.44:.1f} {bot*.80:.1f} {w*.20:.1f} {bot:.1f} Q{-w*.22:.1f} {bot*1.14:.1f} {xi:.1f} {yi:.1f}Z'
-    cid = f'c{EYES.index(e)}{"a" if side > 0 else "b"}'
-    o += f'<clipPath id="{cid}"><path d="{shape}"/></clipPath><path d="{shape}" fill="{f.get("white", "#fbf8f6")}"/><g clip-path="url(#{cid})">'
-    ir, ih = h*.465*f.get('irisw', 1.), h*.545; gaze = {'look_l': w*.17, 'look_r': -w*.17}.get(e, 0)*side; ix, iy = -w*.03+gaze, -h*.06
-    if e in ('hurt', 'shout', 'wide'): ir *= .84; ih *= .84
-    o += f'<ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{ir:.1f}" ry="{ih:.1f}" fill="{dark}"/><ellipse cx="{ix:.1f}" cy="{iy+ih*.05:.1f}" rx="{ir*.84:.1f}" ry="{ih*.84:.1f}" fill="{iris}"/>'
-    o += f'<path d="M{ix-ir*.84:.1f} {iy+ih*.02:.1f} A{ir*.84:.1f} {ih*.88:.1f} 0 0 1 {ix+ir*.84:.1f} {iy+ih*.02:.1f} L{ix+ir*.30:.1f} {iy+ih*.16:.1f} L{ix-ir*.30:.1f} {iy+ih*.16:.1f}Z" fill="{dark}" opacity=".72"/>'
-    o += f'<path d="M{ix-ir*.62:.1f} {iy+ih*.42:.1f} L{ix:.1f} {iy+ih*.30:.1f} L{ix+ir*.62:.1f} {iy+ih*.42:.1f} Q{ix:.1f} {iy+ih*.98:.1f} {ix-ir*.62:.1f} {iy+ih*.42:.1f}Z" fill="{light}"/><ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{ir*.30:.1f}" ry="{ih*.36:.1f}" fill="#0d0a12"/>'
-    o += f'<path d="{lid} L{xo:.1f} {yo+h*.20:.1f} Q{w*.24:.1f} {top+h*.24:.1f} {px:.1f} {top+h*.23:.1f} Q{xi*.7:.1f} {top*.7+h*.20:.1f} {xi:.1f} {yi+h*.06:.1f}Z" fill="#5a4a7c" opacity=".50"/></g>'
-    o += f'<path d="M{ix-ir*.72:.1f} {iy-ih*.30:.1f} L{ix-ir*.30:.1f} {iy-ih*.62:.1f} L{ix-ir*.10:.1f} {iy-ih*.28:.1f} L{ix-ir*.46:.1f} {iy-ih*.08:.1f}Z" fill="#fff" clip-path="url(#{cid})"/><circle cx="{ix+ir*.44:.1f}" cy="{iy+ih*.36:.1f}" r="{ir*.12:.1f}" fill="#fff" clip-path="url(#{cid})"/>'
-    # upper lash: a blade that thickens outwards and ends in a point
-    th = h*(.16+.05*fem)
-    o += f'<path d="M{xi-w*.05:.1f} {yi+h*.07:.1f} Q{xi*.84:.1f} {top*.74-th*.55:.1f} {px:.1f} {top-th*.80:.1f} Q{w*.28:.1f} {top*1.02-th*1.05:.1f} {xo+w*wing:.1f} {yo-h*(.15+.07*fem):.1f} L{xo+w*.035:.1f} {yo+h*.15:.1f} Q{w*.30:.1f} {top*.98+th*.30:.1f} {px:.1f} {top+th*.10:.1f} Q{xi*.74:.1f} {top*.68+th*.1:.1f} {xi-w*.05:.1f} {yi+h*.07:.1f}Z" fill="{lash}"/>'
-    if fem: o += f'<path d="M{xo*.80:.1f} {yo-h*.12:.1f} L{xo+w*.25:.1f} {yo-h*.36:.1f} L{xo*1.02:.1f} {yo-h*.02:.1f}Z" fill="{lash}"/>'
-    o += f'<path d="M{xo*.98:.1f} {yo+h*.14:.1f} Q{w*.42:.1f} {bot*.84:.1f} {w*.18:.1f} {bot*1.02:.1f} L{-w*.06:.1f} {bot*1.10:.1f} L{w*.20:.1f} {bot*1.14:.1f} Q{w*.46:.1f} {bot*.96:.1f} {xo*.98:.1f} {yo+h*.14:.1f}Z" fill="{lash}"/><path d="M{xi-w*.05:.1f} {yi+h*.07:.1f} L{xi+w*.10:.1f} {yi+h*.13:.1f} L{xi+w*.03:.1f} {yi:.1f}Z" fill="{lash}"/>'
-    cy = -h*.18*max(0, up-.3); o += f'<path d="M{xi*.72:.1f} {top-th*.9+cy*.5:.1f} Q{w*.16:.1f} {top-th*1.3+cy:.1f} {xo*.96:.1f} {yo-h*.34:.1f}" fill="none" stroke="{f.get("line", "#3a1620")}" stroke-opacity=".55" stroke-width="{h*.04:.1f}" stroke-linecap="round"/>'
-    return o
+        o += f'<path d="M{xi:.1f} {h*.24:.1f} Q{-w*.08:.1f} {h*.50:.1f} {xo:.1f} {h*.14:.1f} L{xo+w*wing:.1f} {h*.04:.1f} Q{w*.18:.1f} {h*.60:.1f} {-w*.10:.1f} {h*.52:.1f} Q{xi*.7:.1f} {h*.44:.1f} {xi:.1f} {h*.24:.1f}Z" fill="{lash}"/>'
+        if fem: o += f'<path d="M{w*.34:.1f} {h*.33:.1f} l{w*.13:.1f} {h*.10:.1f} l{-w*.04:.1f} {-h*.17:.1f}Z" fill="{lash}"/>'
+        return o+f'<path d="M{xi*.6:.1f} {h*.06:.1f} Q0 {h*.16:.1f} {xo*.7:.1f} {-h*.04:.1f}" fill="none" stroke="{skin}" stroke-width="3" stroke-linecap="round"/>'
+    px = -w*.10; lid = f'M{xi:.1f} {yi:.1f} C{xi*.86:.1f} {yi+(top-yi)*.62:.1f} {px-w*.20:.1f} {top:.1f} {px:.1f} {top:.1f} C{w*.18:.1f} {top:.1f} {w*.38:.1f} {top+(yo-top)*.46:.1f} {xo:.1f} {yo:.1f}'
+    shape = lid+f' C{w*.46:.1f} {bot*.62:.1f} {w*.26:.1f} {bot:.1f} {w*.04:.1f} {bot:.1f} C{-w*.22:.1f} {bot:.1f} {-w*.38:.1f} {bot*.86:.1f} {xi:.1f} {yi:.1f}Z'
+    o += f'<clipPath id="{cid}"><path d="{shape}"/></clipPath>'+grad('g'+cid, ((0, dark, 1), (.42, iris, 1), (1, light, 1)))+f'<path d="{shape}" fill="{f.get("white", "#f7f4f4")}"/><g clip-path="url(#{cid})">'
+    ih = h*.60; ir = ih*f.get('irisw', .84); gaze = {'look_l': w*.15, 'look_r': -w*.15}.get(e, 0)*side; ix, iy = -w*.015+gaze, -h*.085
+    if e in ('shout', 'wide', 'hurt'): ir *= .88; ih *= .88
+    o += f'<ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{ir:.1f}" ry="{ih:.1f}" fill="{dark}"/><ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{ir*.88:.1f}" ry="{ih*.90:.1f}" fill="url(#g{cid})"/><ellipse cx="{ix:.1f}" cy="{iy-ih*.02:.1f}" rx="{ir*.34:.1f}" ry="{ih*.40:.1f}" fill="{dark}"/><ellipse cx="{ix:.1f}" cy="{iy-ih*.02:.1f}" rx="{ir*.24:.1f}" ry="{ih*.30:.1f}" fill="#0e0a12"/>'
+    o += f'<path d="M{ix-ir*.60:.1f} {iy+ih*.38:.1f} Q{ix:.1f} {iy+ih*1.02:.1f} {ix+ir*.60:.1f} {iy+ih*.38:.1f} Q{ix:.1f} {iy+ih*.70:.1f} {ix-ir*.60:.1f} {iy+ih*.38:.1f}Z" fill="{light}" opacity=".75"/>'
+    o += f'<path d="{lid} L{xo:.1f} {yo+h*.10:.1f} C{w*.36:.1f} {top+(yo-top)*.46+h*.20:.1f} {w*.18:.1f} {top+h*.24:.1f} {px:.1f} {top+h*.24:.1f} C{px-w*.18:.1f} {top+h*.22:.1f} {xi*.84:.1f} {yi+(top-yi)*.5+h*.14:.1f} {xi:.1f} {yi:.1f}Z" fill="#4a3a66" opacity=".38"/></g>'     # the lid's shadow
+    o += f'<ellipse cx="{ix-ir*.40:.1f}" cy="{iy-ih*.34:.1f}" rx="{ir*.22:.1f}" ry="{ih*.20:.1f}" fill="#fff" clip-path="url(#{cid})"/><ellipse cx="{ix+ir*.40:.1f}" cy="{iy+ih*.40:.1f}" rx="{ir*.10:.1f}" ry="{ih*.09:.1f}" fill="#fff" opacity=".9" clip-path="url(#{cid})"/>'
+    # upper lash line: hair thin at the nose, fullest past the middle, a short point at the outer corner
+    o += f'<path d="M{xi-w*.015:.1f} {yi+h*.03:.1f} C{xi*.88:.1f} {yi+(top-yi)*.66-th*.10:.1f} {px-w*.20:.1f} {top-th*.55:.1f} {px:.1f} {top-th*.62:.1f} C{w*.20:.1f} {top-th*.80:.1f} {w*.42:.1f} {top+(yo-top)*.40-th*.95:.1f} {xo+w*wing:.1f} {yo-h*(.05+.05*fem):.1f} L{xo:.1f} {yo+h*.10:.1f} C{w*.38:.1f} {top+(yo-top)*.50+th*.35:.1f} {w*.18:.1f} {top+th*.38:.1f} {px:.1f} {top+th*.34:.1f} C{px-w*.19:.1f} {top+th*.26:.1f} {xi*.86:.1f} {yi+(top-yi)*.60+th*.10:.1f} {xi-w*.015:.1f} {yi+h*.03:.1f}Z" fill="{lash}"/>'
+    if fem:
+        for q, l in ((.30, .8), (.42, 1.)): x0 = w*q; y0 = top+(yo-top)*((q+.1)/.6)**1.6-th*.5; o += f'<path d="M{x0-w*.05:.1f} {y0-h*.01:.1f} L{x0+w*.10*l:.1f} {y0-h*.15*l:.1f} L{x0+w*.04:.1f} {y0+h*.05:.1f}Z" fill="{lash}"/>'
+    o += f'<path d="M{xo*.96:.1f} {yo+h*.14:.1f} C{w*.44:.1f} {bot*.70:.1f} {w*.28:.1f} {bot*1.02:.1f} {w*.02:.1f} {bot*1.03:.1f}" fill="none" stroke="{lash}" stroke-width="{2.4+1.0*fem:.1f}" stroke-linecap="round" opacity=".85"/><path d="M{w*.02:.1f} {bot*1.03:.1f} Q{-w*.24:.1f} {bot*1.03:.1f} {xi*.80:.1f} {bot*.74:.1f}" fill="none" stroke="{f.get("line", skin)}" stroke-width="2" opacity=".55" stroke-linecap="round"/>'
+    return o+f'<path d="M{xi*.60:.1f} {top-h*.06-th*.5:.1f} Q{w*.10:.1f} {top-h*.20-th*.6:.1f} {xo*.92:.1f} {yo-h*.24-th*.3:.1f}" fill="none" stroke="{f.get("line", skin)}" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/>'
 
 def mouth(f, e):
-    """Upper lip in shadow, lower lip lit, a hard line between them, and a shadow under the lower lip."""
-    c = f.get('line', '#3a1620'); sh = f['shade']; up = f.get('lip', sh); op = .95 if f.get('lip') else .55; W = f.get('mouth', 1.)*.076; y = .197
-    sub = f'<path d="M{P((-.040, .146), (0, .139), (.040, .146), (.020, .126), (-.020, .126))}Z" fill="{sh}" opacity=".60"/>'
-    def lips(pts, drop=.026, rise=.020, bow=.006, lowop=1.):
-        """pts: mouth line from left to right."""
-        L, M, R = pts[0], pts[len(pts)//2], pts[-1]; q = [(L[0]*.45, M[1]+rise), (-.008, M[1]+rise-.001), (0, M[1]+rise-bow), (.008, M[1]+rise-.001), (R[0]*.45, M[1]+rise)]; d = [(R[0]*.55, M[1]-drop*.86), (0, M[1]-drop), (L[0]*.55, M[1]-drop*.86)]
-        return f'<path d="M{P(L, *q, R, *reversed(pts))}Z" fill="{up}" opacity="{op}" stroke="{up}" stroke-width="3" stroke-linejoin="round"/><path d="M{P(*pts, *d)}Z" fill="{up}" opacity="{op*.62*lowop:.2f}"/><path d="M{P((-.016, M[1]-drop*.34), (.012, M[1]-drop*.30), (.008, M[1]-drop*.58), (-.012, M[1]-drop*.58))}Z" fill="#fff" opacity=".42"/>'
-    def line(pts, w=7): return f'<path d="M{P(pts[0])} L{P(*pts[1:])}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
-    def corner(x, y, s): return f'<path d="M{P((x, y), (x+.013*s, y+.010), (x+.006*s, y-.006))}Z" fill="{c}"/>'
-    if e in ('neutral', 'closed'): p = [(-W, y+.001), (-W*.45, y+.001), (0, y-.003), (W*.45, y+.001), (W, y+.002)]; return sub+lips(p)+line(p)+corner(W, y+.002, .7)+corner(-W, y+.001, -.7)
-    if e == 'smile': p = [(-W*1.18, y+.014), (-W*.55, y), (0, y-.006), (W*.55, y), (W*1.20, y+.016)]; return sub+lips(p, .024, .018)+line(p)+corner(W*1.20, y+.016, 1.2)+corner(-W*1.18, y+.014, -1.2)
-    if e == 'smirk': p = [(-W*.95, y-.003), (-W*.4, y-.003), (0, y-.002), (W*.6, y+.005), (W*1.24, y+.021)]; return sub+lips(p, .024, .019)+line(p)+corner(W*1.24, y+.021, 1.5)
-    if e == 'sad': p = [(-W*.9, y-.012), (-W*.4, y-.001), (0, y+.001), (W*.4, y-.001), (W*.9, y-.012)]; return sub+lips(p)+line(p)
-    a, b, tt, tng = {'angry': (.016, .020, 1, 0), 'hurt': (.010, .026, 1, 0), 'shout': (.030, .066, 1, 1), 'ah': (.010, .034, 1, 1), 'oh': (.016, .034, 0, 0), 'ee': (.010, .022, 1, 0)}[e]; w = W*{'angry': .95, 'hurt': .86, 'shout': 1.12, 'ah': .86, 'oh': .52, 'ee': 1.10}[e]; s = {'angry': -.008, 'hurt': -.006, 'ee': .008}.get(e, .004)
-    o = f'M{P((-w, y+s), (-w*.55, y+a), (w*.55, y+a), (w, y+s), (w*.62, y-b), (-w*.62, y-b))}Z'; lw = lambda q, d: (q[0]*1.10, q[1]+d)
-    out = sub.replace('opacity', f'transform="translate(0 {max(0, b-.026)*S:.0f})" opacity')+f'<path d="M{P((-w*1.07, y+s), (-w*.50, y+a+.017), (-.008, y+a+.018), (0, y+a+.012), (.008, y+a+.018), (w*.50, y+a+.017), (w*1.07, y+s), (w*.66, y-b-.020), (-w*.66, y-b-.020))}Z" fill="{up}" opacity="{op}"/><path d="{o}" fill="#5c1426" stroke="{c}" stroke-width="6" stroke-linejoin="round"/>'
-    if tt: out += f'<path d="M{P((-w*.86, y+s*.9), (-w*.5, y+a-.003), (w*.5, y+a-.003), (w*.86, y+s*.9), (w*.62, y+a-.020), (-w*.62, y+a-.020))}Z" fill="#fff"/>'
-    if e in ('angry', 'ee'): out += f'<path d="M{P((-w*.58, y-b+.003), (w*.58, y-b+.003), (w*.70, y-b+.016), (-w*.70, y-b+.016))}Z" fill="#f1e6ea"/>'
-    if tng: out += f'<path d="M{P((-w*.46, y-b+.003), (0, y-b+.026), (w*.46, y-b+.003))}Z" fill="#d8596a" stroke="#d8596a" stroke-width="6" stroke-linejoin="round"/>'
-    return out
+    """A thin closed line with a hint of lower lip; small shapes for the open ones."""
+    c = f.get('mline', '#6d3038'); sh = f['shade']; tint = f.get('lip'); W = f.get('mouth', 1.)*.060; y = f.get('my', .128); q = lambda p, k, r: f'M{P(p)} Q{P(k, r)}'
+    low = f'<path d="M{P((-.024, y-.028))} Q{P((0, y-.022), (.024, y-.028))} Q{P((0, y-.040), (-.024, y-.028))}Z" fill="{sh}" opacity=".55"/>'
+    def line(a, m, b, w=4.6): return (f'<path d="M{P(a)} Q{P((a[0]*.4, m+.013), (0, m+.007))} Q{P((b[0]*.4, m+.013), b)} Q{P((0, m-.030), a)}Z" fill="{tint}" opacity=".50"/>' if tint else '')+f'<path d="M{P(a)} Q{P((a[0]*.45, m), (0, m-.002))} T{P(b)}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/>'
+    if e in ('neutral', 'closed'): return low+line((-W, y+.001), y, (W, y+.001))
+    if e == 'smile': return low+line((-W*1.12, y+.012), y-.005, (W*1.12, y+.012))
+    if e == 'smirk': return low+line((-W*.9, y-.002), y-.001, (W*1.2, y+.016))
+    if e == 'sad': return low+line((-W*.85, y-.007), y+.003, (W*.85, y-.007))
+    a, b, w, s, teeth = {'angry': (.011, .016, .80, -.004, 1), 'hurt': (.007, .020, .66, -.004, 0), 'shout': (.018, .052, .92, .002, 1), 'ah': (.007, .028, .72, .003, 1), 'oh': (.009, .022, .40, 0, 0), 'ee': (.007, .014, .86, .005, 1)}[e]; w = W*w; n = e+str(int(W*1e4))
+    d = f'M{P((-w, y+s))} C{P((-w*.6, y+a), (-w*.3, y+a), (0, y+a*.9))} C{P((w*.3, y+a), (w*.6, y+a), (w, y+s))} C{P((w*.86, y-b*.7), (w*.50, y-b), (0, y-b))} C{P((-w*.50, y-b), (-w*.86, y-b*.7), (-w, y+s))}Z'
+    o = f'<clipPath id="m{n}"><path d="{d}"/></clipPath><path d="{d}" fill="#6a2430"/><g clip-path="url(#m{n})">'
+    if teeth: o += f'<path d="M{P((-w, y+a+.01), (w, y+a+.01), (w*.9, y+a-.011), (-w*.9, y+a-.011))}Z" fill="#fbf7f5"/>'
+    if b > .025: o += f'<ellipse cx="{X(0)}" cy="{Y(y-b-.004):.1f}" rx="{w*.62*S:.1f}" ry="{b*.55*S:.1f}" fill="#c9606a"/>'
+    return o+f'</g><path d="{d}" fill="none" stroke="{c}" stroke-width="3.6" stroke-linejoin="round"/>'+f'<path d="M{P((-.020, y-b-.018))} Q{P((0, y-b-.013), (.020, y-b-.018))} Q{P((0, y-b-.028), (-.020, y-b-.018))}Z" fill="{sh}" opacity=".5"/>'
 
 def planes(f):
-    """Nose, cheek and jaw shadows, the same in every tile."""
-    sh = f['shade']; c = f.get('line', '#3a1620'); n = f.get('nose', 1.); hi = f.get('shine', '#ffffff'); ch = f.get('hollow', .34); o = ''
-    o += f'<path d="M{P((.030, .500), (.020, .450), (.017, .392), (.030, .350), (.056*n, .322), (.052*n, .302), (.020, .296), (.010, .330), (.006, .392), (.008, .450))}Z" fill="{sh}" opacity=".62"/>'          # shaded side of the bridge
-    o += f'<path d="M{P((-.050*n, .304), (-.024, .312), (0, .304), (.024, .312), (.052*n, .304), (.030, .290), (0, .282), (-.030, .290))}Z" fill="{sh}" opacity=".80"/>'                                    # under the tip
-    o += f'<path d="M{P((-.036*n, .306), (-.018, .302), (-.024, .296))}Z M{P((.036*n, .306), (.018, .302), (.024, .296))}Z" fill="{c}" opacity=".85"/><path d="M{P((.054*n, .326))} Q{P((.066*n, .310), (.050*n, .298))}" fill="none" stroke="{c}" stroke-opacity=".70" stroke-width="5" stroke-linecap="round"/><path d="M{P((-.053*n, .320))} Q{P((-.062*n, .309), (-.049*n, .299))}" fill="none" stroke="{c}" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>'
-    o += f'<path d="M{P((-.010, .352), (.004, .356), (.006, .334), (-.008, .332))}Z M{P((-.008, .47), (.001, .47), (.000, .385), (-.006, .385))}Z" fill="{hi}" opacity=".50"/>'
-    for s in (1, -1): o += f'<path d="M{P((.420*s, .400), (.318*s, .318), (.232*s, .232), (.214*s, .160), (.262*s, .120), (.420*s, .100))}Z" fill="{sh}" opacity="{ch*(1 if s > 0 else .55):.2f}"/><path d="M{P((.205*s, .345), (.300*s, .372), (.318*s, .352), (.232*s, .322))}Z" fill="{hi}" opacity=".16"/>'
-    o += f'<path d="M{P((-.006, .262), (.007, .262), (.010, .226), (-.008, .226))}Z" fill="{sh}" opacity=".45"/><path d="M{P((-.060, .040), (0, .026), (.060, .040), (.110, .010), (-.110, .010))}Z" fill="{sh}" opacity=".45"/>'
+    """What every tile shares: a small shadow under the nose tip, a little colour on the cheeks, the fringe's shadow."""
+    sh = f['shade']; n = f.get('nose', 1.); ny = f.get('ny', .222); o = ''
+    o += f'<path d="M{P((-.016*n, ny-.006), (.004, ny-.003), (.021*n, ny-.004), (.011, ny-.019), (-.004, ny-.021))}Z" fill="{sh}" opacity=".85" stroke="{sh}" stroke-width="3" stroke-linejoin="round"/>'
+    o += f'<path d="M{P((.006, ny+.066))} Q{P((.015, ny+.030), (.022*n, ny+.002))} L{P((.008, ny+.004))}Z" fill="{sh}" opacity=".34"/>'
+    if f.get('fringe'):      # zigzag shadow under the fringe
+        y = f['fringe']; rg = [(.37, .030), (.27, -.030), (.21, .035), (.13, -.022), (.05, .030), (-.03, -.034), (-.10, .026), (-.19, -.026), (-.25, .030), (-.31, -.030), (-.37, .020)]; o += f'<path d="M{P((-.5, .94), (.5, .94), (.5, y+.03))} L{P(*[(x, y+d) for x, d in rg], (-.5, y+.03))}Z" fill="{sh}" opacity=".55"/>'
     return o
 
 def tile(f, i):
-    ex, ey = f.get('ex', .168), f.get('ey', .425); e = EYES[i]; o = planes(f)+f.get('under', '')
-    if f.get('blush'): o += ''.join(f'<path d="M{P((s*.150, .300), (s*.285, .322), (s*.275, .286), (s*.165, .272))}Z" fill="{f["blush"]}" opacity=".32"/>' for s in (-1, 1))
+    ex, ey = f.get('ex', .168), f.get('ey', .405); e = EYES[i]; o = planes(f)+f.get('under', '')
+    if f.get('blush'): o += f'<radialGradient id="bl"><stop offset="0" stop-color="{f["blush"]}" stop-opacity=".34"/><stop offset="1" stop-color="{f["blush"]}" stop-opacity="0"/></radialGradient>'+''.join(f'<ellipse cx="{X(s*.205):.0f}" cy="{Y(.285):.0f}" rx="78" ry="44" fill="url(#bl)"/>' for s in (-1, 1))
     o += f'<g transform="translate({X(ex)} {Y(ey)})">{eye(f, e, 1)}</g><g transform="translate({X(-ex)} {Y(ey)}) scale(-1 1)">{eye({**f, "iris": f.get("iris2", f["iris"]), "light": f.get("light2", f["light"]), "dark": f.get("dark2", f["dark"])}, e, -1)}</g>'
     return o+mouth(f, MOUTH[i])+f.get('over', '')
 

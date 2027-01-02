@@ -28,7 +28,7 @@ def folk_clips():
 def base(b, m, top=COAT, fem=False, legs=LEG, legoff=.010, short=False, leg0=-.10):
     # leg0: where the leg starts (0 hip, 1 ankle); skirted bodies hide the part that would push through the cloth
     if leg0 > 0: b.coat_push = 1.12
-    m.add(b.head_part(SKIN, .92 if fem else 1.04, lips=1.2 if fem else .9), b.neck_part(SKIN), b.ears(SKIN), b.torso(1.0, 1.455, top, .006), b.torso(.845, 1.05, legs, .008 if leg0 < 0 else -.012), b.hand_parts(SKIN, SKIN)); m.add(b.trouser(leg0, .56 if short else .98, legs, lambda t: legoff+.012*smooth(t, .3, .9)), b.shoe(SHOE, DARK, .98, 1.1))
+    m.add(b.head_part(SKIN, .92 if fem else 1.04), b.neck_part(SKIN), b.ears(SKIN), b.torso(1.0, 1.455, top, .006), b.torso(.845, 1.05, legs, .008 if leg0 < 0 else -.012), b.hand_parts(SKIN, SKIN)); m.add(b.trouser(leg0, .56 if short else .98, legs, lambda t: legoff+.012*smooth(t, .3, .9)), b.shoe(SHOE, DARK, .98, 1.1))
     if short: m.add(b.trouser(.5, 1.0, SKIN, 0), b.trouser(.88, 1.02, PALE, .008, steps=4))
 def short_hair(b, m, seed, L=.42, lift=.07, line=.50, mat=HR): m.add(b.scalp(mat, line=line, back=-.52), b.hair_field(mat, 34, L, .29, .055, seed=seed, lift=lift, droop=.35, jitter=.2, hang=.4, front_cut=.2), fringe(b, mat, seed))
 def fringe(b, mat, seed, lo=.52, n=7, w=.18, part=.05):
@@ -39,8 +39,10 @@ def long_hair(b, m, low, flare=.06, mat=HR, seed=3, n=17, back=-.55):
     R = []; rg = np.random.default_rng(seed)
     for i, a in enumerate(np.radians(np.linspace(62, 298, n))): s, c = np.sin(a), np.cos(a); j = rg.uniform(-.05, .05); R.append(((s*.26, .88, c*.28-.05), (s*.46, .48, c*.50-.05), (s*(.43+flare), low+j, c*(.46+flare)-.05), .25, .07))
     m.add(b.scalp(mat, line=.50, back=back), locks(b, R, [mat, HR2], b.headh, b.hp(0, .5, -.04), peak=.55, root=.7, tip=.25))
-def beard(b, m, mat=HR): m.add(locks(b, [((x, .22-.1*abs(x), .36-.5*x*x), (x*1.05, .10, .42-.6*x*x), (x*.7, -.07+.3*abs(x), .36-.6*x*x), .15, .05) for x in np.linspace(-.24, .24, 7)], mat, b.headh, b.hp(0, .4, 0), root=.9), locks(b, [((.01*s, .262, .392), (.07*s, .262, .41), (.14*s, .215, .37), .07, .035) for s in (1, -1)], mat, b.headh, b.hp(0, .3, 0), root=.8))
-F = lambda fem=0, **k: {**dict(w=.19, h=.108 if fem else .092, iris='#6b5a48', dark='#2c211c', light='#c8ad8a', browc='#3a2c2c', shade='#9a5f50', brow=9 if fem else 14, browy=1.15, tilt=.11, fem=fem), **k}
+def beard(b, m, mat=HR):
+    A = b.face_at; L = [(A(a, .085+.19*abs(np.sin(np.radians(a)))**4, .006), A(a, .03+.13*np.sin(np.radians(a))**2, .045), (np.sin(np.radians(a))*.24, -.06+.07*np.sin(np.radians(a))**2, np.cos(np.radians(a))*.27+.03), .16, .045) for a in np.linspace(-84, 84, 11)]
+    m.add(locks(b, L, mat, b.headh, b.hp(0, .3, 0), root=.9), locks(b, [(A(1.5*s, .184, .006), A(12*s, .182, .036), A(34*s, .100, .010), .058, .030) for s in (1, -1)], mat, b.headh, b.hp(0, .3, 0), root=.8))
+F = lambda fem=0, **k: {**dict(w=.170 if fem else .156, h=.096 if fem else .076, iris='#6b5a48', dark='#2c211c', light='#c8ad8a', browc='#3a2c2c', shade='#c08a78', brow=9 if fem else 15, slant=.16, lid=.92, fem=fem), **k}
 
 def jacket_man():
     b = Build(1.77, shoulder=1.0, girth=.95, waist=.98); m = Model(); k = b.k; base(b, m, PALE); gap = lambda y: 14+18*smooth(y, 1.2, 1.44)
@@ -63,7 +65,7 @@ def elder():
     for s in (1, -1): R += [((s*.36, .62, .05), (s*.44, .55, -.1), (s*.40, .28, -.14), .20, .08), ((s*.33, .62, -.2), (s*.40, .5, -.34), (s*.30, .22, -.40), .22, .08)]
     R += [((x, .62, -.40), (x, .46, -.52), (x, .18, -.45), .22, .07) for x in (-.18, 0, .18)]; m.add(locks(b, R, [HR, HR2], b.headh, b.hp(0, .45, 0), root=.8), locks(b, [((s*.06, .575, .375), (s*.16, .605, .385), (s*.27, .565, .32), .07, .05) for s in (1, -1)], HR, b.headh, b.hp(0, .5, 0), root=.9)); beard(b, m)
     for s in (1, -1): m.add(torus(b.hp(.165*s, .42, .415), .105*b.headh, .011*b.headh, S(3, .7, 1.), (.25*s, 0, 1), 'Head', 20, 6))
-    return b, m, F(w=.17, h=.075, ey=.43, browc='#00000000')
+    return b, m, F(w=.16, h=.070, browc='#00000000')
 def hoodie():
     b = Build(1.70, shoulder=.96, girth=.92, waist=.95, head=1.04); m = Model(); k = b.k; base(b, m, COAT, legoff=.016); m.add(b.torso(.95, 1.46, lambda y, a: DARK if y < .985 else (TRIM if 1.26 < y < 1.30 else COAT), .030, cuts=(.985, 1.26, 1.30)), b.sleeve(-.07, .98, lambda t, a: DARK if t > .92 else COAT, lambda t: .022+.008*t, cuts=(.92,)), b.trouser(.3, .92, lambda t, a: TRIM if 78 < a < 102 else LEG, .024, k=28)); G = []
     for q, (y, r) in enumerate(((1.43, .115), (1.47, .135), (1.52, .140), (1.55, .125))): an = np.radians(np.linspace(38, 322, 26)); G.append(np.c_[np.sin(an)*r, y-.03*np.cos(an)*-1*0+.02*(np.cos(an) < 0)*q/3, np.cos(an)*r-.03]*k)
@@ -81,11 +83,11 @@ def robe():
     m.add(solid([[b.hp(np.sin(a)*r, y, np.cos(a)*r-.05) for a in np.arange(16)*2*np.pi/16] for y, r in ((1.0, .28), (1.10, .18), (1.13, .02))], HR, 'Head'), lathe(b, b.hp(0, .74, .46), [(0, .07*b.headh), (.03*b.headh, .05*b.headh)], S(3, 1, 1.), 'Head')); m.add(torus(v3(0, 1.465, -.005)*k, .085*k, .024*k, HR2, weights='UpperChest', squash=1.1)); return b, m, F(h=.098)
 def kid(h=1.22, **k): return Build(h, **{**dict(shoulder=.82, hip=.9, girth=.92, waist=1.02, arm=.9, leg=.92, head=1.16, hand=.95, neck=.78, chest=.9), **k})
 def boy():
-    b = kid(); m = Model(); k = b.k; base(b, m, COAT, legoff=.018, short=True); m.add(b.torso(.97, 1.455, lambda y, a: TRIM if 1.20 < y < 1.28 else COAT, .018, cuts=(1.20, 1.28)), b.sleeve(-.07, .42, COAT, .020), b.sleeve(.3, 1.02, SKIN, 0)); short_hair(b, m, 21, .5, .11, .50); return b, m, F(h=.128, w=.205, brow=10, mouth=.85)
+    b = kid(); m = Model(); k = b.k; base(b, m, COAT, legoff=.018, short=True); m.add(b.torso(.97, 1.455, lambda y, a: TRIM if 1.20 < y < 1.28 else COAT, .018, cuts=(1.20, 1.28)), b.sleeve(-.07, .42, COAT, .020), b.sleeve(.3, 1.02, SKIN, 0)); short_hair(b, m, 21, .5, .11, .50); return b, m, F(h=.122, w=.185, brow=10, mouth=.85)
 def girl():
     b = kid(1.18); m = Model(); k = b.k; base(b, m, COAT, True, legoff=-.002, leg0=.36); m.add(b.torso(1.0, 1.45, COAT, .012), b.skirt(1.12, .58, .17, lambda y, d: TRIM if y < .63 else COAT, .014, (0, 360), 44, .010, chains=8, cuts=(.63,), inner=DARK, wave=.012), b.sleeve(-.07, .98, lambda t, a: TRIM if t > .9 else COAT, .012, cuts=(.9,))); m.add(b.scalp(HR, line=.50, back=-.5, off=.045), fringe(b, HR, 31, .50, 8))
     for s in (1, -1): m.add(torus(b.hp(.42*s, .74, -.18), .07*b.headh, .035*b.headh, TRIM, (s, .4, -.3), 'Head', 14, 6), locks(b, [((.40*s, .76, -.18+z), ((.66+x)*s, .74, -.22+z), ((.60+x)*s, .18, -.20+z), .20, .12) for x, z in ((0, .08), (.06, -.05), (-.05, -.14))], HR, b.headh, b.hp(0, .5, 0)))
-    return b, m, F(1, h=.135, w=.21, mouth=.85)
+    return b, m, F(1, h=.130, w=.188, mouth=.85)
 FOLK = dict(jacket=jacket_man, coat=coat_woman, worker=worker, dress=dress_woman, elder=elder, hoodie=hoodie, raincoat=raincoat, robe=robe, boy=boy, girl=girl)
 
 def elin(): import elin as e; return e.elin(kid, F)
