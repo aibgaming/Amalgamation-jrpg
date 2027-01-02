@@ -218,7 +218,7 @@ func _lever(at: Vector3, c: String) -> void:
 		it.enabled = false
 		WorldBridge.set_flag(id)
 		Audio.play_sfx(&"switch_on")
-		Feedback.impact(&"heavy")
+		Feedback.impact(&"heavy_hit")
 		create_tween().set_trans(Tween.TRANS_BACK).tween_property(arm, "rotation:x", -0.7, 0.3)
 		hud.notice("A gate opened")
 		_open_gate("G" if c == "L" else "g"))

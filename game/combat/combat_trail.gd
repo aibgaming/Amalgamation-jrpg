@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	if _delay <= 0.0 and _left > 0.0 and is_instance_valid(_tip) and _tip.is_inside_tree():
 		_left -= delta
 		var hub := (get_parent() as Node3D).global_position + Vector3.UP
-		var outer := _tip.global_position + (_tip.global_position - hub).normalized() * 0.5
+		var outer := _tip.global_position
 		_points.append([outer, outer.lerp(hub, 0.45), 0.0])
 	_mesh.clear_surfaces()
 	if _points.size() < 2:

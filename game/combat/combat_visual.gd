@@ -135,7 +135,11 @@ func play_action(action: StringName, length := 0.0, blend := 0.08) -> void:
 
 func play_move(move: CombatMove) -> void:
 	_hold = move.total
-	_trail.start(move.startup * 0.6, move.active + move.startup * 0.4 + 0.05, _tip())
+	var tip := _trail_source(move)
+	if tip:
+		_trail.start(move.startup * 0.6, move.active + move.startup * 0.4 + 0.05, tip)
+	else:
+		_trail.stop()
 	if _stand_in:
 		_pose_move(move)
 		return
@@ -201,8 +205,15 @@ func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborn
 			return
 
 
-func _tip() -> Node3D:
-	return _weapon_bar if _stand_in else model.socket(&"weapon_tip") as Node3D
+## The point that draws the ribbon: a blade's tip, a fist, or nothing for spells.
+func _trail_source(move: CombatMove) -> Node3D:
+	if _stand_in:
+		return _weapon_bar
+	if move.style.begins_with("cast") or move.kind != CombatMove.Kind.MELEE:
+		return null
+	if move.style.begins_with("punch") or move.style in [&"uppercut", &"slam", &"kick"]:
+		return model.socket(&"hand_l" if move.style == &"punch_l" else &"hand_r")
+	return model.socket(&"weapon_tip")
 
 
 # --- Stand-in poses ----------------------------------------------------------

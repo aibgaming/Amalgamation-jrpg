@@ -7,6 +7,7 @@ var title := ""
 var names: Array[Dictionary] = []
 var splash: Texture2D
 var compact := 0.0
+var camera: Camera3D
 var _t := 0.0
 var _flash := 1.0
 
@@ -55,7 +56,8 @@ func _draw() -> void:
 		UiKit.rot_end(self)
 		for i in names.size():
 			var late := clampf(_t * 2.4 - 0.5 - i * 0.18, 0.0, 1.0)
-			var p: Vector2 = names[i].pos
+			# The tag stays at hip height as its owner walks.
+			var p := camera.unproject_position(names[i].node.global_position + Vector3.UP * 0.95) / get_global_transform_with_canvas().get_scale()
 			var w2 := UiKit.text_width(names[i].name, 32) + 50.0
 			UiKit.shard(self, p + Vector2(-w2 * 0.5, (1.0 - late) * 30.0), Vector2(w2, 44), Color(names[i].color, late * fade))
 			UiKit.text(self, p + Vector2(5, 33 + (1.0 - late) * 30.0), names[i].name, 32, Color(UiKit.INK, late * fade), 1)
