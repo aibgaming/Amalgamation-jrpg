@@ -1,0 +1,7 @@
+shader_type spatial;
+render_mode unshaded, cull_front;
+uniform vec4 color : source_color = vec4(0.03, 0.03, 0.05, 1.0);
+uniform float width = 0.022;
+uniform float dissolve = 0.0;
+void vertex() { VERTEX += NORMAL * width; }
+void fragment() { if (dissolve > 0.02) { discard; } ALBEDO = color.rgb; }
