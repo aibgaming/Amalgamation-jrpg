@@ -26,6 +26,8 @@ func _close(field: Node) -> void:
 
 func test_opens_pauses_and_closes() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	# When this area runs alone, the tree is still being set up here.
+	await get_tree().process_frame
 	var field := _field()
 	await _press(&"menu")
 	check(Menus.is_open() and get_tree().paused, "opens and pauses")
@@ -133,4 +135,31 @@ func test_shop_buys_and_sells() -> void:
 	await _press(&"ui_cancel")
 	await _press(&"ui_cancel")
 	check(closed[0] and not get_tree().paused, "leaves and resumes")
+	_close(field)
+
+
+func test_closing_folds_the_screen_away() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	var field := _field()
+	Menus.open("party")
+	var screen := Menus.pause
+	Menus.close()
+	check(not Menus.is_open() and not get_tree().paused, "the game carries on at once")
+	check(is_instance_valid(screen) and not screen.is_processing_unhandled_input(), "the old screen takes no input")
+	await get_tree().create_timer(0.6).timeout
+	check(not is_instance_valid(screen), "and then it is gone")
+	_close(field)
+
+
+func test_every_hero_stands_in_the_menu() -> void:
+	var field := _field()
+	GameState.active.assign([&"ivo", &"maren", &"bram", &"samira"])
+	GameState.member(&"bram").hp = 1
+	Menus.open("skills")
+	for i in 4:
+		await get_tree().process_frame
+		var live: LivePortrait = Menus.pause._live
+		check_eq(live._now, live._cast[Menus.pause.hero.id], "live figure of %s" % Menus.pause.hero.id)
+		check_eq(live._resting, "hurt" if Menus.pause.hero.id == &"bram" else "auto", "looks how they feel")
+		Menus.pause._turn_hero(1)
 	_close(field)

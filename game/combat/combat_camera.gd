@@ -16,6 +16,7 @@ var yaw := 0.0
 var pitch := -0.32
 
 var _punch := 0.0
+var _rush := 0.0
 ## How far along the line to the wanted spot the camera sits, from 0 to 1.
 var _reach := 1.0
 var _probe := SphereShape3D.new()
@@ -88,6 +89,10 @@ func _process(delta: float) -> void:
 
 	var wanted_focus := player.global_position + Vector3.UP * 1.5
 	var wanted_distance := distance + (1.4 if player.is_airborne() else 0.0)
+	# Running sideways brings the view round behind the character, unless the camera is being moved.
+	var sideways := player.velocity.dot(Basis(Vector3.UP, yaw).x)
+	if player.lock_target == null and stick == Vector2.ZERO and player.use_device_input and absf(sideways) > 2.0:
+		yaw -= sideways / 6.5 * 0.55 * delta
 	var lock := player.lock_target
 	if is_instance_valid(lock):
 		var offset := lock.global_position - player.global_position
@@ -105,14 +110,20 @@ func _process(delta: float) -> void:
 		wanted_distance = 3.4 if not _cine_air else 4.2
 		look = Basis(Vector3.UP, player.rotation.y + 0.9) * Basis(Vector3.RIGHT, 0.12 if not _cine_air else 0.35)
 		roll = 0.14
+	# Height follows more softly than sideways movement, so jumps and stairs do not jolt the view.
+	var height := lerpf(_focus.y, wanted_focus.y, 1.0 - exp(-8.0 * delta))
 	_focus = _focus.lerp(wanted_focus, 1.0 - exp(-14.0 * delta))
+	_focus.y = height
 
 	var back := look.z
 	var end := _focus + back * wanted_distance
 	end = _clear_view(player.global_position + Vector3.UP * 1.3, end, delta)
 
+	# The view widens a little at full speed.
+	var pace := Vector2(player.velocity.x, player.velocity.z).length()
+	_rush = lerpf(_rush, clampf((pace - 4.0) / 3.0, 0.0, 1.0), 1.0 - exp(-4.0 * delta))
 	_punch = move_toward(_punch, 0.0, absf(_punch) * 9.0 * delta + 0.5 * delta)
-	fov = 62.0 - _punch
+	fov = 62.0 + _rush * 4.0 - _punch
 	global_transform = Transform3D(look * Basis(Vector3.BACK, roll), end)
 
 

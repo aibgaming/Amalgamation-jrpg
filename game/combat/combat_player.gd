@@ -13,6 +13,8 @@ signal guard_broken
 signal move_started(move: CombatMove)
 
 const BUFFER_TIME := 0.22
+## Stick tilt up to which the character walks.
+const WALK_INPUT := 0.5
 const COMBO_RESET := 1.6
 const ACTIONS: Array[StringName] = [
 	&"attack_light", &"attack_heavy", &"dodge", &"jump", &"grapple", &"engage",
@@ -60,6 +62,9 @@ var _finisher_struck := false
 var _finisher_sounded := false
 var _stride := 0.0
 var _was_airborne := false
+var _fall_speed := 0.0
+var _pace := 0.0
+var _skidded := false
 var _warned_low := false
 var _finisher_from := Vector3.ZERO
 
@@ -268,6 +273,21 @@ func _movement_sounds(delta: float) -> void:
 	var airborne := is_airborne()
 	if _was_airborne and not airborne and state != State.GRAPPLE:
 		Audio.play_sfx(&"land", 0.7, 0.05)
+		var hard := clampf(_fall_speed / 20.0, 0.0, 1.0)
+		director.fx.dust(global_position, 5 + int(hard * 9.0))
+		if hard > 0.75:
+			Feedback.shake(0.25)
+			Feedback.rumble(0.3, 0.4, 0.12)
+	if airborne:
+		_fall_speed = maxf(-velocity.y, 0.0)
+	# A puff at the heels when a run breaks off.
+	var pace := Vector2(velocity.x, velocity.z).length()
+	if state == State.FREE and not airborne and pace < _pace - 0.3 and pace > 3.0 and not _skidded:
+		_skidded = true
+		director.fx.dust(global_position + facing * 0.3, 5, facing)
+	elif pace >= _pace:
+		_skidded = false
+	_pace = pace
 	_was_airborne = airborne
 	if state in [State.FREE, State.GUARD] and not airborne:
 		_stride += Vector2(velocity.x, velocity.z).length() * delta
@@ -416,7 +436,10 @@ func _tick_free(delta: float) -> void:
 		set_state(State.GUARD)
 		return
 	_steer(delta, tuning.run_speed)
-	if move_input.length() > 0.1:
+	# Walking while locked on keeps the enemy in view; running turns away freely.
+	if lock_target and move_input.length() <= WALK_INPUT:
+		face_towards(lock_target.global_position, 10.0 * delta)
+	elif move_input.length() > 0.1:
 		face_direction(move_input, 16.0 * delta)
 
 
@@ -431,7 +454,9 @@ func _tick_guard(delta: float) -> void:
 
 
 func _steer(delta: float, speed: float) -> void:
-	var rate := tuning.acceleration if is_on_floor() else tuning.air_control
+	var stopping := move_input.length() < 0.1
+	var ground_rate := tuning.deceleration if stopping else tuning.acceleration
+	var rate := ground_rate if is_on_floor() else tuning.air_control
 	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(move_input.limit_length(1.0) * speed, rate * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -447,6 +472,8 @@ func _start_dodge() -> bool:
 	spend_stamina(tuning.dodge_stamina_cost)
 	_combo = ""
 	Audio.play_sfx(&"dodge", 1.0, 0.05)
+	if is_on_floor():
+		director.fx.dust(global_position, 7, -_dodge_dir)
 	if visual:
 		visual.play_dodge(_dodge_dir, facing, tuning.dodge_time)
 	if director.hit_incoming(self, tuning.perfect_dodge_window):
@@ -535,7 +562,7 @@ func _block(hit: CombatHit) -> CombatDefs.Outcome:
 		return CombatDefs.Outcome.GUARD_BROKEN
 	velocity = hit.direction * (hit.move.push * 0.6 + 1.0)
 	if visual:
-		visual.play_action(&"guard_hit", 0.2)
+		visual.play_action(&"guard_hit_heavy" if hit.move.heavy else &"guard_hit", 0.4 if hit.move.heavy else 0.2)
 	return CombatDefs.Outcome.BLOCKED
 
 

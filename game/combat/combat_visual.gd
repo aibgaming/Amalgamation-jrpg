@@ -10,8 +10,25 @@ const CLIPS := {
 	&"knockdown": [&"slammed", &"knockdown"], &"getup": [&"getup"],
 	&"stunned": [&"stunned", &"guard_break"], &"airborne": [&"airborne", &"fall"],
 	&"guard_hit": [&"guard_hit", &"guard"], &"death": [&"death", &"down", &"knockdown"],
-	&"run": [&"run"], &"walk": [&"walk"], &"idle": [&"idle"], &"fall": [&"fall", &"airborne"],
+	&"rise": [&"rise", &"fall", &"airborne"], &"apex": [&"apex", &"fall", &"airborne"],
+	&"fall": [&"fall", &"airborne"], &"fall_fast": [&"fall_fast", &"fall", &"airborne"],
+	&"tumble": [&"fall", &"airborne"],
+	&"land_heavy": [&"land_heavy", &"land"],
+	&"walk_b": [&"walk_b", &"walk"], &"strafe_l": [&"strafe_l", &"walk"], &"strafe_r": [&"strafe_r", &"walk"],
+	&"guard_walk_f": [&"guard_walk_f", &"guard"], &"guard_walk_b": [&"guard_walk_b", &"guard"],
+	&"guard_walk_l": [&"guard_walk_l", &"guard"], &"guard_walk_r": [&"guard_walk_r", &"guard"],
+	&"guard_hit_heavy": [&"guard_hit_heavy", &"guard_hit", &"guard"],
 }
+
+## Metres per second each moving loop looks right at, unless its clip says otherwise.
+const NATURAL_SPEED := {
+	&"walk": 1.4, &"walk_b": 1.3, &"strafe_l": 1.4, &"strafe_r": 1.4, &"run": 3.6, &"sprint": 7.0,
+	&"guard_walk_f": 1.6, &"guard_walk_b": 1.4, &"guard_walk_l": 1.4, &"guard_walk_r": 1.4,
+}
+const RUN_FROM := 2.7
+const SPRINT_FROM := 5.2
+## Dropping to a halt from above this speed plays the stop.
+const STOP_FROM := 4.5
 
 var model: Node3D
 var time_scale := 1.0
@@ -28,11 +45,22 @@ var _weapon_bar: MeshInstance3D
 var _pivot: Node3D
 var _trail: CombatTrail
 var _pose: Tween
+var _size := 1.0
+## The playing one-shot only bridges two loops, and ends early once movement starts or stops.
+var _soft := false
+var _soft_moving := false
+var _last_state := CombatActor.State.FREE
+var _last_flat := Vector3.ZERO
+var _top_speed := 0.0
+var _air_time := 0.0
+var _tilt := Vector2.ZERO
+var _wanted_tilt := Vector2.ZERO
 
 
 static func create(from: Node3D, size: float, color: Color) -> CombatVisual:
 	var out := CombatVisual.new()
 	out.model = from
+	out._size = size
 	out._stand_in = from is StandInVisual
 	out.add_child(from)
 	if color != Color.WHITE and from.has_method(&"set_tint"):
@@ -104,6 +132,10 @@ func _process(delta: float) -> void:
 	if _frozen:
 		return
 	_hold -= delta * time_scale
+	if not _stand_in:
+		_tilt = _tilt.lerp(_wanted_tilt, 1.0 - exp(-10.0 * delta * time_scale))
+		model.rotation.x = _tilt.x
+		model.rotation.z = _tilt.y
 	if _after_in > 0.0:
 		_after_in -= delta * time_scale
 		if _after_in <= 0.0:
@@ -116,6 +148,7 @@ func _process(delta: float) -> void:
 ## Plays the first clip the model has. With a length, the clip is stretched to fit it.
 func play_action(action: StringName, length := 0.0, blend := 0.08) -> void:
 	_after_in = -1.0
+	_soft = false
 	_trail.stop()
 	_hold = length if length > 0.0 else 0.3
 	if _stand_in:
@@ -135,6 +168,8 @@ func play_action(action: StringName, length := 0.0, blend := 0.08) -> void:
 
 func play_move(move: CombatMove) -> void:
 	_hold = move.total
+	_soft = false
+	_wanted_tilt = Vector2.ZERO
 	var tip := _trail_source(move)
 	if tip:
 		_trail.start(move.startup * 0.6, move.active + move.startup * 0.4 + 0.05, tip)
@@ -168,29 +203,103 @@ func play_dodge(direction: Vector3, facing: Vector3, length: float) -> void:
 	play_action(clip, length, 0.04)
 
 
-## Looping clips for states that have no one-shot playing.
-## Calm characters lower their weapon.
-func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborne: bool, calm := false) -> void:
-	if _hold > 0.0:
+## Picks the looping clip for states that have no one-shot playing, and the short clips between
+## them: landing, stopping, raising and lowering the guard. Calm characters lower their weapon.
+func set_locomotion(state: CombatActor.State, velocity: Vector3, facing: Vector3, airborne: bool,
+		delta: float, calm := false) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speed := flat.length()
+	var fell_for := _air_time
+	_air_time = _air_time + delta if airborne else 0.0
+	_lean(state, flat, facing, delta)
+	var was := _last_state
+	_last_state = state
+	if _hold > 0.0 and not (_soft and (speed > 1.0) != _soft_moving):
 		return
+	_soft = false
+	_hold = 0.0
+	if state == CombatActor.State.FREE and not airborne:
+		if fell_for > 0.25 and _land(fell_for, speed):
+			return
+		if was == CombatActor.State.GUARD and speed < 1.0 and _play_between(&"guard_end", speed):
+			return
+		if _top_speed > STOP_FROM and speed < 1.0:
+			_top_speed = 0.0
+			if _play_between(&"run_stop", speed):
+				return
+		_top_speed = speed if speed > _top_speed else move_toward(_top_speed, speed, 30.0 * delta)
+	else:
+		_top_speed = 0.0
+		if state == CombatActor.State.GUARD and was == CombatActor.State.FREE and _play_between(&"guard_start", speed):
+			return
+
 	var action := &"idle"
 	match state:
-		CombatActor.State.GUARD: action = &"guard"
+		CombatActor.State.GUARD:
+			action = StringName("guard_walk_" + _heading(flat, facing)) if speed > 0.3 else &"guard"
 		CombatActor.State.STUNNED: action = &"stunned"
-		CombatActor.State.LAUNCHED: action = &"airborne"
+		CombatActor.State.LAUNCHED: action = &"airborne" if velocity.y > -3.0 else &"tumble"
 		CombatActor.State.KNOCKDOWN: action = &"getup"
 		CombatActor.State.GRAPPLE, CombatActor.State.HELD, CombatActor.State.FINISHER, \
 		CombatActor.State.GUARD_BREAK, CombatActor.State.DODGE:
 			return
 		_:
-			if airborne and absf(rise) > 0.5:
-				action = &"fall"
-			elif speed > 2.6:
-				action = &"run"
+			# Steps and slopes lift the body for a moment, which is not a fall.
+			if airborne and (_air_time > 0.1 or velocity.y > 1.0):
+				action = _air_action(velocity.y)
 			elif speed > 0.3:
-				action = &"walk"
+				action = _ground_action(flat, facing, speed)
 			elif calm and model.has_clip(&"relax"):
 				action = &"relax"
+	_loop(action, speed)
+
+
+func _air_action(rise: float) -> StringName:
+	if rise > 2.5:
+		return &"rise"
+	if rise > -2.5:
+		return &"apex"
+	return &"fall" if _air_time < 1.1 else &"fall_fast"
+
+
+func _ground_action(flat: Vector3, facing: Vector3, speed: float) -> StringName:
+	# A little slack keeps a speed near a limit from flipping between two clips.
+	if model.has_clip(&"sprint") and speed > SPRINT_FROM * (0.88 if _current == &"sprint" else 1.0):
+		return &"sprint"
+	if speed > RUN_FROM * _size * (0.88 if _current in [&"run", &"sprint"] else 1.0):
+		return &"run"
+	return {"f": &"walk", "b": &"walk_b", "l": &"strafe_l", "r": &"strafe_r"}[_heading(flat, facing)]
+
+
+## Direction of movement seen from the character: f, b, l or r.
+func _heading(flat: Vector3, facing: Vector3) -> String:
+	var ahead := flat.dot(facing)
+	var side := flat.dot(facing.cross(Vector3.UP))
+	if absf(side) > absf(ahead):
+		return "r" if side > 0.0 else "l"
+	return "f" if ahead >= 0.0 else "b"
+
+
+func _land(fell_for: float, speed: float) -> bool:
+	if speed > 2.0:
+		return _play_between(&"land_run", speed)
+	return _play_between(&"land_heavy" if fell_for > 1.1 else &"land", speed)
+
+
+## A short clip that moving off, or stopping, cuts short. Returns false when the model lacks it.
+func _play_between(action: StringName, speed: float) -> bool:
+	if _stand_in:
+		return false
+	for clip: StringName in CLIPS.get(action, [action]):
+		if model.has_clip(clip):
+			play_action(action, float(model.clip_info(clip).get("length", 0.3)), 0.08)
+			_soft = true
+			_soft_moving = speed > 1.0
+			return true
+	return false
+
+
+func _loop(action: StringName, speed: float) -> void:
 	if _stand_in:
 		if _current != action:
 			_current = action
@@ -202,7 +311,29 @@ func set_locomotion(state: CombatActor.State, speed: float, rise: float, airborn
 				_current = clip
 				_clip_speed = 1.0
 				model.play(clip, 0.15)
+			if NATURAL_SPEED.has(clip):
+				# Steps follow the ground speed, so feet do not slide.
+				_clip_speed = clampf(speed / _natural_speed(clip), 0.55, 1.7)
 			return
+
+
+## Ground speed at which a clip's feet stay planted.
+func _natural_speed(clip: StringName) -> float:
+	var info: Dictionary = {} if _stand_in else model.clip_info(clip)
+	return float(info.get("speed", NATURAL_SPEED[clip] * _size))
+
+
+## Leans into turns and out of sudden starts and stops.
+func _lean(state: CombatActor.State, flat: Vector3, facing: Vector3, delta: float) -> void:
+	if _stand_in or delta <= 0.0:
+		return
+	var push := (flat - _last_flat) / delta
+	_last_flat = flat
+	var wanted := Vector2.ZERO
+	if state in [CombatActor.State.FREE, CombatActor.State.GUARD]:
+		wanted.x = clampf(-push.dot(facing) * 0.006, -0.14, 0.14)
+		wanted.y = clampf(-push.dot(facing.cross(Vector3.UP)) * 0.008, -0.2, 0.2)
+	_wanted_tilt = wanted
 
 
 ## The point that draws the ribbon: a blade's tip, a fist, or nothing for spells.

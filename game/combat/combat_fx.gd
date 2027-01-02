@@ -185,6 +185,45 @@ func sparks(at: Vector3, color: Color, count: int, speed: float) -> void:
 	burst_node.finished.connect(burst_node.queue_free)
 
 
+## Low puff of dust at the feet, thrown along `drift`.
+func dust(at: Vector3, count: int, drift := Vector3.ZERO) -> void:
+	var puff := CPUParticles3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.16
+	mesh.height = 0.2
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	mesh.material = _dust_material()
+	puff.mesh = mesh
+	puff.amount = count
+	puff.lifetime = 0.45
+	puff.one_shot = true
+	puff.explosiveness = 0.9
+	puff.direction = (drift * 0.3 + Vector3.UP * 0.4).normalized()
+	puff.spread = 80.0
+	puff.flatness = 0.8
+	puff.initial_velocity_min = 0.8
+	puff.initial_velocity_max = 2.4
+	puff.damping_min = 3.0
+	puff.damping_max = 5.0
+	puff.gravity = Vector3(0, 0.6, 0)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 0.5))
+	shrink.add_point(Vector2(0.25, 1.0))
+	shrink.add_point(Vector2(1, 0.0))
+	puff.scale_amount_curve = shrink
+	puff.position = at + Vector3.UP * 0.08
+	puff.emitting = true
+	add_child(puff)
+	puff.finished.connect(puff.queue_free)
+
+
+static func _dust_material() -> StandardMaterial3D:
+	var material := glow_material(Color(0.86, 0.84, 0.9, 0.5))
+	material.emission_enabled = false
+	return material
+
+
 func ring(at: Vector3, radius: float, color: Color) -> void:
 	var node := MeshInstance3D.new()
 	var mesh := TorusMesh.new()
