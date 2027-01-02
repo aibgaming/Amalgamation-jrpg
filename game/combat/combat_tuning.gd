@@ -6,6 +6,7 @@ extends Resource
 @export var run_speed := 6.5
 @export var guard_speed := 2.4
 @export var acceleration := 60.0
+@export var deceleration := 36.0
 @export var gravity := 26.0
 @export var jump_velocity := 9.5
 @export var air_control := 18.0

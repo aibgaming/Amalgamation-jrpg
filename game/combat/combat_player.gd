@@ -13,6 +13,8 @@ signal guard_broken
 signal move_started(move: CombatMove)
 
 const BUFFER_TIME := 0.22
+## Stick tilt up to which the character walks.
+const WALK_INPUT := 0.5
 const COMBO_RESET := 1.6
 const ACTIONS: Array[StringName] = [
 	&"attack_light", &"attack_heavy", &"dodge", &"jump", &"grapple", &"engage",
@@ -416,7 +418,10 @@ func _tick_free(delta: float) -> void:
 		set_state(State.GUARD)
 		return
 	_steer(delta, tuning.run_speed)
-	if move_input.length() > 0.1:
+	# Walking while locked on keeps the enemy in view; running turns away freely.
+	if lock_target and move_input.length() <= WALK_INPUT:
+		face_towards(lock_target.global_position, 10.0 * delta)
+	elif move_input.length() > 0.1:
 		face_direction(move_input, 16.0 * delta)
 
 
@@ -431,7 +436,9 @@ func _tick_guard(delta: float) -> void:
 
 
 func _steer(delta: float, speed: float) -> void:
-	var rate := tuning.acceleration if is_on_floor() else tuning.air_control
+	var stopping := move_input.length() < 0.1
+	var ground_rate := tuning.deceleration if stopping else tuning.acceleration
+	var rate := ground_rate if is_on_floor() else tuning.air_control
 	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(move_input.limit_length(1.0) * speed, rate * delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -535,7 +542,7 @@ func _block(hit: CombatHit) -> CombatDefs.Outcome:
 		return CombatDefs.Outcome.GUARD_BROKEN
 	velocity = hit.direction * (hit.move.push * 0.6 + 1.0)
 	if visual:
-		visual.play_action(&"guard_hit", 0.2)
+		visual.play_action(&"guard_hit_heavy" if hit.move.heavy else &"guard_hit", 0.4 if hit.move.heavy else 0.2)
 	return CombatDefs.Outcome.BLOCKED
 
 

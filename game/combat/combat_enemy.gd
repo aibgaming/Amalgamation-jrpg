@@ -108,6 +108,14 @@ func _set_mode(next: Mode) -> void:
 	alert_changed.emit(next)
 
 
+func _physics_process(raw_delta: float) -> void:
+	# The player may have been replaced, for example by a scene that respawns it.
+	if not is_instance_valid(director):
+		director = null
+		CombatDirector.register(self)
+	super(raw_delta)
+
+
 # --- Senses and decisions ----------------------------------------------------
 
 func _think(delta: float) -> void:
@@ -309,7 +317,7 @@ func _try_defend(hit: CombatHit) -> CombatDefs.Outcome:
 		set_hp(maxf(hp - hit.damage * 0.15, 1.0))
 		spend_stamina(hit.stamina * 0.8)
 		if visual:
-			visual.play_action(&"guard_hit", 0.2)
+			visual.play_action(&"guard_hit", 0.25)
 		if stamina <= 0.0:
 			_on_stamina_empty(hit)
 			return CombatDefs.Outcome.GUARD_BROKEN
