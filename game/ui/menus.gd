@@ -21,9 +21,7 @@ func _ready() -> void:
 	add_child(_toasts)
 	Events.toast.connect(func(text: String) -> void: _toasts.push(text, UiKit.PAPER))
 	Events.member_leveled_up.connect(_on_level_up)
-	# Into and out of a battle, the old picture tears away.
-	Events.encounter_starting.connect(func(r: EncounterRequest) -> void:
-		SceneTear.play(self, UiKit.ALERT if r.opening == &"ambushed" else Color.WHITE))
+	# Out of a battle, the old picture tears away. Shatter plays on the way in.
 	Events.encounter_ended.connect(func(_r: EncounterRequest, _result: EncounterResult) -> void: SceneTear.play(self, UiKit.PAPER))
 
 

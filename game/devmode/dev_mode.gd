@@ -38,6 +38,8 @@ func is_open() -> bool:
 
 
 func toggle() -> void:
+	if SceneRouter.travelling:
+		return
 	if is_open():
 		_panel.queue_free()
 		_panel = null

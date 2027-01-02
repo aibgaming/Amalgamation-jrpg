@@ -29,6 +29,8 @@ func start(request: EncounterRequest) -> void:
 
 
 func _open_battle() -> void:
+	var ambushed := current.opening == &"ambushed"
+	Shatter.capture(SceneRouter, Color("ff3355") if ambushed else GameState.active_members()[0].def().color)
 	_field = SceneRouter.detach_current()
 	SceneRouter.show_scene(BATTLE_SCENE)
 
