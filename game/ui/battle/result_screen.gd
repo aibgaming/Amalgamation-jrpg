@@ -4,12 +4,18 @@ extends Control
 
 signal done
 
+const WORD := "VICTORY"
+## Seconds the numbers take to count up.
+const COUNT := 1.2
+
 var result: EncounterResult
 var accent := UiKit.PAPER
 var _t := 0.0
 var _open := 0.0
 var _rows: Array[Dictionary] = []
 var _closing := false
+## Seconds since the level-ups landed; negative until the count is done.
+var _up_t := -1.0
 
 
 func _ready() -> void:
@@ -34,8 +40,8 @@ func handle(event: InputEvent) -> bool:
 	if not visible or _closing:
 		return false
 	if UiInput.pressed(event, "confirm", false) or event.is_action_pressed(&"skip_animation") or UiInput.clicked(event):
-		if _t < 1.5:
-			_t = 1.5
+		if _t < COUNT:
+			_t = COUNT
 		else:
 			_closing = true
 			done.emit()
@@ -48,6 +54,12 @@ func _process(delta: float) -> void:
 		return
 	delta = UiKit.real(delta)
 	_t += delta
+	if _up_t >= 0.0:
+		_up_t += delta
+	elif _t >= COUNT:
+		_up_t = 0.0
+		if _rows.any(func(r: Dictionary) -> bool: return r.new > r.old):
+			Audio.play_sfx(&"level_up")
 	_open = UiKit.damp(_open, 1.0, 9.0, delta)
 	queue_redraw()
 
@@ -56,11 +68,18 @@ func _draw() -> void:
 	if result == null:
 		return
 	var x := 110.0 - (1.0 - _open) * 900.0
-	var count := clampf(_t / 1.2, 0.0, 1.0)
-	UiKit.rot(self, Vector2(x, 250), -0.05)
-	UiKit.text(self, Vector2(9, 9), "VICTORY", 190, accent)
-	UiKit.text(self, Vector2.ZERO, "VICTORY", 190, UiKit.PAPER, 0, 18)
-	UiKit.rot_end(self)
+	var count := clampf(_t / COUNT, 0.0, 1.0)
+	# The letters are stamped down one after another.
+	var at := 0.0
+	for i in WORD.length():
+		var land := exp(-maxf(0.0, _t - 0.06 * i) * 15.0)
+		var ink := clampf((_t - 0.06 * i) * 12.0, 0.0, 1.0)
+		var bob := sin(_t * 2.2 - i * 0.55) * 3.0 * (1.0 - land)
+		UiKit.rot(self, Vector2(x + at - land * 30.0, 250 - at * 0.05 + bob - land * 40.0), -0.05 - land * 0.25, Vector2.ONE * (1.0 + land * 0.7))
+		UiKit.text(self, Vector2(9, 9), WORD[i], 190, Color(accent, ink), 0, 0)
+		UiKit.text(self, Vector2.ZERO, WORD[i], 190, Color(UiKit.PAPER, ink), 0, 18, Color(UiKit.INK, ink))
+		UiKit.rot_end(self)
+		at += UiKit.text_width(WORD[i], 190)
 	var line := "%d XP   %d CREDITS" % [roundi(result.xp * count), roundi(result.money * count)]
 	UiKit.shard(self, Vector2(x, 300), Vector2(620, 62), accent)
 	UiKit.text(self, Vector2(x + 44, 347), line, 44, UiKit.INK)
@@ -99,11 +118,20 @@ func _draw_row(r: Dictionary, pos: Vector2, count: float, late: float) -> void:
 	var ratio: float = r.ratio * count if r.new == r.old else (r.ratio if up else count)
 	UiKit.bar(self, pos + Vector2(126, 58), Vector2(470, 8), ratio, 0.0, r.color)
 	if up:
-		UiKit.shard(self, pos + Vector2(310, 8), Vector2(170, 36), r.color)
-		UiKit.text(self, pos + Vector2(399, 36), "LEVEL UP", 28, UiKit.INK, 1)
+		# The tag slams on, and a flash of the hero's colour runs along the plate.
+		var slam := exp(-maxf(0.0, _up_t) * 13.0)
+		var sweep := clampf(_up_t / 0.35, 0.0, 1.0)
+		if sweep < 1.0:
+			UiKit.shard(self, pos + Vector2(540.0 * sweep, 0), Vector2(100, 84), Color(r.color, 0.8 * (1.0 - sweep)))
+		UiKit.rot(self, pos + Vector2(399, 26), -slam * 0.2, Vector2.ONE * (1.0 + slam * 0.9))
+		UiKit.shard(self, Vector2(-89, -18), Vector2(170, 36), r.color)
+		UiKit.text(self, Vector2(0, 10), "LEVEL UP", 28, UiKit.INK, 1)
+		UiKit.rot_end(self)
 		if not r.skills.is_empty():
 			var learned := "New: " + ", ".join(r.skills.map(func(s: StringName) -> String: return Db.skill(s).name))
-			UiKit.shard(self, pos + Vector2(672, 18), Vector2(UiKit.text_width(learned, 28) + 56, 46), UiKit.PAPER)
-			UiKit.text(self, pos + Vector2(704, 51), learned, 28, UiKit.INK)
+			var out := 1.0 - exp(-maxf(0.0, _up_t - 0.25) * 11.0)
+			pos.x -= (1.0 - out) * 90.0
+			UiKit.shard(self, pos + Vector2(672, 18), Vector2(UiKit.text_width(learned, 28) + 56, 46), Color(UiKit.PAPER, out))
+			UiKit.text(self, pos + Vector2(704, 51), learned, 28, Color(UiKit.INK, out))
 	else:
 		UiKit.text(self, pos + Vector2(500, 40), "+%d" % roundi(r.xp * count), 26, UiKit.ASH, 2)

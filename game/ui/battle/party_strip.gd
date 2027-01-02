@@ -22,7 +22,7 @@ func _ready() -> void:
 func setup(p_units: Array[BattleUnit]) -> void:
 	units = p_units
 	for u in units:
-		shown[u.id] = {"hp": float(u.hp), "mp": float(u.mp), "ghost": float(u.hp), "hp_to": u.hp, "mp_to": u.mp, "hit": 0.0}
+		shown[u.id] = {"hp": float(u.hp), "mp": float(u.mp), "ghost": float(u.hp), "hp_to": u.hp, "mp_to": u.mp, "hit": 0.0, "heal": 0.0, "down": 0.0}
 		var face := Assets.splash(u.def_id, &"face")
 		if face:
 			_faces[u.id] = face
@@ -32,6 +32,8 @@ func set_hp(u: BattleUnit, hp: int) -> void:
 	if shown.has(u.id):
 		if hp < shown[u.id].hp_to:
 			shown[u.id].hit = 1.0
+		elif hp > shown[u.id].hp_to:
+			shown[u.id].heal = 1.0
 		shown[u.id].hp_to = hp
 
 
@@ -49,23 +51,27 @@ func _process(delta: float) -> void:
 		s.mp = UiKit.damp(s.mp, s.mp_to, 14.0, delta)
 		s.ghost = maxf(s.hp, UiKit.damp(s.ghost, s.hp_to, 3.0, delta))
 		s.hit = UiKit.damp(s.hit, 0.0, 6.0, delta)
+		s.heal = UiKit.damp(s.heal, 0.0, 3.5, delta)
+		s.down = UiKit.damp(s.down, 1.0 if s.hp_to <= 0 else 0.0, 9.0, delta)
 		_rise[u.id] = UiKit.damp(_rise.get(u.id, 0.0), 1.0 if u.id == active_id or u.id in target_ids else 0.0, 14.0, delta)
 	queue_redraw()
 
 
 func _draw() -> void:
 	for i in units.size():
-		_draw_plate(units[i], Vector2((i - units.size()) * STEP, 0))
+		# The plates are dealt in from below, one after another.
+		var deal := exp(-maxf(0.0, _time - 0.25 - i * 0.07) * 9.0)
+		_draw_plate(units[i], Vector2((i - units.size()) * STEP - deal * 60.0, deal * 220.0))
 
 
 func _draw_plate(u: BattleUnit, pos: Vector2) -> void:
 	var s: Dictionary = shown[u.id]
 	var up: float = _rise.get(u.id, 0.0)
 	var down: bool = s.hp_to <= 0
-	pos += Vector2(sin(_time * 70.0) * 9.0 * s.hit, -24.0 * up)
+	pos += Vector2(sin(_time * 70.0) * 9.0 * s.hit, -24.0 * up + 16.0 * s.down)
 	if up > 0.02:
 		UiKit.shard(self, pos + Vector2(8, 8) * up, PLATE, Color(u.color, up), UiKit.LEAN, 16)
-	UiKit.shard(self, pos, PLATE, Color(UiKit.INK.lerp(UiKit.ALERT, s.hit * 0.8), 0.92), UiKit.LEAN, 16)
+	UiKit.shard(self, pos, PLATE, Color(UiKit.INK.lerp(UiKit.ALERT, s.hit * 0.8).lerp(UiKit.HEAL, s.heal * 0.55), 0.92), UiKit.LEAN, 16)
 	# Signature colour runs down the leading edge.
 	UiKit.shard(self, pos, Vector2(8, PLATE.y), u.color if not down else UiKit.ASH)
 	var x := pos.x + 34.0
