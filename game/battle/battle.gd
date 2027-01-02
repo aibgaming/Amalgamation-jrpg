@@ -71,10 +71,7 @@ static func sample_request() -> EncounterRequest:
 func _build_world() -> void:
 	stage = BattleStage.new()
 	add_child(stage)
-	var biome := request.arena
-	if Db.has_def(&"locations", biome):
-		biome = Db.location(biome).biome
-	stage.build(biome)
+	stage.build(request.arena)
 	vfx = BattleVfx.new()
 	add_child(vfx)
 	camera = BattleCamera.new()
