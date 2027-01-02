@@ -22,6 +22,8 @@ var crowd_looks: Array = []
 var crowd_kinds: Array = Townsfolk.KINDS
 ## [flag needed, flag that blocks it, scene id], checked whenever the field is idle.
 var auto_scenes: Array = []
+## Automatic scene id -> character who stands near the entrance while it plays.
+var cast: Dictionary = {}
 
 var _items: Array[WorldInteractable] = []
 var _walkers: Array = []
@@ -247,6 +249,21 @@ func play_scene(id: String, after := Callable()) -> void:
 			_respawn_party())
 
 
+func _play_auto(id: String) -> void:
+	if not cast.has(id):
+		play_scene(id)
+		return
+	var ahead := Basis(Vector3.UP, spawn_yaw)
+	var f := WorldFigure.make(cast[id])
+	f.position = spawn + ahead * Vector3(1.1, -0.1, -3.4)
+	add_child(f)
+	f.look_at(Vector3(player.global_position.x, f.global_position.y, player.global_position.z))
+	play_scene(id, func() -> void:
+		var tw := f.create_tween()
+		tw.tween_method(f.visual.set_dissolve, 0.0, 1.0, 0.7)
+		tw.tween_callback(f.queue_free))
+
+
 func _respawn_party() -> void:
 	if player is not WorldExplorer:
 		return
@@ -385,7 +402,7 @@ func _process(delta: float) -> void:
 		if not hud.title_showing():
 			for a: Array in auto_scenes:
 				if WorldBridge.flag(a[0]) and not WorldBridge.flag(a[1]):
-					play_scene(a[2])
+					_play_auto(a[2])
 					break
 	hud.set_prompt(_current.prompt if _current else "")
 	hud.set_objective(WorldBridge.objective() if not b else "")

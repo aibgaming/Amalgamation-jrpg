@@ -129,7 +129,7 @@ func _next() -> void:
 		return
 	var who: String = l.get("who", "narrator")
 	var sp: Array = WorldData.SPEAKERS.get(who, [who, Color("e8e4f5")])
-	_panel.speaker = sp[0]
+	_panel.speaker = "Elin" if who == "elin" and WorldBridge.flag("elin_named") else sp[0]
 	_panel.accent = sp[1]
 	_panel.text = l["text"]
 	_panel.shown = 0.0
