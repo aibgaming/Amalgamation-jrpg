@@ -152,7 +152,7 @@ func _tick_state(delta: float) -> void:
 			set_state(State.FREE)
 		return
 	super(delta)
-	if state == State.STUNNED and _air_stun and is_on_floor():
+	if state == State.STUNNED and _air_stun and is_on_floor() and velocity.y <= 0.1 and state_time > 0.1:
 		_air_stun = false
 
 
@@ -367,7 +367,7 @@ func _on_stamina_empty(_hit: CombatHit) -> void:
 	_spiked = false
 	set_state(State.STUNNED, tuning.stun_time + (tuning.air_stun_time if _air_stun else 0.0))
 	if _air_stun:
-		velocity = Vector3(0.0, 2.2 if is_airborne() else velocity.y * 0.6, 0.0)
+		velocity = Vector3(0.0, 2.2 if is_airborne() else velocity.y * 0.8, 0.0)
 	else:
 		velocity = Vector3.ZERO
 	if visual:
