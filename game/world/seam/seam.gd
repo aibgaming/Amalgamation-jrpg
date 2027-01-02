@@ -52,7 +52,7 @@ func _look() -> Dictionary:
 
 
 func _build() -> void:
-	kit.add_material("ground", "ground", {"color_a": Color("a898e0"), "color_b": Color("bcb0ee"), "tile": 3.0, "line": 0.02})
+	kit.add_material("ground", "ground", {"color_a": Color("8878c4"), "color_b": Color("9a8cd4"), "tile": 3.0, "line": 0.02})
 	super()
 	# broken pieces of the other cities, floating around the path
 	var r := kit.rng

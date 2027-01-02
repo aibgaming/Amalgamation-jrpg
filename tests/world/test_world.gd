@@ -183,6 +183,21 @@ func test_people_can_be_reached_and_speak() -> void:
 		await _close()
 
 
+func test_boss_defeat_returns_to_the_entrance() -> void:
+	WorldBridge.start_story()
+	var d := await _open(&"substation_zero") as DungeonBase
+	d.player.global_position = d.bosses["B"]["at"]
+	d.start_boss(d.bosses["B"])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Encounters.finish(EncounterResult.make(&"defeat"))
+	await get_tree().create_timer(1.5).timeout
+	check(d.player.global_position.distance_to(d.spawn) < 3.0, "woke at the entrance")
+	check(not d.busy() and d._fighting.is_empty(), "can play on")
+	check(not WorldBridge.flag("kilowatt_clear"), "boss still stands")
+	await _close()
+
+
 func test_boss_victory_advances_the_chapter() -> void:
 	GameState.new_game()
 	WorldBridge.start_story()

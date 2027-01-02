@@ -28,6 +28,7 @@ var _rest_at := Vector3.ZERO
 var _gates: Dictionary = {}
 var _fighting: Dictionary = {}
 var _tiles: Dictionary = {}
+var _frozen := false
 
 
 func _prop(_at: Vector3) -> void:
@@ -114,6 +115,17 @@ func _gate() -> void:
 	var city: StringName = info()["city"] if info().has("city") else &""
 	var label := "Return to " + Db.location(city).name if city else "Leave for the world map"
 	add_item(gate_pos, label, func() -> void: leave(exit_dungeon))
+
+
+## Enemies hold still too while someone is talking or the screen is changing.
+func _freeze(on: bool) -> void:
+	super(on)
+	if on == _frozen or player is WorldExplorer:
+		return
+	_frozen = on
+	var director: Object = player.get("director")
+	if director and not director.get("in_encounter"):
+		director.call("set_paused", on)
 
 
 func exit_dungeon() -> void:
@@ -289,6 +301,7 @@ func _spawn_player() -> void:
 
 
 func _on_defeat() -> void:
+	_freeze(false)
 	ScreenWipe.cover(self, Color("ff2a4a"), func() -> void:
 		player.global_position = _start + Vector3.UP * 0.2
 		player.set("velocity", Vector3.ZERO)
@@ -343,9 +356,7 @@ func _on_encounter_ended(_request: EncounterRequest, result: EncounterResult) ->
 	var b := _fighting
 	if result.outcome != &"victory":
 		_fighting = {}
-		GameState.defeated.erase(StringName("boss_" + b["id"]))
-		if player is WorldExplorer:
-			_on_defeat()
+		_on_defeat()
 		return
 	WorldBridge.set_flag(b["flag"])
 	_hide_boss(b)
