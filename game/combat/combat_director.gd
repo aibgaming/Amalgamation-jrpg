@@ -49,7 +49,7 @@ func _ready() -> void:
 	DevMode.register_tuning("Combat", tuning)
 	# Enemies may have been placed before the player.
 	for node in get_tree().get_nodes_in_group(&"enemies"):
-		if node is CombatEnemy and (node as CombatEnemy).director == null and not node.is_queued_for_deletion():
+		if node is CombatEnemy and (node as CombatEnemy).director == null and not _is_leaving(node):
 			_adopt(node)
 
 
@@ -61,9 +61,19 @@ func _exit_tree() -> void:
 ## Called by every enemy; does nothing until a player exists.
 static func register(enemy: CombatEnemy) -> void:
 	for node in enemy.get_tree().get_nodes_in_group(GROUP):
-		if not node.is_queued_for_deletion() and not (node as CombatDirector).player.is_queued_for_deletion():
+		if not _is_leaving(node):
 			(node as CombatDirector)._adopt(enemy)
 			return
+
+
+## After a scene change the old scene stays in the tree until the frame ends, and only its root
+## is marked for deletion. Enemies that joined its director would freeze once it is gone.
+static func _is_leaving(node: Node) -> bool:
+	while node:
+		if node.is_queued_for_deletion():
+			return true
+		node = node.get_parent()
+	return false
 
 
 func _adopt(enemy: CombatEnemy) -> void:
