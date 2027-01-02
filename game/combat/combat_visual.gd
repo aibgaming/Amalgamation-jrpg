@@ -49,6 +49,9 @@ var _size := 1.0
 ## The playing one-shot only bridges two loops, and ends early once movement starts or stops.
 var _soft := false
 var _soft_moving := false
+var _running_clip := false
+var _started := false
+var _moving_for := 0.0
 var _last_state := CombatActor.State.FREE
 var _last_flat := Vector3.ZERO
 var _top_speed := 0.0
@@ -214,7 +217,9 @@ func set_locomotion(state: CombatActor.State, velocity: Vector3, facing: Vector3
 	_lean(state, flat, facing, delta)
 	var was := _last_state
 	_last_state = state
-	if _hold > 0.0 and not (_soft and (speed > 1.0) != _soft_moving):
+	_moving_for = _moving_for + delta if speed > 0.3 else 0.0
+	# Clips that end in a stance survive slowing down; moving off always cuts them.
+	if _hold > 0.0 and not (_soft and (speed > 1.0 and not _soft_moving or speed < 1.0 and _soft_moving and _running_clip)):
 		return
 	_soft = false
 	_hold = 0.0
@@ -227,7 +232,12 @@ func set_locomotion(state: CombatActor.State, velocity: Vector3, facing: Vector3
 			_top_speed = 0.0
 			if _play_between(&"run_stop", speed):
 				return
-		_top_speed = speed if speed > _top_speed else move_toward(_top_speed, speed, 30.0 * delta)
+		_top_speed = speed if speed > _top_speed else move_toward(_top_speed, speed, 8.0 * delta)
+		if speed > RUN_FROM * _size and _moving_for < 0.12 and not _started:
+			_started = true
+			if _play_between(&"run_start", speed):
+				return
+		_started = _started and speed > 0.3
 	else:
 		_top_speed = 0.0
 		if state == CombatActor.State.GUARD and was == CombatActor.State.FREE and _play_between(&"guard_start", speed):
@@ -295,6 +305,7 @@ func _play_between(action: StringName, speed: float) -> bool:
 			play_action(action, float(model.clip_info(clip).get("length", 0.3)), 0.08)
 			_soft = true
 			_soft_moving = speed > 1.0
+			_running_clip = action in [&"run_start", &"land_run"]
 			return true
 	return false
 
