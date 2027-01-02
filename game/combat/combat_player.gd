@@ -24,6 +24,8 @@ const ACTIONS: Array[StringName] = [
 ## Turn off during dialogue and cutscenes: the character stands still.
 @export var input_enabled := true
 @export var with_camera := true
+## Footstep sound of the current ground: step_stone, step_metal, step_sand, step_grass or step_wood.
+@export var step_sound: StringName = &"step_stone"
 @export var with_hud := true
 
 var use_device_input := true
@@ -55,6 +57,10 @@ var _grapple_pulls_self := false
 var _grapple_wait := 0.0
 var _finisher_target: CombatActor
 var _finisher_struck := false
+var _finisher_sounded := false
+var _stride := 0.0
+var _was_airborne := false
+var _warned_low := false
 var _finisher_from := Vector3.ZERO
 
 
@@ -175,6 +181,8 @@ func press(action: StringName) -> void:
 			_press_guard()
 		&"lock_on":
 			lock_target = null if lock_target else director.pick_target(self, facing, 22.0)
+			if lock_target:
+				Audio.play_sfx(&"lock_on")
 		&"weapon_next":
 			_cycle_weapon(1)
 		&"weapon_prev":
@@ -204,6 +212,7 @@ func use_weapon(hero: StringName, type: StringName) -> void:
 		GameState.set_leader(hero)
 	if weapon != type:
 		equip_type(type)
+	Audio.play_sfx(&"weapon_switch")
 
 
 func _cycle_leader() -> void:
@@ -246,7 +255,24 @@ func _think(delta: float) -> void:
 		_air_dodged = false
 	if lock_target and (not is_instance_valid(lock_target) or not lock_target.is_alive()):
 		lock_target = null
+	_movement_sounds(delta)
 	_consume_buffer()
+
+
+func _movement_sounds(delta: float) -> void:
+	var airborne := is_airborne()
+	if _was_airborne and not airborne and state != State.GRAPPLE:
+		Audio.play_sfx(&"land", 0.7, 0.05)
+	_was_airborne = airborne
+	if state in [State.FREE, State.GUARD] and not airborne:
+		_stride += Vector2(velocity.x, velocity.z).length() * delta
+		if _stride > 2.1:
+			_stride = 0.0
+			Audio.play_sfx(step_sound, 0.5, 0.06)
+	var low := stamina < max_stamina * 0.25
+	if low and not _warned_low:
+		Audio.play_sfx(&"low_stamina")
+	_warned_low = low
 
 
 func _read_devices() -> void:
@@ -626,6 +652,7 @@ func _start_finisher() -> bool:
 		return false
 	_finisher_target = found
 	_finisher_struck = false
+	_finisher_sounded = false
 	_finisher_from = global_position
 	velocity = Vector3.ZERO
 	face_towards(found.global_position)
@@ -654,6 +681,10 @@ func _tick_finisher(_delta: float) -> void:
 		goal.y = _finisher_target.global_position.y + 0.3
 	else:
 		goal.y = _finisher_target.global_position.y
+	# The sound builds up for 0.2 seconds before its impact.
+	if not _finisher_sounded and state_time >= strike_at - 0.2:
+		_finisher_sounded = true
+		Audio.play_sfx(&"deathblow")
 	if state_time < strike_at:
 		var t := clampf(state_time / strike_at, 0.0, 1.0)
 		global_position = _finisher_from.lerp(goal, t * t)

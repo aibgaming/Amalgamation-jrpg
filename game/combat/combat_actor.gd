@@ -242,6 +242,7 @@ func _tick_state(delta: float) -> void:
 
 
 func _land_from_launch() -> void:
+	director.fx.sound(&"land", global_position)
 	if _spiked and director:
 		director.ground_slam(self)
 	_spiked = false
@@ -301,7 +302,7 @@ func start_move(next: CombatMove, at: CombatActor = null) -> void:
 		velocity.y = maxf(velocity.y, 0.0) * 0.3
 	if visual:
 		visual.play_move(next)
-	Audio.play_sfx(&"swing_heavy" if next.heavy else &"swing_light", 0.7, 0.08)
+	director.fx.swing(self, next)
 
 
 func attack_phase() -> StringName:
