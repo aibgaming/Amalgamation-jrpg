@@ -1,14 +1,7 @@
 {
 	"1": {"name": "Kilowatt", "recommended_level": 1, "location": "kilowatt", "flags": {}},
-<<<<<<< HEAD
 	"2": {"name": "Windrow", "recommended_level": 9, "location": "windrow", "flags": {"story_started": true, "visited_kilowatt": true, "intro_done": true, "join_maren": true, "kilowatt_clear": true, "kw_after_done": true}},
 	"3": {"name": "Ochre", "recommended_level": 17, "location": "ochre", "flags": {"story_started": true, "visited_kilowatt": true, "intro_done": true, "join_maren": true, "kilowatt_clear": true, "kw_after_done": true, "visited_windrow": true, "wr_arrive": true, "join_bram": true, "windrow_clear": true, "wr_after_done": true}},
 	"4": {"name": "Undertow", "recommended_level": 26, "location": "undertow", "flags": {"story_started": true, "visited_kilowatt": true, "intro_done": true, "join_maren": true, "kilowatt_clear": true, "kw_after_done": true, "visited_windrow": true, "wr_arrive": true, "join_bram": true, "windrow_clear": true, "wr_after_done": true, "visited_ochre": true, "oc_arrive": true, "join_samira": true, "ochre_clear": true, "oc_after_done": true}},
 	"5": {"name": "The Seam", "recommended_level": 35, "location": "seam", "flags": {"story_started": true, "visited_kilowatt": true, "intro_done": true, "join_maren": true, "kilowatt_clear": true, "kw_after_done": true, "visited_windrow": true, "wr_arrive": true, "join_bram": true, "windrow_clear": true, "wr_after_done": true, "visited_ochre": true, "oc_arrive": true, "join_samira": true, "ochre_clear": true, "oc_after_done": true, "visited_undertow": true, "ut_arrive": true, "ut_harbour": true, "undertow_clear": true, "ut_after_done": true}}
-=======
-	"2": {"name": "Windrow", "recommended_level": 9, "location": "windrow", "flags": {}},
-	"3": {"name": "Ochre", "recommended_level": 17, "location": "ochre", "flags": {}},
-	"4": {"name": "Undertow", "recommended_level": 26, "location": "undertow", "flags": {}},
-	"5": {"name": "The Seam", "recommended_level": 35, "location": "seam", "flags": {}}
->>>>>>> origin/main
 }

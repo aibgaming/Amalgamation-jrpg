@@ -1,8 +1,4 @@
 extends CanvasLayer
-<<<<<<< HEAD
-## Developer panel (F1). The panel itself arrives in the next change; these
-## switches are already safe to read.
-=======
 ## Developer mode. F1 (or the key left of 1) opens a panel that changes the
 ## party, abilities, items, story progress and game data while playing.
 
@@ -10,14 +6,11 @@ signal toggled(open: bool)
 signal cheats_changed
 
 const OVERRIDES := "user://dev_overrides.json"
->>>>>>> origin/main
 
 var god_mode := false          ## party takes no damage
 var one_hit_stun := false      ## any field hit empties enemy stamina
 var free_skills := false       ## skills cost nothing
 var infinite_stamina := false  ## guard and dodge are free
-<<<<<<< HEAD
-=======
 
 var overrides_path := OVERRIDES
 ## title -> Resource whose exported numbers and switches the Tuning tab edits live
@@ -169,4 +162,3 @@ func _save_overrides() -> void:
 	var f := FileAccess.open(overrides_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_overrides, "\t"))
->>>>>>> origin/main
