@@ -20,6 +20,7 @@ Feedback="*res://game/core/feedback.gd"
 SceneRouter="*res://game/core/scene_router.gd"
 Encounters="*res://game/core/encounters.gd"
 DevMode="*res://game/devmode/dev_mode.gd"
+Menus="*res://game/ui/menus.gd"
 
 [display]
 
