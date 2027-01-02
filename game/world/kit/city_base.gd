@@ -339,21 +339,32 @@ func _crowd() -> void:
 			look.erase("hair")
 		var f := WorldFigure.make("", look, i)
 		add_child(f)
-		f.position = path[0]
-		_walkers.append({"fig": f, "path": path, "i": 1, "speed": 1.1 + (i % 4) * 0.25, "wait": 0.0})
+		# Start at the point furthest from where the party arrives.
+		var from := 0
+		for k in path.size():
+			if path[k].distance_to(_arrival_at()) > path[from].distance_to(_arrival_at()):
+				from = k
+		f.position = path[from]
+		_walkers.append({"fig": f, "path": path, "i": (from + 1) % path.size(), "speed": 1.1 + (i % 4) * 0.25, "wait": 0.0})
+
+
+func _arrival_at() -> Vector3:
+	match WorldBridge.arrival:
+		"dungeon":
+			return dungeon_exit
+		"post":
+			return post_pos + Basis(Vector3.UP, post_yaw) * Vector3(0, 0.1, 2.2)
+	return spawn
 
 
 func _spawn_player() -> void:
 	player = WorldExplorer.new()
-	var at := spawn
 	var y := spawn_yaw
 	if WorldBridge.arrival == "dungeon":
-		at = dungeon_exit
 		y = spawn_yaw + PI
 	elif WorldBridge.arrival == "post":
-		at = post_pos + Basis(Vector3.UP, post_yaw) * Vector3(0, 0.1, 2.2)
 		y = post_yaw + PI
-	player.position = at
+	player.position = _arrival_at()
 	add_child(player)
 	player.face(y)
 	if WorldBridge.arrival == "map":
@@ -427,9 +438,12 @@ func _move_crowd(delta: float) -> void:
 			continue
 		var path: Array = w["path"]
 		var to: Vector3 = path[w["i"]] - f.position
-		if player and player.global_position.distance_to(f.global_position) < 1.1:
-			f.speed = 0.0
-			continue
+		# Step aside for the party instead of stopping in its way.
+		var aside := 0.0
+		if player:
+			var gap := f.to_local(player.global_position)
+			aside = (-1.0 if gap.x >= 0.0 else 1.0) * (1.0 - smoothstep(1.2, 4.0, gap.length()))
+		f.visual.position.x = lerpf(f.visual.position.x, aside, 1.0 - exp(-5.0 * delta))
 		if to.length() < 0.2:
 			w["i"] = (w["i"] + 1) % path.size()
 			if randf() < 0.35:
