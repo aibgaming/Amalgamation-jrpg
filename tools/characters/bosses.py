@@ -84,7 +84,7 @@ def tenant():
 def mother_crucible():
     b = Build(3.45, shoulder=1.22, girth=1.12, hip=1.25, waist=.78, bust=.8, arm=1.15, armlen=1.08, head=.95, hand=1.45, neck=1.05); b.coat_max = 22; m = Model(); k = b.k; H = b.headh
     IRN, IR2, MOL, HOT, GLS, GL2, SOOT, BRS = Mat('#4a3f4d', 1.), Mat('#33293a', 1.), Mat('#ff7a1e', 0, .45, .5), Mat('#ffd66a', 0, .6, .4), Mat('#ff5a3c', 1., .5), Mat('#ffb46a', 1., .55), Mat('#2a2230'), Mat('#d79a4a', 1.)
-    remnant(b, m, bands=False, feet=False, legs=False); m.add(b.head_part(INK), *mask(b, BONE, .0, .90, eyes=((-.155, .44, 10), (.155, .44, -10)), esize=(.22, .05), chin=.02))
+    remnant(b, m, bands=False, feet=False, legs=False); m.add(b.head_part(INK, nose=0), *mask(b, BONE, .0, .90, eyes=((-.155, .44, 10), (.155, .44, -10)), esize=(.22, .05), chin=.02))
     # molten tears and mouth
     for s, L in ((1, .26), (-1, .34)): m.add(tube([b.hp(.155*s, .41, .40), b.hp(.165*s, .41-L*.5, .405), b.hp(.16*s, .41-L, .38)], [.014*H, .020*H, .028*H], MOL, 'Head', k=7, steps=8))
     m.add(lock([b.hp(-.07, .17, .385), b.hp(0, .16, .41), b.hp(.07, .17, .385)], .05*H, .02*H, MOL, (0, 0, 1), 'Head', 7, root=.3, peak=.5))
@@ -149,7 +149,7 @@ def partition():
     """Cassian Thole on both sides of the door."""
     b = Build(3.5, shoulder=1.06, girth=.95, leg=.95, head=1.05, hand=1.15, armlen=1.05); b.coat_max = 48; m = Model(); k = b.k; H = b.headh
     G1, G2, W1, W2, BLK, LILAC, LIT, SIL, SHIRT = Mat('#4b4e5c'), Mat('#353844'), Mat('#f3f1fa'), Mat('#d8d3ea'), Mat('#1e1e26'), Mat('#6d4fc4'), Mat('#8f5cff', 0, .5, .5), Mat('#dfe0ea', 1.), Mat('#bdb9cc'); L = lambda a: a % 360 < 180
-    hd = b.head_part(BLK); hd.surface = 'body'; hd.uv = None; m.add(hd, b.neck_part(BLK))
+    hd = b.head_part(BLK, nose=0); hd.surface = 'body'; hd.uv = None; m.add(hd, b.neck_part(BLK))
     M = mask(b, W1, .0, .96, eyes=((-.155, .45, 6), (.155, .45, -6)), esize=(.22, .07), chin=.03); q = M[0]; cx = q.V[q.F].mean(1)[:, 0]; q.mats = [Mat('#565a6b') if x > 0 else W1 for x in cx]; m.add(M)
     m.add(tube([b.hp(0, 1.02, .28), b.hp(0, .80, .405), b.hp(0, .55, .42), b.hp(0, .36, .475), b.hp(0, .24, .42), b.hp(0, -.01, .40)], [.018*H]*6, LIT, 'Head', k=7, steps=22))
     m.add(b.scalp(BLK, line=.60, back=-.5, off=.02)); c = b.hp(0, .5, -.04)
@@ -169,7 +169,7 @@ def partition():
     return b, m, 'magic', hover(humanoid('magic', 1.3, .25, hunch=0, boss=True), .14), None
 
 def ovi():
-    import heroes; b, m, f = heroes.ovi(); return b, m, 'sword', humanoid('sword', 1.0, .06, hunch=1, wide=0, a2='light_2', heavy='heavy_1', walk=1., boss=True), f
+    import heroes; b, m, f = heroes.CAST['ovi'](); return b, m, 'sword', humanoid('sword', 1.0, .06, hunch=1, wide=0, a2='light_2', heavy='heavy_1', walk=1., boss=True), f
 
 def pitchfork(c, body, steel, wrap):
     m = Model(); st, bd, cc, wr = Mat(steel, 1.), Mat(body), Mat(c, 0, .6), Mat(wrap); R = weapons.rod; m.add(R(-.82, 1.0, .018, bd, 9), R(-.10, .10, .023, wr), R(.40, .62, .023, wr), R(.96, 1.05, .028, st, 10))
