@@ -12,7 +12,6 @@ var pause: PauseMenu
 var shop: ShopMenu
 var _toasts: ToastStack
 var _was_paused := false
-var _last_scene := ""
 
 
 func _ready() -> void:
@@ -26,16 +25,6 @@ func _ready() -> void:
 	Events.encounter_starting.connect(func(r: EncounterRequest) -> void:
 		SceneTear.play(self, UiKit.ALERT if r.opening == &"ambushed" else Color.WHITE))
 	Events.encounter_ended.connect(func(_r: EncounterRequest, _result: EncounterResult) -> void: SceneTear.play(self, UiKit.PAPER))
-	SceneRouter.scene_changed.connect(_on_scene_changed)
-
-
-## The title screen tears open onto the game, and back. Battles do it themselves.
-func _on_scene_changed(path: String) -> void:
-	if path == Encounters.BATTLE_SCENE:
-		return
-	if _last_scene != "" and SceneRouter.TITLE in [path, _last_scene] and path != _last_scene:
-		SceneTear.play(self, UiKit.PAPER)
-	_last_scene = path
 
 
 func can_open() -> bool:
