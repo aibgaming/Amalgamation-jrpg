@@ -1,0 +1,67 @@
+extends CanvasLayer
+## Opens the pause menu on the menu action, and shows small notices: toasts and
+## level-ups earned in the field. Autoload "Menus".
+
+const QUIET_SCENES := ["res://game/ui/title.tscn", "res://game/core/launcher.tscn", "res://game/battle/battle.tscn"]
+
+## Anything that must not be interrupted, such as a cutscene, can set this.
+var locked := false
+var pause: PauseMenu
+var _toasts: ToastStack
+var _was_paused := false
+
+
+func _ready() -> void:
+	layer = 50
+	process_mode = PROCESS_MODE_ALWAYS
+	_toasts = ToastStack.new()
+	add_child(_toasts)
+	Events.toast.connect(func(text: String) -> void: _toasts.push(text, UiKit.PAPER))
+	Events.member_leveled_up.connect(_on_level_up)
+
+
+func can_open() -> bool:
+	return pause == null and not locked and not Encounters.is_active() and not DevMode.is_open() \
+		and is_instance_valid(SceneRouter.current) and SceneRouter.current.is_inside_tree() \
+		and SceneRouter.current.scene_file_path not in QUIET_SCENES
+
+
+func is_open() -> bool:
+	return pause != null
+
+
+func open(section := "") -> void:
+	if not can_open():
+		return
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	pause = PauseMenu.new()
+	add_child(pause)
+	pause.closed.connect(close)
+	pause.open(section)
+	Audio.play_sfx(&"ui_open")
+
+
+func close() -> void:
+	if pause == null:
+		return
+	pause.queue_free()
+	pause = null
+	get_tree().paused = _was_paused
+	Audio.play_sfx(&"ui_close")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"menu") and can_open():
+		open()
+		get_viewport().set_input_as_handled()
+
+
+## Battles list their own level-ups on the result screen.
+func _on_level_up(id: StringName, _old: int, new_level: int, skills: Array) -> void:
+	if Encounters.is_active() or DevMode.is_open() or id not in GameState.active:
+		return
+	var def := Db.character(id)
+	_toasts.push("%s reached level %d" % [def.name.get_slice(" ", 0), new_level], def.color)
+	for s: StringName in skills:
+		_toasts.push("%s learned %s" % [def.name.get_slice(" ", 0), Db.skill(s).name], def.color)

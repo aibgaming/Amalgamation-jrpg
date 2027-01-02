@@ -45,6 +45,7 @@ visible scene. These paths are expected; until they exist, a plain launcher open
 | `SceneRouter` | Scene changes |
 | `Encounters` | Field to battle and back |
 | `DevMode` | `god_mode`, `one_hit_stun`, `free_skills`, `infinite_stamina`; combat and battle must honour them |
+| `Menus` | Opens the pause menu on `menu` and shows `Events.toast`; `open(section)`, `is_open()`, and `locked` for scenes that must not be interrupted |
 
 Static helpers: `Rules` (constants, triangles), `Formulas` (damage, XP), `Assets` (models, splash art).
 

@@ -149,6 +149,7 @@ func actor(u: BattleUnit) -> BattleActor:
 # --- Flow ---
 
 func _run() -> void:
+	_arrive()
 	camera.cut(Vector3(5.5, 1.6, 7.5), Vector3(0, 1.2, -1), 48)
 	_wide_shot()
 	await get_tree().process_frame
@@ -168,6 +169,18 @@ func _run() -> void:
 		await _play(events)
 	if is_inside_tree():
 		await _conclude()
+
+
+## The field ends on a white flash, or red for an ambush; fade up from the same colour.
+func _arrive() -> void:
+	var flash := ColorRect.new()
+	flash.color = UiKit.ALERT if request.opening == &"ambushed" else Color.WHITE
+	flash.size = hud.size
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(flash)
+	var t := flash.create_tween()
+	t.tween_property(flash, "color:a", 0.0, 0.4)
+	t.tween_callback(flash.queue_free)
 
 
 ## Waits in battle time. Skipping and the speed setting shorten it.
