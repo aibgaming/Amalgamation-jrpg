@@ -62,6 +62,9 @@ var _finisher_struck := false
 var _finisher_sounded := false
 var _stride := 0.0
 var _was_airborne := false
+var _fall_speed := 0.0
+var _pace := 0.0
+var _skidded := false
 var _warned_low := false
 var _finisher_from := Vector3.ZERO
 
@@ -270,6 +273,21 @@ func _movement_sounds(delta: float) -> void:
 	var airborne := is_airborne()
 	if _was_airborne and not airborne and state != State.GRAPPLE:
 		Audio.play_sfx(&"land", 0.7, 0.05)
+		var hard := clampf(_fall_speed / 20.0, 0.0, 1.0)
+		director.fx.dust(global_position, 5 + int(hard * 9.0))
+		if hard > 0.75:
+			Feedback.shake(0.25)
+			Feedback.rumble(0.3, 0.4, 0.12)
+	if airborne:
+		_fall_speed = maxf(-velocity.y, 0.0)
+	# A puff at the heels when a run breaks off.
+	var pace := Vector2(velocity.x, velocity.z).length()
+	if state == State.FREE and not airborne and pace < _pace - 0.3 and pace > 3.0 and not _skidded:
+		_skidded = true
+		director.fx.dust(global_position + facing * 0.3, 5, facing)
+	elif pace >= _pace:
+		_skidded = false
+	_pace = pace
 	_was_airborne = airborne
 	if state in [State.FREE, State.GUARD] and not airborne:
 		_stride += Vector2(velocity.x, velocity.z).length() * delta
@@ -454,6 +472,8 @@ func _start_dodge() -> bool:
 	spend_stamina(tuning.dodge_stamina_cost)
 	_combo = ""
 	Audio.play_sfx(&"dodge", 1.0, 0.05)
+	if is_on_floor():
+		director.fx.dust(global_position, 7, -_dodge_dir)
 	if visual:
 		visual.play_dodge(_dodge_dir, facing, tuning.dodge_time)
 	if director.hit_incoming(self, tuning.perfect_dodge_window):
