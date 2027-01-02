@@ -6,7 +6,7 @@
 [node name="Elin" type="Node3D"]
 script = ExtResource("1")
 model_id = "elin"
-default_weapon = ""
+default_weapon = "lance"
 
 [node name="Model" parent="." instance=ExtResource("2")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)

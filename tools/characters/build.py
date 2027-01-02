@@ -32,12 +32,15 @@ def hero(cid):
 def folk_job(cid):
     import folk
     b, m, f = folk.elin() if cid == 'elin' else folk.FOLK[cid](); so = rig.Solver(b); cl = folk.folk_clips(); rel = 'assets/characters/'+('elin' if cid == 'elin' else 'townsfolk/'+cid)
-    if cid == 'elin': import elin; cl.update(elin.clips(cl)); cl.update({f'art_{n}': clips.Clip(.1, {**clips.STANCE['sword'], **p[0]}, []) for n, p in heroes.ART['elin'].items()})
-    export(rel, cid, m, b.skeleton(), {n: so.bake(c) for n, c in cl.items()}, meta(cl, b.k), '')
+    if cid == 'elin': import elin, elin_fight; cl = {**elin_fight.clips(cl), **cl}; cl.update(elin.clips(cl)); cl.update({f'art_{n}': clips.Clip(.1, {**clips.STANCE['sword'], **p[0]}, []) for n, p in heroes.ART['elin'].items()})
+    export(rel, cid, m, b.skeleton(), {n: so.bake(c) for n, c in cl.items()}, meta(cl, b.k), 'lance' if cid == 'elin' else '')
     if cid != 'elin': os.remove(f'{ROOT}/{rel}/{cid}.tscn')
     return faces.job(f, f'{ROOT}/{rel}/face.png', 768 if cid == 'elin' else 384)
 def all_weapons():
     d = f'{ROOT}/assets/characters/weapons'; os.makedirs(d, exist_ok=True)
+    import elin_fight
+    for w in ('lance', 'magic'): glb.write(f'{d}/{w}_elin.glb', elin_fight.parasol(open_=w == 'magic').bake(), name=w)
+    glb.write(f'{d}/sidearm_elin.glb', weapons.sidearm('#a06cff', '#2c2140', '#e4d8ff', '#6a3fc8').bake(), name='sidearm')
     for cid, pal in heroes.PALETTE.items():
         for w, fn in weapons.ALL.items():
             for side in ((1, -1) if w == 'gauntlet' else (1,)):
