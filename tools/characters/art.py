@@ -35,7 +35,7 @@ def main(ids):
     for c in ids:
         base = f'res://assets/characters/{c}/{c}.tscn'
         for kind, (w, h) in (('portrait', (1200, 1500)), ('splash', (1920, 1080))):
-            _, ex, yaw, y, dist, fov, roll, x, sun = heroes.ART[c][kind][:9]; jobs.append(dict(scene=base, clip='art_'+kind, expr=ex, yaw=yaw, y=y, dist=dist, fov=fov, roll=roll, x=x, sun=sun, w=w, h=h, out=f'{t}/{c}_{kind}.png', weapon='none' if kind == 'portrait' and heroes.WEAPON[c] == 'magic' else heroes.WEAPON[c]))
+            _, ex, yaw, y, dist, fov, roll, x, sun = heroes.ART[c][kind][:9]; jobs.append(dict(scene=base, clip='art_'+kind, expr=ex, yaw=yaw, y=y, dist=dist, fov=fov, roll=roll, x=x, sun=sun, w=w, h=h, out=f'{t}/{c}_{kind}.png', weapon='none' if kind == 'portrait' and heroes.WEAPON.get(c) == 'magic' else heroes.WEAPON.get(c, 'none')))
         yaw = heroes.ART[c]['portrait'][2]; sun = heroes.ART[c]['portrait'][8]
         jobs.append(dict(scene=base, clip='art_portrait', expr='neutral', yaw=yaw, y=.10, x=0, el=-2, on_head=True, dist=1.5, fov=16, roll=3, sun=sun, w=640, h=640, out=f'{t}/{c}_face.png', weapon='none'))
         jobs.append(dict(scene=base, clip='art_portrait', expr='angry', yaw=yaw*.5-4, y=.085, x=0, el=0, on_head=True, dist=1.2, fov=5.2, roll=5, sun=sun, w=1920, h=440, out=f'{t}/{c}_cut.png', weapon='none'))
@@ -44,8 +44,8 @@ def main(ids):
     with ThreadPoolExecutor(3) as ex: list(ex.map(render, [jobs[i:i+4] for i in range(0, len(jobs), 4)]))
     out = []
     for c in ids:
-        d = f'{ROOT}/assets/splash/{c}'; os.makedirs(d, exist_ok=True); acc = heroes.PALETTE[c][0]; ink = heroes.ART[c].get('ink', '#14131c')
+        d = f'{ROOT}/assets/splash/{c}'; os.makedirs(d, exist_ok=True); acc = {**{i: p[0] for i, p in heroes.PALETTE.items()}, **heroes.PALETTE_ART}[c]; ink = heroes.ART[c].get('ink', '#14131c')
         Image.open(f'{t}/{c}_portrait.png').save(f'{d}/portrait.png'); Image.open(f'{t}/{c}_face.png').save(f'{d}/face.png')
         out += [(splash_svg(f'{t}/{c}_splash.png', acc, ink), f'{d}/splash.png', 1920, 1080), (cutin_svg(f'{t}/{c}_cut.png', acc, ink), f'{d}/cutin.png', 1920, 440)]
     faces.rasterise(out)
-if __name__ == '__main__': main(sys.argv[1:] or [c for c in heroes.CAST if c in heroes.ART])
+if __name__ == '__main__': main(sys.argv[1:] or list(heroes.ART))

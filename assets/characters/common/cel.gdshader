@@ -5,6 +5,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, ambient_light_disabled, spe
 
 uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool use_face = false;
+uniform bool use_palette = false;          // townsfolk: COLOR.r is a slot, COLOR.g a shade
+uniform vec3 palette[8] : source_color;
 uniform float expression = 0.0;            // tile index in the 3x2 face sheet
 uniform vec3 shadow_tint : source_color = vec3(0.60, 0.53, 0.74);
 uniform float shadow_edge = 0.06;
@@ -33,6 +35,9 @@ void vertex() { rest_pos = VERTEX; surf = UV2.x; }
 
 void fragment() {
 	vec3 a = OUTPUT_IS_SRGB ? COLOR.rgb : decode(COLOR.rgb);
+	if (use_palette) {
+		a = palette[clamp(int(COLOR.r * 10.0), 0, 7)] * COLOR.g * 2.0;
+	}
 	if (use_face && UV.y > 0.002) {
 		vec2 tile = vec2(mod(expression, 3.0), floor(expression / 3.0));
 		vec4 t = texture(face_tex, (clamp(UV, 0.004, 0.996) + tile) / vec2(3.0, 2.0));

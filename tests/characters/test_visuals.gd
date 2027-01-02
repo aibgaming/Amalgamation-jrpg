@@ -13,11 +13,15 @@ const HERO_CLIPS := ["relax", "walk", "run", "sprint", "jump", "fall", "land", "
 const ENEMY_CLIPS := ["idle", "walk", "run", "alert", "telegraph", "attack_1", "attack_2", "attack_heavy", "guard", "parried",
 	"hit", "stagger", "stunned", "launched", "airborne", "air_hit", "slammed", "getup", "grappled", "deathblown", "death",
 	"battle_idle", "ready_attack", "attack", "cast"]
+const TOWN_CLIPS := ["relax", "idle", "walk", "walk_slow", "run", "talk", "listen", "wave", "look", "phone", "sit", "work", "cheer"]
+const NO_FIGHT := ["elin", "townsfolk"]
 const BOSSES := ["night_shift", "tenant", "mother_crucible", "last_ferry", "partition", "ovi"]
 
 
 func test_heroes_have_every_clip() -> void:
 	for id in _ids("characters"):
+		if id in NO_FIGHT:
+			continue
 		var v := _spawn("characters", id)
 		for w: String in WEAPONS:
 			v.set_weapon(w)
@@ -82,3 +86,24 @@ func _spawn(folder: String, id: String) -> CharacterVisual:
 	var v: CharacterVisual = load("res://assets/%s/%s/%s.tscn" % [folder, id, id]).instantiate()
 	add_child(v)
 	return v
+
+
+func test_townsfolk_and_elin() -> void:
+	var elin := _spawn("characters", "elin")
+	for c: String in TOWN_CLIPS:
+		check(elin.has_clip(c), "elin has " + c)
+	elin.free()
+	for kind: String in Townsfolk.KINDS:
+		var t := Townsfolk.make({"kind": kind, "coat": "ff0000", "h": 1.1}, 7)
+		add_child(t)
+		for c: String in TOWN_CLIPS:
+			check(t.has_clip(c), "%s has %s" % [kind, c])
+		check(t.play("walk"), kind + " walks")
+		check_eq(t.coat, Color("ff0000"), "takes the given colour")
+		check(is_equal_approx(t.scale.x, 1.1), "takes the given height")
+		t.free()
+	var a := Townsfolk.make({}, 3)
+	var b := Townsfolk.make({}, 3)
+	check(a.kind == b.kind and a.coat == b.coat and a.skin == b.skin, "a seed always gives the same person")
+	a.free()
+	b.free()
