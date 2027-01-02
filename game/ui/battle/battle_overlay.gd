@@ -39,8 +39,10 @@ func set_targets(entries: Array[Dictionary]) -> void:
 
 
 func number(world: Vector3, text: String, color: Color, big := false, tag := "") -> void:
+	# What lands on the same spot at the same moment goes in a column.
+	var under := _numbers.filter(func(n: Dictionary) -> bool: return n.t < 0.35 and n.w.distance_to(world) < 0.5).size()
 	_numbers.append({"w": world, "text": text, "color": color, "big": big, "tag": tag, "t": 0.0,
-		"off": Vector2(randf_range(-46, 46), randf_range(-26, 16)), "tilt": randf_range(-0.12, 0.05)})
+		"off": Vector2(randf_range(-46, 46), randf_range(-26, 16) + under * 78.0), "tilt": randf_range(-0.12, 0.05)})
 
 
 func callout(text: String, color: Color) -> void:
