@@ -233,9 +233,14 @@ func _press_guard() -> void:
 	_since_last_guard = 0.0
 
 
-func _think(delta: float) -> void:
-	if use_device_input:
+## Buttons are read even while a hit freezes the fighters, or presses made on impact would be lost.
+func _physics_process(raw_delta: float) -> void:
+	if use_device_input and director:
 		_read_devices()
+	super(raw_delta)
+
+
+func _think(delta: float) -> void:
 	_buffer_age += delta
 	_guard_age += delta
 	_since_last_guard += delta
@@ -325,7 +330,8 @@ func _consume_buffer() -> void:
 		&"grapple":
 			used = _can_act() and _start_grapple()
 		&"engage":
-			used = _can_act() and _start_finisher()
+			# The prompt shows as soon as an enemy is stunned, often in mid-swing, so it always answers.
+			used = (_can_act() or state == State.ATTACK) and _start_finisher()
 	if used:
 		_buffer = &""
 

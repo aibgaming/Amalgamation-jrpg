@@ -39,6 +39,8 @@ static func cover(parent: Node, accent: Color, then: Callable) -> void:
 	var tw := w.create_tween()
 	tw.tween_method(w._set_amount, 0.0, 1.0, 0.45)
 	tw.tween_callback(then)
+	# When the scene stays, as after a defeat, the cover must not outlive the reveal.
+	tw.tween_callback(w.queue_free)
 
 
 static func reveal(parent: Node) -> void:
