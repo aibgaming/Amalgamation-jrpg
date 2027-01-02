@@ -26,6 +26,8 @@ func _close(field: Node) -> void:
 
 func test_opens_pauses_and_closes() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	# When this area runs alone, the tree is still being set up here.
+	await get_tree().process_frame
 	var field := _field()
 	await _press(&"menu")
 	check(Menus.is_open() and get_tree().paused, "opens and pauses")
