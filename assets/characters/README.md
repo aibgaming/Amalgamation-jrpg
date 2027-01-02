@@ -48,7 +48,7 @@ Shared:
 - Field: `dodge_f` `dodge_b` `dodge_l` `dodge_r` `perfect_dodge` `grapple_throw` `grapple_pull` (loop, flying to target)
   `grapple_reel` (yanking a light enemy in) `deathblow` `guard_hit` `guard_break` `hit_light` `hit_heavy` `knockdown` `getup`
 - Battle: `ready_skill` `ready_shoot` `ready_defend` `ready_item` (each moves into a held pose) `cast` `cast_big` `shoot`
-  `item` `guard_battle` (loop) `evade` `hit` `down` (loop) `revive` `low_hp` (loop) `summon` `victory` `victory_loop` (loop) `walk_slow` (loop)
+  `item` `guard_battle` (loop) `evade` `hit` `down` (loop) `revive` `low_hp` (loop) `summon` `victory` `victory_hold` (loop, `victory_loop` also works) `walk_slow` (loop)
 
 ## Enemy clips (every enemy and boss)
 
