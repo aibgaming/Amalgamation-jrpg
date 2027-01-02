@@ -39,6 +39,7 @@ func _build() -> void:
 	_far()
 	bounds(-40, -54, 42, 64)
 	drift(160, Vector3(38, 4, 50), Vector3(0, 4, 5), Color("ffe0a8"), 0.05, Vector3(-2.4, 0.1, 0.8), 7.0)
+	crowd_kinds = ["robe", "robe", "dress", "worker", "robe", "girl"]
 	crowd_looks = [
 		{"coat": "f4ead8", "trim": "4b3bd6", "legs": "c8a878", "skin": "8a5638", "hair": "f4ead8"},
 		{"coat": "4b3bd6", "trim": "ffd400", "legs": "2a2060", "skin": "b87a50", "hair": "1a1018"},
@@ -46,10 +47,10 @@ func _build() -> void:
 	]
 	crowd_paths = [
 		[Vector3(2.5, 0, 56), Vector3(2, 0, 20), Vector3(-9, 0, 8), Vector3(2.5, 0, 24)],
-		[Vector3(-36, 0, 1.5), Vector3(-13, 0, 1), Vector3(-9, 0, -9), Vector3(-14, 0, -1.5)],
-		[Vector3(36, 0, -1.5), Vector3(13, 0, 1), Vector3(8, 0, 11), Vector3(14, 0, 0)],
+		[Vector3(-36, 0, 1.5), Vector3(-13, 0, 1), Vector3(-11.5, 0, -5), Vector3(-9, 0, -9), Vector3(-14, 0, -1.5)],
+		[Vector3(36, 0, -1.5), Vector3(13, 0, 1), Vector3(10.5, 0, 7), Vector3(8, 0, 11), Vector3(14, 0, 0)],
 		[Vector3(-2, 0, -40), Vector3(-2, 0, -16), Vector3(10, 0, -9), Vector3(2, 0, -18)],
-		[Vector3(11, 0, 9), Vector3(-10, 0, 10), Vector3(-12, 0, -8), Vector3(11, 0, -9)],
+		[Vector3(11, 0, 9), Vector3(-10, 0, 10), Vector3(-10, 0, -2), Vector3(-11.5, 0, -4.5), Vector3(-12, 0, -8), Vector3(11, 0, -9), Vector3(11.5, 0, -3.5), Vector3(11.5, 0, 6.5)],
 		[Vector3(-2.6, 0, 20), Vector3(-2.6, 0, 50)],
 	]
 
@@ -281,10 +282,10 @@ func _far() -> void:
 
 func _people() -> void:
 	person("samira", Vector3(-9.5, 0, 9.5), -2.4, "the glassmaker", [["", "oc_samira"]], {}, "join_samira")
-	person("", Vector3(9.3, 0, -10.5), 0.8, "the carpet seller", [["", "oc_carpet_1"], ["ochre_clear", "oc_carpet_2"]], {"coat": "1a9a9a", "trim": "ffe08a", "legs": "0e5a5a", "skin": "9a623c", "hair": "fff2d8", "w": 1.2})
-	person("", Vector3(3.5, 0, -40), 0.2, "the Works foreman", [["", "oc_foreman_1"], ["join_samira", "oc_foreman_2"], ["ochre_clear", "oc_foreman_3"]], {"coat": "6a4a40", "trim": "ff8a2a", "legs": "3a2824", "skin": "c88a60", "hair": "2a1a14", "w": 1.25})
-	person("", Vector3(-19, 0, -2.6), 0.0, "the water carrier", [["", "oc_water_1"], ["ochre_clear", "oc_water_2"]], {"coat": "f4ead8", "trim": "4ad0d8", "legs": "b89868", "skin": "7a4a2c", "hair": "4ad0d8"})
-	person("", Vector3(4.3, 0, 47), -0.3, "the clerk in grey", [["", "oc_clerk_1"], ["ochre_clear", "oc_clerk_2"]], {"coat": "7a7d88", "trim": "ffffff", "legs": "5a5d66", "skin": "e0c0a0", "hair": "4a4a52"})
+	person("", Vector3(9.3, 0, -10.5), 0.8, "the carpet seller", [["", "oc_carpet_1"], ["ochre_clear", "oc_carpet_2"]], {"kind": "robe", "pose": "wave", "coat": "1a9a9a", "trim": "ffe08a", "legs": "0e5a5a", "skin": "9a623c", "hair": "fff2d8"})
+	person("", Vector3(3.5, 0, -40), 0.2, "the Works foreman", [["", "oc_foreman_1"], ["join_samira", "oc_foreman_2"], ["ochre_clear", "oc_foreman_3"]], {"kind": "worker", "pose": "relax", "coat": "6a4a40", "trim": "ff8a2a", "legs": "3a2824", "skin": "c88a60", "hair": "2a1a14"})
+	person("", Vector3(-19, 0, -2.6), 0.0, "the water carrier", [["", "oc_water_1"], ["ochre_clear", "oc_water_2"]], {"kind": "robe", "pose": "look", "coat": "f4ead8", "trim": "4ad0d8", "legs": "b89868", "skin": "7a4a2c", "hair": "4ad0d8"})
+	person("", Vector3(4.3, 0, 47), -0.3, "the clerk in grey", [["", "oc_clerk_1"], ["ochre_clear", "oc_clerk_2"]], {"kind": "coat", "pose": "phone", "coat": "7a7d88", "trim": "ffffff", "legs": "5a5d66", "skin": "e0c0a0", "hair": "4a4a52"})
 	person("elin", Vector3(13.2, 0, 3.6), 2.0, "???", [["", "oc_elin_1"], ["ochre_clear", "oc_elin_2"]])
 
 

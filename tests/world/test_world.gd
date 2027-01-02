@@ -243,3 +243,19 @@ func test_boss_victory_advances_the_chapter() -> void:
 	check(WorldBridge.is_unlocked(&"windrow"), "Windrow unlocked")
 	check_eq(GameState.location, &"kilowatt", "back in the city")
 	await _close()
+
+
+func test_crowd_paths_do_not_cross_walls() -> void:
+	for c: StringName in [&"kilowatt", &"windrow", &"ochre", &"undertow"]:
+		SceneRouter.go_to_location(c)
+		for i in 4:
+			await get_tree().physics_frame
+		var city: CityBase = SceneRouter.current
+		var space := city.get_world_3d().direct_space_state
+		for p in city.crowd_paths.size():
+			var path: Array = city.crowd_paths[p]
+			for i in path.size():
+				var q := PhysicsRayQueryParameters3D.create(path[i] + Vector3.UP * 0.6, path[(i + 1) % path.size()] + Vector3.UP * 0.6)
+				q.exclude = [city.player.get_rid()]
+				var hit := space.intersect_ray(q)
+				check(hit.is_empty(), "%s path %d leg %d is blocked at %s" % [c, p, i, hit.get("position", "")])

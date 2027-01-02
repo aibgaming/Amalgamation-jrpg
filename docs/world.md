@@ -9,6 +9,7 @@
 - `WorldBridge`: story flags and staged party joins. A flag named `join_<hero>` adds that hero once the
   story has started. Without `story_started`, the full party stays, for testing.
 - Dungeons use `res://game/combat/player.tscn` and `field_enemy.tscn` when they exist, and simple stand-ins when they don't.
-- Screenshots: `godot --path . --fixed-fps 60 res://tools/world/shoot.tscn -- windrow /tmp/w "" 0,50,0,-0.1,6`.
+- Townsfolk: a `person()` or `crowd_looks` entry takes the `Townsfolk.make` keys plus `pose`, the clip played while standing.
+- Screenshots (`person:3` as a view shows the third person from in front): `godot --path . --fixed-fps 60 res://tools/world/shoot.tscn -- windrow /tmp/w "" 0,50,0,-0.1,6`.
 
 The story is in [story.md](story.md).
