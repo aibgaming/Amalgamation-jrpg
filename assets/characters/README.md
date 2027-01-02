@@ -75,3 +75,11 @@ GODOT=godot python3 tools/characters/art.py [ids...]        # portraits, cut-ins
 
 `geo.py` mesh tools, `body.py` bodies and clothes, `heroes.py` and `enemies.py` the cast, `rig.py` pose solver,
 `clips.py` every animation as key poses, `enemies.py` Remnants, `creatures.py` the hound's four-legged rig and the flicker, `bosses.py` the guardians, `weapons.py`, `faces.py`, `art.py`.
+
+## Townsfolk and Elin
+
+`Townsfolk.make({"kind": "robe", "coat": "f4ead8", "trim": "4b3bd6", "legs": "c8a878", "skin": "8a5638", "hair": "1a1018", "h": 1.05}, seed)`
+returns a CharacterVisual. Every key is optional; missing ones are picked from the seed. Kinds: `jacket coat worker dress elder hoodie
+raincoat robe boy girl` (the last two are children, already child sized, so leave `h` near 1). Change a colour property later with
+`recolor()`. Clips, also on `elin`: `relax idle walk walk_slow run talk listen wave look phone sit work cheer`. Neither has combat clips.
+Source: `tools/characters/folk.py`. Vertex colours hold palette slots, filled in by `cel.gdshader`.
