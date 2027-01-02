@@ -7,5 +7,5 @@ func _ready() -> void:
 	SceneRouter.show_scene(SceneRouter.TITLE)
 	var paths: Array = SceneRouter.WARM.duplicate()
 	for id: StringName in Db.ids(&"characters"):
-		paths.append("res://assets/characters/%s/%s.tscn" % [id, id])
+		paths.append_array(Assets.hero_files(id))
 	SceneRouter.warm(paths)

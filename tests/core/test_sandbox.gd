@@ -34,3 +34,12 @@ func test_practice_leaves_the_autosave_alone() -> void:
 	check(SaveManager.load_slot(3) and not SaveManager.practice, "loading a game ends practice")
 	SaveManager.delete(3)
 	SaveManager.directory = real
+
+
+func test_hero_files_cover_every_model_part() -> void:
+	for id: StringName in Db.ids(&"characters"):
+		var files := Assets.hero_files(id)
+		check(ResourceLoader.exists(files[0]), "%s model" % id)
+		for path in ResourceLoader.list_directory("res://assets/characters/weapons"):
+			if path.ends_with("_%s.glb" % id):
+				check("res://assets/characters/weapons/" + path in files, "%s is loaded ahead" % path)

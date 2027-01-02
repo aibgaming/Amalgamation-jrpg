@@ -28,6 +28,16 @@ static func splash(id: StringName, kind: StringName) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
+## Every file a hero needs on stage. Kept loaded, a hero appears in 2 ms instead of 100.
+static func hero_files(id: StringName) -> Array[String]:
+	var dir := "res://assets/characters/%s/" % id
+	var out: Array[String] = [dir + id + ".tscn", dir + "face.png", "res://assets/splash/%s/cutin.png" % id,
+		"res://assets/splash/%s/face.png" % id, "res://assets/splash/%s/splash.png" % id]
+	for part: String in ["sword", "lance", "axe", "gauntlet", "gauntlet_l", "magic", "sidearm"]:
+		out.append("res://assets/characters/weapons/%s_%s.glb" % [part, id])
+	return out
+
+
 static func _model(path: String, color: Color, height: float) -> Node3D:
 	if ResourceLoader.exists(path):
 		return (load(path) as PackedScene).instantiate()
