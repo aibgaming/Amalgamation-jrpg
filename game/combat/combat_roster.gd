@@ -72,7 +72,7 @@ func cancel() -> void:
 ## Makes a character the field leader. Someone on the bench takes the last party place.
 static func put_in_front(id: StringName) -> void:
 	if _before.is_empty():
-		_before = {"order": GameState.active.duplicate(), "guests": [], "someone": GameState.members.values()[0]}
+		_before = {"order": GameState.active.duplicate(), "guests": [], "guest": GameState.get(&"guest"), "someone": GameState.members.values()[0]}
 	if GameState.member(id) == null:
 		GameState.members[id] = PartyMember.create(id, GameState.party_level())
 		_before.guests.append(id)
@@ -82,6 +82,8 @@ static func put_in_front(id: StringName) -> void:
 		if GameState.active.size() >= Rules.PARTY_SIZE:
 			GameState.active.pop_back()
 		GameState.active.append(id)
+	if GameState.get(&"guest") == id:
+		GameState.set(&"guest", &"")
 	GameState.set_leader(id)
 
 
@@ -89,6 +91,7 @@ static func restore_party() -> void:
 	# A new or loaded game has other members, and its party must be left alone.
 	if not _before.is_empty() and _before.someone in GameState.members.values():
 		GameState.active.assign(_before.order)
+		GameState.set(&"guest", _before.guest)
 		for id: StringName in _before.guests:
 			GameState.members.erase(id)
 		Events.party_changed.emit()

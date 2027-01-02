@@ -11,10 +11,14 @@ static var _patterns: Dictionary = {}
 
 ## Combo strings are keys: "LLH" is light, light, heavy. "a" prefixes the air version.
 ## "dodge" is the perfect-dodge counter and "riposte" follows a parry.
-static func moveset(weapon_type: StringName) -> Dictionary:
+## A hero can have moves of their own, listed as "hero:weapon", on top of the weapon's.
+static func moveset(weapon_type: StringName, hero: StringName = &"") -> Dictionary:
 	if _movesets.is_empty():
 		_movesets = _load(MOVESETS_PATH)
-	return _movesets[weapon_type]
+		for id: StringName in _movesets:
+			if ":" in id:
+				_movesets[id].merge(_movesets[StringName(String(id).get_slice(":", 1))])
+	return _movesets.get(StringName("%s:%s" % [hero, weapon_type]), _movesets[weapon_type])
 
 
 ## How an enemy fights in the field. Regional variants share the pattern of their model, and

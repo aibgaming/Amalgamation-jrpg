@@ -9,6 +9,8 @@ extends Resource
 @export var deceleration := 36.0
 @export var gravity := 26.0
 @export var jump_velocity := 9.5
+## Fastest drop while Elin drifts under her parasol.
+@export var glide_speed := 2.2
 @export var air_control := 18.0
 
 @export_group("Defence")
