@@ -333,3 +333,40 @@ func test_elin_is_a_guest_then_joins() -> void:
 	check(WorldBridge.has_joined(&"elin"), "joins for good")
 	check_eq(WorldBridge.guest(), &"", "no longer a guest")
 	check_eq(WorldBridge.party().size(), 4, "the party stays at four")
+
+
+func test_dialogue_speakers() -> void:
+	for id: String in DialogueBox.scenes():
+		for l: Dictionary in DialogueBox.scenes()[id]:
+			check(l.get("mood", "auto") in ["auto", "angry", "hurt", "closed", "smile", "shout"], "%s: mood %s" % [id, l.get("mood", "")])
+	GameState.new_game()
+	var d := DialogueBox.play(self, "sm_ovi_post")
+	await _frames(2)
+	while d._panel.speaker != "Ovi":
+		d._panel.shown = d._panel.text.length()
+		d.advance()
+	check(d._stages[d._panel.front].who == &"ovi", "the speaker is on stage")
+	d._panel.shown = d._panel.text.length()
+	d.advance()
+	check(d._stages[d._panel.front].who == &"ivo", "the next speaker takes over")
+	await _frames(40)
+	check(d._stages[1 - d._panel.front].process_mode == Node.PROCESS_MODE_DISABLED, "the last speaker stops costing time")
+	while d._panel.choices.is_empty():
+		d._panel.shown = d._panel.text.length()
+		d.advance()
+	d._panel.shown = d._panel.text.length()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = d._panel.choice_rect(1).get_center()
+	var before := d.index
+	d._mouse(click)
+	check(d.index > before and d._panel.choice == 0, "clicking an answer picks it")
+	d._close()
+	await _frames(30)
+	check(not is_instance_valid(d), "the box leaves")
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
