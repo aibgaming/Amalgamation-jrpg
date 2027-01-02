@@ -1,6 +1,6 @@
 class_name CombatArena
 extends Node3D
-## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace resets, Escape frees the mouse.
+## Grey-box test space for real-time combat. Number keys 5 to 9 and 0 add enemies, Backspace resets.
 
 const SPAWN_KEYS := {
 	KEY_5: &"stray", KEY_6: &"pike", KEY_7: &"hound", KEY_8: &"flicker", KEY_9: &"warden", KEY_0: &"mauler",
@@ -44,8 +44,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		spawn(SPAWN_KEYS[key], Vector3(randf_range(-6, 6), 0.1, randf_range(-8, -3)), GameState.party_level())
 	elif key == KEY_BACKSPACE:
 		SceneRouter.show_scene(SceneRouter.COMBAT_ARENA)
-	elif key == KEY_ESCAPE:
-		player.input_enabled = not player.input_enabled
 
 
 func _on_defeat() -> void:

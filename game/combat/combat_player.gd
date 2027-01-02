@@ -105,7 +105,7 @@ func set_leader(id: StringName) -> void:
 	set_stamina(ratio * max_stamina)
 	if visual:
 		visual.queue_free()
-	visual = CombatVisual.create(Assets.character_model(id), 1.0, member.def().color)
+	visual = CombatVisual.create(Assets.character_model(id), 1.0, Color.WHITE)
 	add_child(visual)
 	equip_type(member.weapon_type())
 
@@ -383,6 +383,10 @@ func _on_attack_result(victim: CombatActor, _hit: CombatHit, outcome: CombatDefs
 func _set_combo_hits(value: int) -> void:
 	combo_hits = value
 	combo_changed.emit(value)
+
+
+func _is_calm() -> bool:
+	return not director.fighting and lock_target == null and combo_hits == 0
 
 
 # --- Movement ----------------------------------------------------------------
