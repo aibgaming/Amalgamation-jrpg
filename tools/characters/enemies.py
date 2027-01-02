@@ -23,7 +23,8 @@ def styled(c, hunch=0., wide=0., low=0., loll=0.):
 def humanoid(w, slow=1.25, wind=.18, hunch=8, wide=.03, low=.0, loll=0., walk=.9, boss=False, heavy='heavy_3', a2='light_3'):
     W = C.WEAPONS[w](); S = C.shared(); st = C.STANCE[w]; c = {}
     c['idle'] = retime(W['idle'], 1.2); k = {**C.CARRY.get(w, {}), '_r': 1} if w in C.CARRY else None
-    c['walk'] = C.gait(1.06*slow*walk, .56, .07, .022, 5, .34, base=k, width=.09); c['run'] = C.gait(.66*slow*.9, .92, .2, .035, 20, .7, stance=.42, heel=60, toe=4, drop=.10, width=.08, hipyaw=12, twist=16, elbow=.8, base=k)
+    v = 1.4 if slow <= 1.25 else 1.1; L = 1.06*slow*walk*(.88 if v > 1.2 else .8); c['walk'] = C.gait(L, v*.6*L, .09, .022, 5, .44, heel=50, drop=.045, base=k, width=.09, hipyaw=10); c.update({{'b': 'walk_b', 'l': 'strafe_l', 'r': 'strafe_r'}[d]: x for d, x in C.steps({**rig.DEFAULT, **st}, v, f=1.2 if v > 1.2 else 1.4).items()})
+    c['guard_hit'] = C.guarding(st, W['guard'].base)['guard_hit']; c['fall'] = S['fall']; c['land'] = S['land']; c['run'] = C.gait(.66*slow*.9, .92, .2, .035, 20, .7, stance=.42, heel=60, toe=4, drop=.10, width=.08, hipyaw=12, twist=16, elbow=.8, base=k)
     c['alert'] = Clip(.7, C.RELAX, [(0, {k: st[k] for k in ('h', 'hr', 's', 'r', 'l', 'rw', 'lw', 'lf', 'rf') if k in st}), (.16, D(h=(0, -.16, -.06), s=(0, -20, 0), hd=(0, -14, 8), r=(-.8, .1, .3, .9), l=(.8, .1, .3, .9))), (.4, D(h=(0, -.10, .04), s=(0, 24, 0), hd=(0, -4, -6), r=(-.7, -.4, .5, .9), l=(.7, -.4, .5, .9))), (.7, {k: st[k] for k in ('h', 'hr', 's', 'r', 'l', 'rw', 'lw', 'lf', 'rf') if k in st})], hold=True)
     rd = W['ready_attack']; c['telegraph'] = Clip(.6*slow, W['idle'].base, [(.3*slow, rd.keys[0][1]), (.6*slow, rd.keys[-1][1])], hold=True)
     c['attack_1'] = retime(W['light_1'], slow*1.1, wind); c['attack_2'] = retime(W[a2], slow*1.1, wind); c['attack_heavy'] = retime(W[heavy], slow, wind*1.6)
@@ -86,7 +87,7 @@ def belt(b, y, w, mat, off=.02, bone=None): return solid([b.torso_ring(q, o) for
 
 def stray():
     b = Build(1.76, shoulder=.96, girth=.82, arm=.95, leg=.95, armlen=1.10, waist=.85, head=1.0, hand=1.15); m = Model(); k = b.k
-    m.add(b.head_part(INK), *mask(b, BONE, eyes=((-.155, .44, 16), (.155, .44, -16)))); remnant(b, m)
+    m.add(b.head_part(INK, nose=0), *mask(b, BONE, eyes=((-.155, .44, 16), (.155, .44, -16)))); remnant(b, m)
     H = b.headh
     # half a face missing: pieces drift off the crown
     m.add(shards(b.hp(-.20, 1.02, -.05), 9, .34*H, .075*H, [BONE, BONE2, INK2], 'Head', 5, (1.2, 1, 1)), shards(b.hp(.1, .95, -.45), 6, .30*H, .06*H, [INK2, VIO], 'Head', 8))
@@ -101,7 +102,7 @@ def stray():
 
 def pike():
     b = Build(1.96, shoulder=.88, girth=.74, armlen=1.12, waist=.8, leg=.9, head=.92, hand=1.1); m = Model(); k = b.k; H = b.headh; cl = Mat('#4a4370'); cl2 = Mat('#37325a')
-    remnant(b, m); m.add(b.head_part(INK))
+    remnant(b, m); m.add(b.head_part(INK, nose=0))
     # long plague-bird mask
     m.add(*mask(b, BONE, .18, .88, eyes=((-.17, .50, -12), (.17, .50, 12)), esize=(.16, .13))); m.add(lock([b.hp(0, .42, .30), b.hp(0, .44, .62), b.hp(0, .34, .95), b.hp(0, .10, 1.22)], .26*H, .10*H, BONE, (0, 1, 0), 'Head', 12, root=.95, peak=.1, ridge=1.1), lock([b.hp(0, .30, .30), b.hp(0, .30, .6), b.hp(0, .22, .88), b.hp(0, .09, 1.10)], .20*H, .08*H, BONE2, (0, -1, 0), 'Head', 12, root=.95, peak=.1))
     # hood and shoulder cape
@@ -116,7 +117,7 @@ def pike():
 def warden():
     b = Build(2.45, shoulder=1.35, girth=1.25, arm=1.18, leg=1.05, chest=1.2, head=.80, hand=1.3, neck=1.2, armlen=1.05); m = Model(); k = b.k; H = b.headh
     pl, pd, ed = Mat('#5a5874', 1.), Mat('#3b3a50', 1.), Mat('#a8a3bd', 1.)
-    remnant(b, m, bands=False); m.add(b.head_part(INK))
+    remnant(b, m, bands=False); m.add(b.head_part(INK, nose=0))
     # bucket helm with a single slot
     R = [ring(b.hp(0, y, .0), v3(1, 0, 0), v3(0, 0, 1), np.array(r)*H, 2.6, 24) for y, r in ((-.12, (.44, .58, .44, .44)), (-.08, (.48, .62, .48, .48)), (.38, (.49, .60, .49, .52)), (.43, (.53, .65, .53, .56)), (.50, (.53, .65, .53, .56)), (.55, (.49, .58, .49, .52)), (.92, (.42, .46, .42, .46)), (1.1, (.24, .24, .24, .26)))]
     m.add(solid(R, lambda i, j: ed if i in (3,) else (VIO if i == 4 and (j < 4 or j > 19) else pl), 'Head')); m.add(lock([b.hp(0, 1.02, .30), b.hp(0, 1.35, .15), b.hp(0, 1.45, -.3), b.hp(0, 1.15, -.75)], .12*H, .30*H, VIO, (0, 1, 0), 'Head', 10))
@@ -136,7 +137,7 @@ def warden():
 
 def mauler():
     b = Build(2.55, shoulder=1.55, girth=1.3, arm=1.5, leg=.95, chest=1.35, waist=.9, hip=.9, head=.72, hand=1.7, neck=1.3, armlen=1.22); m = Model(); k = b.k; H = b.headh
-    remnant(b, m); m.add(b.head_part(INK), *mask(b, BONE, .0, .80, eyes=((-.15, .42, -24), (.15, .42, 24)), esize=(.23, .10), chin=.08))
+    remnant(b, m); m.add(b.head_part(INK, nose=0), *mask(b, BONE, .0, .80, eyes=((-.15, .42, -24), (.15, .42, 24)), esize=(.23, .10), chin=.08))
     for s in (1, -1): m.add(lock([b.hp(.30*s, .72, .05), b.hp(.62*s, .95, .0), b.hp(.85*s, 1.25, .1), b.hp(.72*s, 1.7, .3)], .24*H, .11*H, BONE, None, 'Head', 12, center=b.hp(0, .6, 0), root=.95, peak=.1, blend=.1))
     # ribs of porcelain over a glowing chest
     m.add(ball(v3(0, 1.30, .13)*k, v3(.075, .09, .05)*k, VIO, 'Chest'))
@@ -157,11 +158,11 @@ def register():
 def build(e, export, meta):
     """Returns a face-sheet job for enemies with a human face, else None."""
     import os
-    b, m, w, cl, sol = ALL[e](); s = (sol if isinstance(sol, type) else rig.Solver)(b); export(f'assets/enemies/{e}', e, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl), w)
+    b, m, w, cl, sol = ALL[e](); s = (sol if isinstance(sol, type) else rig.Solver)(b); export(f'assets/enemies/{e}', e, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl, b.k), w)
     d = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../assets')); pal = PALETTE.get(e)
     if pal:
         for side in ((1, -1) if w == 'gauntlet' else (1,)):
             wm = MAKE.get(e, getattr(weapons, w))(*pal, **({'side': side} if w == 'gauntlet' else {})); z = SIZE.get(e, 1)
             for p in wm.parts: p.xf(scale=z)
             glb.write(f"{d}/characters/weapons/{w}{'_l' if side < 0 else ''}_{e}.glb", wm.bake(), name=w)
-    if isinstance(sol, dict): import faces; return [(faces.sheet(sol), f'{d}/enemies/{e}/face.png', 3072, 2048)]
+    if isinstance(sol, dict): import faces; return [faces.job(sol, f'{d}/enemies/{e}/face.png')]

@@ -18,7 +18,7 @@ default_weapon = "{w}"
 [node name="Model" parent="." instance=ExtResource("2")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 '''
-def meta(cl): return {n: {'length': round(c.length, 3), 'loop': c.loop, 'hits': c.hits, 'cancel': c.cancel or round(c.length, 3), 'lunge': c.lunge} for n, c in cl.items()}
+def meta(cl, k=1.): return {n: {**({'speed': round(c.speed*k, 2)} if hasattr(c, 'speed') else {}), 'length': round(c.length, 3), 'loop': c.loop, 'hits': c.hits, 'cancel': c.cancel or round(c.length, 3), 'lunge': c.lunge} for n, c in cl.items()}
 def export(rel, cid, model, skel, tracks, info, weapon):
     d = f'{ROOT}/{rel}'; os.makedirs(d, exist_ok=True); s = model.bake({b: i for i, (b, _, _) in enumerate(skel)})
     glb.write(f'{d}/{cid}.glb', s, skel, tracks, name=cid)
@@ -27,15 +27,15 @@ def export(rel, cid, model, skel, tracks, info, weapon):
     print(cid, sum(len(o['idx'])//3 for o in s.values()), 'tris', len(skel), 'bones', len(tracks), 'clips', os.path.getsize(f'{d}/{cid}.glb')//1024, 'KB')
 def hero(cid):
     b, m, f = heroes.CAST[cid](); s = rig.Solver(b); cl = clips.hero_clips(); cl.update({f'art_{n}': clips.Clip(.1, {**clips.STANCE['sword'], **p[0]}, []) for n, p in heroes.ART.get(cid, {}).items()}); rel = f'assets/characters/{cid}'
-    export(rel, cid, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl), heroes.WEAPON[cid])
-    return (faces.sheet(f), f'{ROOT}/{rel}/face.png', 3072, 2048)
+    export(rel, cid, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl, b.k), heroes.WEAPON[cid])
+    return faces.job(f, f'{ROOT}/{rel}/face.png')
 def folk_job(cid):
     import folk
     b, m, f = folk.elin() if cid == 'elin' else folk.FOLK[cid](); so = rig.Solver(b); cl = folk.folk_clips(); rel = 'assets/characters/'+('elin' if cid == 'elin' else 'townsfolk/'+cid)
-    if cid == 'elin': cl.update({f'art_{n}': clips.Clip(.1, {**clips.STANCE['sword'], **p[0]}, []) for n, p in heroes.ART['elin'].items()})
-    export(rel, cid, m, b.skeleton(), {n: so.bake(c) for n, c in cl.items()}, meta(cl), '')
+    if cid == 'elin': import elin; cl.update(elin.clips(cl)); cl.update({f'art_{n}': clips.Clip(.1, {**clips.STANCE['sword'], **p[0]}, []) for n, p in heroes.ART['elin'].items()})
+    export(rel, cid, m, b.skeleton(), {n: so.bake(c) for n, c in cl.items()}, meta(cl, b.k), '')
     if cid != 'elin': os.remove(f'{ROOT}/{rel}/{cid}.tscn')
-    q = 1 if cid == 'elin' else 2; return (faces.sheet(f).replace('width="3072" height="2048"', f'width="{3072//q}" height="{2048//q}" viewBox="0 0 3072 2048"', 1), f'{ROOT}/{rel}/face.png', 3072//q, 2048//q)
+    return faces.job(f, f'{ROOT}/{rel}/face.png', 768 if cid == 'elin' else 384)
 def all_weapons():
     d = f'{ROOT}/assets/characters/weapons'; os.makedirs(d, exist_ok=True)
     for cid, pal in heroes.PALETTE.items():

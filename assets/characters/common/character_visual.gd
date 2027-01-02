@@ -6,10 +6,33 @@ extends Node3D
 signal hit_frame(clip: StringName, index: int)
 signal clip_finished(clip: StringName)
 
-const EXPRESSIONS := ["neutral", "angry", "hurt", "closed", "smile", "shout"]
+## Tiles of the face sheet in order. Eyes and mouth are picked separately, so they can move on their own.
+const EXPRESSIONS := [
+	"neutral", "angry", "hurt", "closed", "smile", "shout",
+	"half", "look_l", "look_r", "smirk", "wide", "sad",
+]
+const TILE_CLOSED := 3
+const TILE_HALF := 6
+const TILE_LOOK_L := 7
+const TILE_LOOK_R := 8
+## Mouth tiles used while talking: closed, ah, oh, ee.
+const TALK := [0, 7, 8, 10, 7, 0, 10, 8]
+## Seconds into a blink, and the eye tile shown until then.
+const BLINK := [[0.035, TILE_HALF], [0.11, TILE_CLOSED], [0.16, TILE_HALF]]
 const CEL := preload("res://assets/characters/common/cel.gdshader")
 const OUTLINE := preload("res://assets/characters/common/outline.gdshader")
+const VEIL := preload("res://assets/characters/common/veil.gdshader")
 const WEAPON_DIR := "res://assets/characters/weapons/"
+## Spring settings by what a "Sway…" bone carries: stiffness, drag, gravity. First match wins.
+const SPRINGS := [
+	["CoatBell", Vector3(7.0, 0.6, 0.3)],      # a hooped skirt keeps its shape, wind never lifts it
+	["Coat", Vector3(2.2, 0.45, 0.6)],
+	["Hair", Vector3(3.2, 0.35, 0.15)],
+	["Veil", Vector3(1.3, 0.55, 0.35)],
+	["Blusher", Vector3(3.0, 0.55, 0.35)],
+	["Curl", Vector3(1.8, 0.25, 0.8)],
+	["", Vector3(1.6, 0.45, 1.0)],
+]
 const SOCKETS := {
 	"weapon_r": "WeaponR", "weapon_l": "WeaponL", "hand_l": "LeftHand", "hand_r": "RightHand",
 	"head": "Head", "chest": "UpperChest", "hips": "Hips", "root": "Root",
@@ -35,6 +58,17 @@ var _sidearm: Node3D
 var _expr := "neutral"
 var _expr_locked := false
 var _blink := 2.0
+var _glance := 3.0
+var _glance_tile := 0
+var _gaze := Vector2.ZERO
+var _gaze_set := false
+var _talking := false
+var _talk := 0.0
+var _eyes := -1
+var _mouth := -1
+var _springs: SpringBoneSimulator3D
+var _wind := Vector3.ZERO
+var _wind_time := randf() * 10.0
 var _next_hit := 0
 var _flash: Tween
 var _built := false
@@ -84,6 +118,11 @@ func _dress(node: Node, face_path := "") -> void:
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			var m := ShaderMaterial.new()
+			if mi.mesh.surface_get_material(s).resource_name == "veil":
+				m.shader = VEIL
+				mi.set_surface_override_material(s, m)
+				_mats.append(m)
+				continue
 			m.shader = CEL
 			var ink := ShaderMaterial.new()
 			ink.shader = OUTLINE
@@ -102,30 +141,40 @@ func _dress(node: Node, face_path := "") -> void:
 func _add_springs() -> void:
 	if skeleton == null:
 		return
-	var roots: Array[int] = []
+	var loose: Array[int] = []
+	var still: Array[int] = []
 	for i in skeleton.get_bone_count():
 		var n := skeleton.get_bone_name(i)
 		if n.begins_with("Sway") and not skeleton.get_bone_name(skeleton.get_bone_parent(i)).begins_with("Sway"):
-			roots.append(i)
+			(still if n.begins_with("SwayCoatBell") else loose).append(i)
+	_springs = _simulate("Springs", loose)
+	_simulate("StillSprings", still)
+
+
+func _simulate(title: String, roots: Array[int]) -> SpringBoneSimulator3D:
 	if roots.is_empty():
-		return
+		return null
 	var sim := SpringBoneSimulator3D.new()
-	sim.name = "Springs"
+	sim.name = title
 	skeleton.add_child(sim)
 	sim.setting_count = roots.size()
 	for k in roots.size():
 		var tail := roots[k]
 		while not skeleton.get_bone_children(tail).is_empty():
 			tail = skeleton.get_bone_children(tail)[0]
-		var heavy := skeleton.get_bone_name(roots[k]).begins_with("SwayCoat")
 		sim.set_root_bone(k, roots[k])
 		sim.set_end_bone(k, tail)
 		sim.set_extend_end_bone(k, true)
 		sim.set_end_bone_length(k, 0.12)
-		sim.set_stiffness(k, 2.2 if heavy else 1.6)
-		sim.set_drag(k, 0.45)
-		sim.set_gravity(k, 0.6 if heavy else 1.0)
 		sim.set_radius(k, 0.02)
+		var part := skeleton.get_bone_name(roots[k]).trim_prefix("Sway")
+		for rule: Array in SPRINGS:
+			if part.begins_with(rule[0]):
+				sim.set_stiffness(k, rule[1].x)
+				sim.set_drag(k, rule[1].y)
+				sim.set_gravity(k, rule[1].z)
+				break
+	return sim
 
 
 ## Plays `<weapon>_<clip>` when it exists, else `clip`. Returns false when neither does.
@@ -195,7 +244,8 @@ func _forget(n: Node) -> void:
 		for s in mi.mesh.get_surface_count():
 			var m := mi.get_surface_override_material(s)
 			_mats.erase(m)
-			_inks.erase(m.next_pass)
+			if m.next_pass:
+				_inks.erase(m.next_pass)
 
 
 ## Force the weapon on or off. Without this it hides itself for relaxed walking clips.
@@ -231,18 +281,23 @@ func set_expression(expression: String) -> void:
 
 func _apply_expression(e: String) -> void:
 	_expr = e if e in EXPRESSIONS else "neutral"
-	if _face:
-		_face.set_shader_parameter("expression", float(EXPRESSIONS.find(_expr)))
+	_animate_face(0.0)
 
 
 func _face_for(c: String) -> String:
+	if c == "fall_fast":
+		return "wide"
+	if c == "curtsy" or c == "twirl":
+		return "smile"
+	if c == "shy":
+		return "sad"
 	if c.begins_with("victory") or c == "item" or c == "walk_slow":
 		return "smile"
-	if c.begins_with("hit") or c in ["down", "low_hp", "knockdown", "guard_break", "guard_hit"]:
+	if c.begins_with("hit") or c in ["down", "low_hp", "knockdown", "guard_break", "guard_hit", "guard_hit_heavy"]:
 		return "hurt"
 	if c.begins_with("heavy") or c in ["attack", "skill", "finisher", "deathblow", "air_slam", "dodge_counter", "cast_big", "launcher"]:
 		return "shout"
-	if c.begins_with("light") or c.begins_with("air_") or c.begins_with("ready_") or c in ["guard", "parry", "guard_battle", "shoot", "cast", "summon"]:
+	if c.begins_with("light") or c.begins_with("air_") or c.begins_with("ready_") or c.begins_with("guard_") or c in ["guard", "parry", "guard_battle", "shoot", "cast", "summon"]:
 		return "angry"
 	return "neutral"
 
@@ -302,9 +357,77 @@ func _process(delta: float) -> void:
 		while _next_hit < hits.size() and anim.current_animation_position >= hits[_next_hit][0]:
 			_next_hit += 1
 			hit_frame.emit(current_clip, _next_hit - 1)
-	if _face and not _expr_locked and _expr == "neutral":
+	_animate_face(delta)
+	_blow(delta)
+
+
+## Where the eyes look: x towards the character's own left, y up, each -1 to 1. Vector2.ZERO looks ahead.
+## Until this is called the eyes glance around by themselves.
+func set_gaze(at: Vector2) -> void:
+	_gaze = at
+	_gaze_set = true
+
+
+func set_talking(on: bool) -> void:
+	_talking = on
+	_talk = 0.0
+
+
+## Wind on hair, veils and cloth, in world space. Around 1 is a breeze and 4 a storm.
+func set_wind(wind: Vector3) -> void:
+	_wind = wind
+
+
+func _animate_face(delta: float) -> void:
+	if _face == null:
+		return
+	var base := EXPRESSIONS.find(_expr)
+	var eye := base
+	var lip := base
+	# Only open, resting eyes blink; a locked "closed" or "shout" stays as it was asked for.
+	if auto_expression and base in [0, 1, 4, 9, 11]:
 		_blink -= delta
+		if base == 0:
+			eye = _glancing(delta)
 		if _blink < 0.0:
-			_face.set_shader_parameter("expression", 3.0 if _blink > -0.12 else 0.0)
-			if _blink < -0.12:
-				_blink = randf_range(1.5, 5.0)
+			for step: Array in BLINK:
+				if -_blink < step[0]:
+					eye = step[1]
+					break
+			if -_blink > BLINK[-1][0]:
+				# Now and then two blinks in a row.
+				_blink = 0.12 if randf() < 0.15 else randf_range(1.8, 5.0)
+	if _talking:
+		_talk += delta
+		lip = TALK[int(_talk * 9.0) % TALK.size()]
+	if eye != _eyes:
+		_eyes = eye
+		_face.set_shader_parameter("eyes", float(eye))
+	if lip != _mouth:
+		_mouth = lip
+		_face.set_shader_parameter("mouth", float(lip))
+
+
+func _glancing(delta: float) -> int:
+	if _gaze_set:
+		if absf(_gaze.x) < 0.35:
+			return 0
+		return TILE_LOOK_L if _gaze.x > 0.0 else TILE_LOOK_R
+	_glance -= delta
+	if _glance < 0.0:
+		if _glance_tile == 0:
+			_glance_tile = TILE_LOOK_L if randf() < 0.5 else TILE_LOOK_R
+			_glance = randf_range(0.5, 1.3)
+		else:
+			_glance_tile = 0
+			_glance = randf_range(2.5, 7.0)
+	return _glance_tile
+
+
+func _blow(delta: float) -> void:
+	if _springs == null:
+		return
+	_wind_time += delta
+	# Two slow waves that never line up, so a gust does not look like a loop.
+	var gust := 0.55 + 0.3 * sin(_wind_time * 2.1) + 0.25 * sin(_wind_time * 3.7 + 1.3)
+	_springs.external_force = _wind * gust
