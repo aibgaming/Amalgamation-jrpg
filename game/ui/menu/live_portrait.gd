@@ -108,3 +108,15 @@ func _process(delta: float) -> void:
 	var drift := Vector3(sin(_time * 0.43) * 0.035, sin(_time * 0.31) * 0.015, 0)
 	var at := _focus + Vector3(0, -0.19, 0)
 	_camera.look_at_from_position(at + Vector3(0.1, 0.12, 2.9) + drift * 3.0, at + drift)
+
+
+## Stands the figure behind a menu's seam. swap runs from 0 to 1 as a hero steps in.
+func pose(mat: ShaderMaterial, screen: Vector2, swap: float) -> void:
+	# The face sits above the stats; the rest of the figure stays behind them.
+	var h := 1.1
+	var w := h * screen.y * SIZE.x / SIZE.y / screen.x
+	var late := 1.0 - swap
+	mat.set_shader_parameter("art", get_texture())
+	mat.set_shader_parameter("art_box", Vector4(1.0 - (350.0 - late * 160.0) / screen.x - w * 0.5, -0.02, w, h))
+	mat.set_shader_parameter("art_shadow", Vector2((24.0 + late * 300.0) / screen.x, 14.0 / screen.y))
+	mat.set_shader_parameter("art_alpha", clampf(swap * 1.5, 0.0, 1.0))

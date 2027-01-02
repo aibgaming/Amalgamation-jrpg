@@ -130,8 +130,10 @@ func _begin() -> void:
 	overlay.boss_status = {}
 	_place(engine.party, PARTY_Z, 0.0, 2.1)
 	_place(engine.enemies, ENEMY_Z, PI, 2.6)
-	strip.setup(engine.party)
-	for u: BattleUnit in engine.party + engine.enemies:
+	if engine.guest:
+		_place_guest()
+	strip.setup(engine.party, engine.guest)
+	for u: BattleUnit in engine.company() + engine.enemies:
 		_cut_in_art[u.def_id] = Assets.splash(u.def_id, &"cutin")
 	Audio.play_bgm(_music())
 	_run()
@@ -154,6 +156,14 @@ func _place(units: Array[BattleUnit], z: float, facing: float, gap: float) -> vo
 		# A shallow arc keeps everyone visible from a low camera.
 		a.setup(units[i], Vector3(x, 0, z + absf(x) * 0.18 * signf(z)), facing)
 		actors[units[i].id] = a
+
+
+## The guest keeps to the near end of the line, half a step back.
+func _place_guest() -> void:
+	var a := BattleActor.new()
+	add_child(a)
+	a.setup(engine.guest, Vector3(-(engine.party.size() * 0.5 + 0.35) * 2.1, 0, PARTY_Z + 1.0), 0.0)
+	actors[engine.guest.id] = a
 
 
 func actor(u: BattleUnit) -> BattleActor:
@@ -966,7 +976,7 @@ func _play_escape(success: bool) -> void:
 		await _wait(0.8)
 		return
 	overlay.callout("AWAY", UiKit.PAPER)
-	for u in engine.living(engine.party):
+	for u in engine.company():
 		var a := actor(u)
 		a.rotation.y = PI
 		a.play("walk", 2.0)
@@ -1035,7 +1045,7 @@ func _finish_pose(result: EncounterResult) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if result.party_finish:
-		for u in engine.living(engine.party):
+		for u in engine.company():
 			names.append({"name": u.name, "color": u.color, "node": actor(u)})
 	finisher_overlay.camera = camera
 	finisher_overlay.open(last.color, "TOGETHER" if result.party_finish else last.name.to_upper(), names, art)
@@ -1054,7 +1064,7 @@ func _finish_pose(result: EncounterResult) -> void:
 
 ## Everyone walks out of the fight together in slow motion, finisher in front.
 func _party_walk(last: BattleUnit) -> void:
-	var line := engine.living(engine.party).filter(func(u: BattleUnit) -> bool: return u != last)
+	var line := engine.company().filter(func(u: BattleUnit) -> bool: return u != last)
 	var slots := [Vector3(-1.1, 0, -0.7), Vector3(1.15, 0, -0.7), Vector3(2.25, 0, -1.3), Vector3(-2.1, 0, -1.3)]
 	for a: BattleActor in actors.values():
 		a.visible = a.unit.is_party and a.unit.alive()

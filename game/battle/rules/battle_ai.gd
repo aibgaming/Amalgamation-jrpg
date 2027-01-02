@@ -8,6 +8,12 @@ static func act(engine: BattleEngine) -> Array[Dictionary]:
 	var user := engine.current()
 	if user.ailment == &"confuse":
 		return _act_confused(engine, user)
+	var pick := choose(engine, user)
+	return engine.use(user, pick[0], pick[1]) if not pick.is_empty() else engine.pass_turn(user)
+
+
+## The best [skill, target] for this unit right now, or an empty list.
+static func choose(engine: BattleEngine, user: BattleUnit) -> Array:
 	var best: BattleSkill
 	var best_target: BattleUnit
 	var best_score := 0.0
@@ -22,7 +28,7 @@ static func act(engine: BattleEngine) -> Array[Dictionary]:
 				best_score = score
 				best = skill
 				best_target = target
-	return engine.use(user, best, best_target) if best else engine.pass_turn(user)
+	return [best, best_target] if best else []
 
 
 ## A confused unit swings at random foes and sometimes wastes the turn.
@@ -45,6 +51,9 @@ static func _score(engine: BattleEngine, user: BattleUnit, skill: BattleSkill, t
 			return score
 		&"heal":
 			var missing := 1.0 - float(t.hp) / t.max_hp
+			# A guest looks after the party first.
+			if user == engine.guest:
+				return missing * 2.0 if missing > 0.35 else 0.0
 			return missing * 0.8 if missing > 0.5 else 0.0
 		&"support":
 			for stat: StringName in skill.buffs:
