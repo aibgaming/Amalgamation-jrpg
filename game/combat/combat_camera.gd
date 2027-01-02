@@ -8,6 +8,7 @@ const STICK_SPEED := 2.9
 ## Sideways offset that keeps the target visible past the character.
 const SHOULDER := 0.75
 const LOCK_ANGLE := 0.24
+const PROBE_RADIUS := 0.25
 
 var player: CombatPlayer
 var distance := 5.6
@@ -15,6 +16,9 @@ var yaw := 0.0
 var pitch := -0.32
 
 var _punch := 0.0
+## How far along the line to the wanted spot the camera sits, from 0 to 1.
+var _reach := 1.0
+var _probe := SphereShape3D.new()
 var _focus := Vector3.ZERO
 var _cine_target: CombatActor
 var _cine_time := 0.0
@@ -23,6 +27,7 @@ var _cine_air := false
 
 func _ready() -> void:
 	fov = 62.0
+	_probe.radius = PROBE_RADIUS
 	top_level = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -104,11 +109,21 @@ func _process(delta: float) -> void:
 
 	var back := look.z
 	var end := _focus + back * wanted_distance
-	var query := PhysicsRayQueryParameters3D.create(_focus, end, CombatActor.LAYER_WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		end = (hit.position as Vector3) + (hit.normal as Vector3) * 0.25
+	end = _clear_view(player.global_position + Vector3.UP * 1.3, end, delta)
 
 	_punch = move_toward(_punch, 0.0, absf(_punch) * 9.0 * delta + 0.5 * delta)
 	fov = 62.0 - _punch
 	global_transform = Transform3D(look * Basis(Vector3.BACK, roll), end)
+
+
+## Moves the camera in front of any wall or pillar that would hide the character. It stays on
+## the line from the character to the wanted spot, so the character keeps its place on screen.
+func _clear_view(from: Vector3, wanted: Vector3, delta: float) -> Vector3:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _probe
+	query.transform = Transform3D(Basis.IDENTITY, from)
+	query.motion = wanted - from
+	query.collision_mask = CombatActor.LAYER_WORLD
+	var free := get_world_3d().direct_space_state.cast_motion(query)[0]
+	_reach = minf(free, lerpf(_reach, 1.0, 1.0 - exp(-6.0 * delta)))
+	return from + (wanted - from) * _reach
