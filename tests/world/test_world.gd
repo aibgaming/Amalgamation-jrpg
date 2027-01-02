@@ -470,3 +470,27 @@ func test_new_game_opens_with_the_prologue() -> void:
 			break
 	check(WorldBridge.flag("intro_done"), "the first scene plays")
 	check(city.player.camera.current, "the camera goes back behind Ivo")
+
+
+## Nobody may stay outside the rooms of a dungeon, whoever or whatever put them there.
+func test_falling_out_of_a_dungeon_brings_you_back() -> void:
+	for id: StringName in [&"substation_zero", &"hollow_granary", &"annealing_works", &"drowned_terminal", &"seam"]:
+		await _open(id)
+		var d: DungeonBase = SceneRouter.current
+		await _frames(20)
+		var stood := d.player.global_position
+		for out: Vector3 in [Vector3(-60, 1, -60), stood + Vector3.DOWN * 12]:
+			d.player.global_position = out
+			await _frames(40)
+			check(d._inside(d.player.global_position), "%s: still outside after %s" % [id, out])
+			check(d.player.global_position.distance_to(stood) < 2.0, "%s: put back far from where the hero stood" % id)
+		# a jump or a grapple cannot clear a wall: it is solid far above what is drawn
+		var space := d.get_world_3d().direct_space_state
+		for cell: Vector2i in d._tiles:
+			for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				if d.tile(cell.x + dir.x, cell.y + dir.y) != " ":
+					continue
+				var from := d.cell_pos(cell.x, cell.y) + Vector3.UP * 20.0
+				var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(dir.x, 0, dir.y) * 6.0, CombatActor.LAYER_WORLD)
+				check(not space.intersect_ray(ray).is_empty(), "%s: open above the wall at %s" % [id, cell])
+		await _close()
