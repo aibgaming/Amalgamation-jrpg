@@ -2,7 +2,7 @@ extends Control
 ## Title screen: one word torn across the seam between two worlds.
 
 const WORD := "AMALGAMATION"
-const CAST: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
+const CAST: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira", &"elin"]
 ## Seconds each hero stays on screen.
 const TURN := 7.0
 
