@@ -8,6 +8,10 @@ var player: CombatPlayer
 
 func open_arena() -> void:
 	seed(7)
+	# A scene left over from an earlier battle would take the input.
+	if is_instance_valid(SceneRouter.current):
+		SceneRouter.current.queue_free()
+		SceneRouter.current = null
 	arena = CombatArena.new()
 	arena.layout = []
 	add_child(arena)

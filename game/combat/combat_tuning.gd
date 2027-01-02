@@ -38,6 +38,10 @@ extends Resource
 @export_group("Stamina")
 @export var stamina_regen_delay := 1.1
 @export var player_stamina_regen := 28.0
+## Longer fights need more than one combo, so there is time to launch, parry and grapple.
+@export var enemy_stamina_mult := 1.8
+## Light hits in a row before an enemy puts its guard up and strikes back.
+@export var flinch_limit := 6
 @export var enemy_stamina_regen := 9.0
 ## Regeneration multiplier while holding guard without being hit.
 @export var guard_regen_mult := 0.5

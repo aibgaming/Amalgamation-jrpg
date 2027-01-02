@@ -242,6 +242,7 @@ func _tick_state(delta: float) -> void:
 
 
 func _land_from_launch() -> void:
+	director.fx.sound(&"land", global_position)
 	if _spiked and director:
 		director.ground_slam(self)
 	_spiked = false
@@ -262,6 +263,9 @@ func _gravity_scale() -> float:
 				return 2.0
 			return 0.75 + _air_hits * tuning.juggle_decay
 		State.STUNNED:
+			# Rise at a normal pace after a launch, then hang.
+			if velocity.y > 0.5:
+				return 0.75
 			return tuning.air_stun_gravity if state_time < tuning.air_stun_time else 1.0
 		State.ATTACK:
 			# Hang in place during air attacks so strings connect.
@@ -301,7 +305,7 @@ func start_move(next: CombatMove, at: CombatActor = null) -> void:
 		velocity.y = maxf(velocity.y, 0.0) * 0.3
 	if visual:
 		visual.play_move(next)
-	Audio.play_sfx(&"swing_heavy" if next.heavy else &"swing_light", 0.7, 0.08)
+	director.fx.swing(self, next)
 
 
 func attack_phase() -> StringName:

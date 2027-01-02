@@ -1,0 +1,136 @@
+extends TestCase
+## Drives the title screen and pause menu with input events.
+
+
+func _press(action: StringName) -> void:
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = down
+		Input.parse_input_event(e)
+	await get_tree().process_frame
+
+
+func _field() -> Node:
+	var field := Node3D.new()
+	SceneRouter._get_stage().add_child(field)
+	SceneRouter.current = field
+	return field
+
+
+func _close(field: Node) -> void:
+	Menus.close()
+	SceneRouter.current = null
+	field.queue_free()
+
+
+func test_opens_pauses_and_closes() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	var field := _field()
+	await _press(&"menu")
+	check(Menus.is_open() and get_tree().paused, "opens and pauses")
+	await _press(&"ui_cancel")
+	check(not Menus.is_open() and not get_tree().paused, "closes and resumes")
+	Menus.locked = true
+	await _press(&"menu")
+	check(not Menus.is_open(), "respects the lock")
+	Menus.locked = false
+	_close(field)
+
+
+func test_every_section_opens() -> void:
+	var field := _field()
+	for s: String in PauseMenu.SECTIONS:
+		Menus.open(s)
+		await get_tree().process_frame
+		check_eq(Menus.pause.mode, "slots" if s == "equip" else s, "section " + s)
+		Menus.close()
+	_close(field)
+
+
+func test_equip_and_best() -> void:
+	var field := _field()
+	GameState.add_item(&"signal_saber")
+	Menus.open("equip")
+	await _press(&"ui_accept")
+	check_eq(Menus.pause.mode, "gear", "weapon slot lists gear")
+	check(Menus.pause._preview[&"power"] > Menus.pause._sheet()[&"power"], "preview shows the gain")
+	await _press(&"ui_accept")
+	check_eq(GameState.member(&"ivo").weapon, &"signal_saber", "equipped")
+	check_eq(GameState.item_count(&"courier_blade"), 1, "old weapon goes back to the bag")
+	GameState.add_item(&"seamsplitter")
+	Menus.pause._equip_best()
+	check_eq(GameState.member(&"ivo").weapon, &"seamsplitter", "best gear")
+	_close(field)
+
+
+func test_heal_with_item_and_skill() -> void:
+	var field := _field()
+	var maren := GameState.member(&"maren")
+	maren.set_level(5)
+	maren.hp = 1
+	Menus.open("items")
+	check_eq(Menus.pause._ids[0], &"potion", "potion first")
+	await _press(&"ui_accept")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(maren.hp, 61, "potion used on the second hero")
+	Menus.close()
+	Menus.open("skills")
+	Menus.pause._turn_hero(1)
+	var mp := maren.mp
+	Menus.pause._choose_skill(&"mend")
+	check_eq(Menus.pause.mode, "skill_target", "asks for a target")
+	Menus.pause._cast(maren)
+	check(maren.hp > 61 and maren.mp == mp - Db.skill(&"mend").mp_cost, "healed for its cost")
+	_close(field)
+
+
+func test_save_from_menu_and_continue_from_title() -> void:
+	var field := _field()
+	SaveManager.delete(1)
+	Menus.open("save")
+	await _press(&"ui_accept")
+	check(SaveManager.has_save(1), "saved to slot 1")
+	Menus.close()
+	var title: Node = (load("res://game/ui/title.tscn") as PackedScene).instantiate()
+	add_child(title)
+	check_eq(title._keys[0], "continue", "continue comes first")
+	title.queue_free()
+	SaveManager.delete(1)
+	_close(field)
+
+
+func test_settings_row() -> void:
+	SettingsRows.adjust(0, 1)
+	check_eq(Settings.value(&"animations"), &"fast", "animation mode cycles")
+	SettingsRows.adjust(0, -1)
+	check_eq(Settings.value(&"animations"), &"full", "and back")
+
+
+func test_shop_buys_and_sells() -> void:
+	var field := _field()
+	GameState.money = 500
+	var closed := [false]
+	Menus.shop_closed.connect(func() -> void: closed[0] = true, CONNECT_ONE_SHOT)
+	Menus.open_shop("Test", [&"potion", &"signal_saber", &"seamsplitter", &"no_such_thing"] as Array[StringName])
+	check_eq(Menus.shop._ids.size(), 3, "unknown stock is left out")
+	await _press(&"ui_accept")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(GameState.item_count(&"signal_saber"), 1, "bought")
+	check_eq(GameState.money, 80, "paid")
+	await _press(&"ui_accept")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(GameState.money, 80, "cannot overspend")
+	await _press(&"ui_cancel")
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	check_eq(Menus.shop._ids[0], &"potion", "sell list starts with the bag")
+	await _press(&"ui_accept")
+	check_eq(GameState.money, 95, "sold at half price")
+	await _press(&"ui_cancel")
+	await _press(&"ui_cancel")
+	check(closed[0] and not get_tree().paused, "leaves and resumes")
+	_close(field)

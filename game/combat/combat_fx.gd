@@ -11,6 +11,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+func sound(id: StringName, at: Vector3, volume := 1.0) -> void:
+	Audio.play_sfx_at(id, at, volume, 0.06)
+
+
+func swing(actor: CombatActor, move: CombatMove) -> void:
+	if String(move.id).ends_with("_dodge"):
+		Audio.play_sfx(&"dodge_counter")
+	sound(StringName("swing_%s_%s" % [actor.weapon, "heavy" if move.heavy else "light"]), actor.center(), 0.8)
+
+
 func on_hit(hit: CombatHit, outcome: CombatDefs.Outcome) -> void:
 	var at := hit.victim.center() - hit.direction * hit.victim.body_radius
 	var by_player := hit.attacker.team == 0
@@ -24,7 +34,13 @@ func on_hit(hit: CombatHit, outcome: CombatDefs.Outcome) -> void:
 				hit.victim.visual.flash(Color.WHITE, 0.08)
 			Feedback.shake(hit.move.shake if by_player else hit.move.shake + 0.2)
 			Feedback.rumble(0.3, 0.7 if hit.move.heavy else 0.25, 0.16 if hit.move.heavy else 0.08)
-			Audio.play_sfx(&"heavy_hit" if hit.move.heavy else &"hit", 1.0, 0.08)
+			sound(StringName("hit_%s" % hit.attacker.weapon), at)
+			if hit.move.heavy:
+				sound(&"heavy_hit", at, 0.8)
+			if hit.victim.types.has(&"armored"):
+				sound(&"hit_armor", at, 0.7)
+			if hit.victim.state == CombatActor.State.LAUNCHED and hit.move.launch > 0.0:
+				sound(&"launch", at)
 		CombatDefs.Outcome.BLOCKED:
 			sparks(at, Color("ffb060"), 6, 4.0)
 			Feedback.shake(0.12)
@@ -124,7 +140,6 @@ func finisher_strike(actor: CombatEnemy, kills: bool, in_air: bool) -> void:
 	ring(actor.center(), 4.0 if in_air else 3.0, Color("ffe14d") if not kills else Color("ff2040"))
 	sparks(actor.center(), Color.WHITE, 30, 11.0)
 	Feedback.impact(&"deathblow")
-	Audio.play_sfx(&"deathblow")
 
 
 func battle_transition(ambushed: bool) -> void:
