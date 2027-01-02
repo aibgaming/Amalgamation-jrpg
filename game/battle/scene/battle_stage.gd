@@ -8,7 +8,7 @@ const LOOKS := {
 	&"grass": ["46693a", "f4edc8", "3f8fc4", "f6e8b8", "ffffff", "mill"],
 	&"desert": ["b5713c", "2b2459", "2b2459", "ff9a4d", "ffd58a", "spire"],
 	&"ocean": ["1f5660", "ff7f6b", "12324f", "4fc0b8", "ff9d8a", "mast"],
-	&"seam": ["cfc9de", "8a5cff", "efeaf8", "b79cff", "ffffff", "shard"],
+	&"seam": ["6d6594", "e9ddff", "efeaf8", "b79cff", "ffffff", "shard"],
 }
 
 
