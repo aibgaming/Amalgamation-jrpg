@@ -2,7 +2,9 @@ class_name WorldBridge
 extends RefCounted
 ## Small helpers over the shared autoloads that world scenes use everywhere.
 
-const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
+const JOIN_ORDER: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira", &"elin"]
+## Flags that start or end Elin's time as a guest, see guest().
+const GUEST_FLAGS := ["elin_aboard", "undertow_clear", "elin_in_seam"]
 
 ## How the player got to the scene being opened: map, post, dungeon, entrance, defeat.
 static var arrival := ""
@@ -20,7 +22,7 @@ static func set_flag(id: String) -> void:
 	if id == "" or flag(id):
 		return
 	GameState.set_flag(StringName(id))
-	if id.begins_with("join_"):
+	if id.begins_with("join_") or id in GUEST_FLAGS:
 		sync_party()
 
 
@@ -33,7 +35,8 @@ static func start_story() -> void:
 
 
 static func has_joined(id: StringName) -> bool:
-	return id == &"ivo" or not flag("story_started") or flag("join_" + id)
+	return id == &"ivo" or not flag("story_started") or flag("join_" + id) \
+			or (id == &"elin" and flag("ovi_clear"))
 
 
 static func sync_party() -> void:
@@ -44,11 +47,31 @@ static func sync_party() -> void:
 		if has_joined(id):
 			active.append(id)
 	for id in JOIN_ORDER:
-		if has_joined(id) and id not in active and GameState.members.has(id):
+		if active.size() < Rules.PARTY_SIZE and has_joined(id) and id not in active and GameState.members.has(id):
 			active.append(id)
 	if active != GameState.active:
 		GameState.active = active
 		Events.party_changed.emit()
+	if GameState.has_method("set_guest"):
+		GameState.call("set_guest", guest())
+
+
+## Elin walks with the party through the Drowned Terminal, and again through the Seam
+## until Ovi is beaten, when she joins for good.
+static func guest() -> StringName:
+	if has_joined(&"elin"):
+		return &""
+	if flag("elin_in_seam") or (flag("elin_aboard") and not flag("undertow_clear")):
+		return &"elin"
+	return &""
+
+
+## Everyone to show walking: the active party, then any guest.
+static func walkers() -> Array[StringName]:
+	var out := GameState.active.duplicate()
+	if guest() != &"":
+		out.append(guest())
+	return out
 
 
 static func party() -> Array[StringName]:
@@ -100,7 +123,7 @@ static func travel_map(from: StringName, to: StringName = &"") -> void:
 ## Models a place builds itself from, so they can load before it opens.
 static func assets_for(place: StringName) -> Array[String]:
 	var out: Array[String] = []
-	for id: StringName in JOIN_ORDER + [&"elin"]:
+	for id: StringName in JOIN_ORDER:
 		out.append("res://assets/characters/%s/%s.tscn" % [id, id])
 	if WorldData.PLACES[place].get("dungeon", &"") == &"":
 		out.append_array(["res://game/combat/player.tscn", "res://game/combat/field_enemy.tscn"])

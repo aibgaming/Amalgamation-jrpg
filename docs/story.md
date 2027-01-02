@@ -21,6 +21,10 @@ The theme is the person you might have been, and whether you would trade yoursel
 - **Bram** keeps the oldest orchard in Windrow. He would rather feed you than fight you, and is very good at both.
 - **Samira** was the best glassmaker in Ochre until she found out what the Partition lenses were for.
 
+- **Elin** (`elin`) is Thole's daughter, or what is left of her: a Remnant who remembers being six. She wears a mourning
+  dress and veil because nobody wore one for her. She is a guest in the Drowned Terminal and in the Seam, and joins
+  for good when she takes her name back after Ovi is beaten, in time to face her father.
+
 ## Villains
 - **Cassian Thole**, director of the Partition Office. His daughter Elin had no counterpart. He means to
   undo the Merge and have her back. It would tear every fused person into two Remnants.
@@ -41,5 +45,5 @@ The theme is the person you might have been, and whether you would trade yoursel
 
 ## Ending
 Ovi can fuse with Ivo and finally be one person, or stay a brother. Ivo asks instead of deciding for him.
-Ovi stays. The worlds stay joined. Elin's Remnant, the small one that has been following the party since
-Kilowatt, is given a name and a seat at Bram's table.
+Ovi stays. The worlds stay joined. Elin, the small one that has been following the party since Kilowatt,
+keeps the name she chose, and has a seat at Bram's table.

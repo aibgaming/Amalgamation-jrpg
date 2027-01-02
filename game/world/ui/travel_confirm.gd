@@ -76,7 +76,7 @@ func _ready() -> void:
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for id in WorldBridge.party():
+	for id in WorldBridge.walkers():
 		var path := "res://assets/environments/worldmap/%s.png" % id
 		if ResourceLoader.exists(path):
 			_panel.heroes.append(load(path))

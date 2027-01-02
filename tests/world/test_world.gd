@@ -314,3 +314,22 @@ func test_clicking_a_city_runs_there() -> void:
 	await _arrive(&"windrow")
 	check(GameState.location == &"windrow", "the run ends inside the city")
 	check(SceneRouter.current is CityBase, "the city scene is open")
+
+
+func test_elin_is_a_guest_then_joins() -> void:
+	GameState.new_game()
+	WorldBridge.start_story()
+	for f in ["join_maren", "join_bram", "join_samira"]:
+		WorldBridge.set_flag(f)
+	check_eq(WorldBridge.guest(), &"", "no guest at first")
+	WorldBridge.set_flag("elin_aboard")
+	check_eq(WorldBridge.guest(), &"elin", "guest on the ferry")
+	check_eq(WorldBridge.walkers().size(), 5, "walks behind the four")
+	WorldBridge.set_flag("undertow_clear")
+	check_eq(WorldBridge.guest(), &"", "leaves after the ferry")
+	WorldBridge.set_flag("elin_in_seam")
+	check_eq(WorldBridge.guest(), &"elin", "guest in the Seam")
+	WorldBridge.set_flag("join_elin")
+	check(WorldBridge.has_joined(&"elin"), "joins for good")
+	check_eq(WorldBridge.guest(), &"", "no longer a guest")
+	check_eq(WorldBridge.party().size(), 4, "the party stays at four")

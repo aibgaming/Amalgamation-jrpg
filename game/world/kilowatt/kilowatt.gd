@@ -436,7 +436,7 @@ func _people() -> void:
 	person("", Vector3(5.8, 0, 38), 1.3, "the street preacher", [["", "kw_preacher_1"], ["ochre_clear", "kw_preacher_2"]], {"kind": "robe", "pose": "cheer", "coat": "5a4a86", "trim": "ffffff", "legs": "4d4470", "skin": "7a4a30", "hair": "b8b2d0", "h": 1.06})
 	person("", Vector3(-10.5, 0, -16), 0.6, "the kid with the drone", [["", "kw_kid_1"], ["kilowatt_clear", "kw_kid_2"]], {"kind": "boy", "pose": "look", "coat": "ffb02e", "trim": "2bff9a", "legs": "2c2748", "skin": "d9a37c", "hair": "26163a"})
 	if WorldBridge.flag("intro_done"):
-		person("elin", Vector3(-16.5, 0, -21.5), 2.6, "???", [["", "kw_elin_1"], ["kilowatt_clear", "kw_elin_2"]])
+		person("elin", Vector3(-16.5, 0, -21.5), 2.6, "???", [["", "kw_elin_1"], ["kilowatt_clear", "kw_elin_2"]], {}, "join_elin")
 
 
 func _animate(delta: float) -> void:

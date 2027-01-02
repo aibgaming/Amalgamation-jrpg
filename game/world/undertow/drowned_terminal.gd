@@ -26,6 +26,9 @@ func _init() -> void:
 	loot = [[&"anchor_axe", 1], [&"hi_ether", 2], [&"party_potion", 2]]
 	bosses = {"B": {"id": &"last_ferry", "flag": "undertow_clear", "pre": "ut_boss_pre", "post": "ut_boss_post"}}
 	clear_flag = "undertow_clear"
+	if not WorldBridge.flag("undertow_clear"):
+		auto_scenes = [["", "elin_aboard", "ut_elin_join"]]
+		cast = {"ut_elin_join": "elin"}
 	next_chapter = 5
 	wall_color = Color("3a7a86")
 	trim_color = Color("ff9a86")
