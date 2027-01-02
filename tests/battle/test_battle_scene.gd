@@ -146,3 +146,19 @@ func test_cut_in_shows_and_clears() -> void:
 			await get_tree().process_frame
 		check(not cut.visible, "the cut-in clears itself")
 		cut.queue_free()
+
+
+func test_everyone_has_a_model_that_can_fight() -> void:
+	var models := {}
+	for id: StringName in GameState.members:
+		models[id] = Assets.character_model(id)
+	for id: StringName in Db.ids(&"enemies"):
+		models[id] = Assets.enemy_model(id)
+		if Db.enemy(id).weight == &"boss":
+			for clip: String in ["intro", "phase"]:
+				check(not models[id].clip_info(clip).is_empty(), "%s can %s" % [id, clip])
+	for id: StringName in models:
+		check(not models[id] is StandInVisual, "%s has a model" % id)
+		for clip: String in ["battle_idle", "ready_attack", "attack", "cast", "hit"]:
+			check(not models[id].clip_info(clip).is_empty(), "%s can %s" % [id, clip])
+		models[id].free()
