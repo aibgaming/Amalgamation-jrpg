@@ -11,6 +11,8 @@
 - `game/world/story/<city>.json`: dialogue. A line is `{who, text}`; optional `flag`, `bgm`, `if`, `unless`, `choices`.
 - `WorldBridge`: story flags and staged party joins. A flag named `join_<hero>` adds that hero once the
   story has started. Without `story_started`, the full party stays, for testing.
+- Talking to a townsperson opens `TalkCamera`, a chest-up view that picks the side with nothing in the way. `SightLines` holds the city's
+  drawn triangles for that test, since many props have no collider. People with a live portrait (heroes, Elin) keep the normal view.
 - Dungeon rooms: `DungeonBase` gives every dungeon halftone walls (`hall.gdshader`), beams, a ceiling seen only from below,
   hanging lamps with a pool of light, and `motes()` and `spray()` for particles. Each dungeon sets `wall_color`, `shade_color` and
   `beam_color`, and builds its landmark in `_arena()`. Keep floors lighter than walls so fighters stand out.

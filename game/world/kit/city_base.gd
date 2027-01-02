@@ -33,6 +33,11 @@ var _face_move: Tween
 ## Only the view: no party, travel points or story. Set before adding to the tree.
 var postcard := false
 
+## What stands in the way of a close camera. Made on arrival, in towns only.
+var sight: SightLines
+## The close view of whoever the leader is talking to.
+var talk_cam: TalkCamera
+
 var _items: Array[WorldInteractable] = []
 var _walkers: Array = []
 var _current: WorldInteractable
@@ -83,6 +88,8 @@ func _ready() -> void:
 	_dungeon_door()
 	_crowd()
 	_spawn_player()
+	if player is WorldExplorer:
+		sight = SightLines.new(self)
 	_face_leader()
 	hud = WorldHud.new()
 	add_child(hud)
@@ -234,15 +241,47 @@ func person(id: String, pos: Vector3, yaw: float, label: String, talk: Array, lo
 
 
 func _talk(it: WorldInteractable, hide_if: String) -> void:
+	var label := it.prompt.trim_prefix("Talk to ")
 	var to := player.global_position - it.global_position
-	create_tween().tween_property(it.figure, "rotation:y", it.figure.rotation.y + angle_difference(it.figure.rotation.y, atan2(-to.x, -to.z)), 0.25)
+	turn(it.figure, to)
 	it.figure.acting = "talk"
-	play_scene(it.current_scene(), func() -> void:
+	var box := play_scene(it.current_scene(), func() -> void:
 		it.figure.acting = ""
 		if hide_if != "" and WorldBridge.flag(hide_if):
 			_items.erase(it)
 			it.queue_free()
-		_open_shop(it.prompt.trim_prefix("Talk to ")))
+		_open_shop(label)
+		if talk_cam == null:
+			return
+		# A shop opens over the keeper, and the view goes back once it closes.
+		if Menus.shop:
+			Menus.shop_closed.connect(talk_cam.release, CONNECT_ONE_SHOT)
+		else:
+			talk_cam.release())
+	if box == null or player is not WorldExplorer:
+		return
+	turn(player.figure, -to)
+	_give_room(it.global_position)
+	# Heroes and Elin have a live portrait instead.
+	if not SpeakerStage.has_model(it.figure.id):
+		if is_instance_valid(talk_cam):
+			talk_cam.queue_free()
+		talk_cam = TalkCamera.start(self, it.figure, label, box)
+
+
+func turn(f: WorldFigure, dir: Vector3) -> void:
+	f.create_tween().tween_property(f, "rotation:y", f.rotation.y + angle_difference(f.rotation.y, atan2(-dir.x, -dir.z)), 0.25)
+
+
+## Steps the leader back from someone they stand too close to.
+func _give_room(from: Vector3) -> void:
+	var gap := player.global_position - from
+	gap.y = 0.0
+	if gap.length() >= TalkCamera.ROOM - 0.15:
+		return
+	var out := gap.normalized() if gap.length() > 0.05 else Basis(Vector3.UP, player.yaw).z
+	var leader := player
+	leader.create_tween().set_trans(Tween.TRANS_SINE).tween_property(leader, "global_position", leader._beside(leader.global_position, out * (TalkCamera.ROOM - gap.length())), 0.35)
 
 
 func _open_shop(keeper: String) -> void:
@@ -255,16 +294,17 @@ func _open_shop(keeper: String) -> void:
 	Menus.open_shop(shop[0], stock)
 
 
-func play_scene(id: String, after := Callable()) -> void:
+func play_scene(id: String, after := Callable()) -> DialogueBox:
 	var d := DialogueBox.play(self, id)
 	if d == null:
-		return
+		return null
 	var before := WorldBridge.party().size()
 	d.finished.connect(func(_s: String) -> void:
 		if after.is_valid():
 			after.call()
 		if WorldBridge.party().size() != before:
 			_respawn_party())
+	return d
 
 
 ## Opens on the leader's face if their first scene here is still to come.
