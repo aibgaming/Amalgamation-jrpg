@@ -66,6 +66,7 @@ func _ready() -> void:
 	visual = CombatVisual.create(Assets.enemy_model(enemy_id), size, def.tint)
 	add_child(visual)
 	visual.set_weapon(weapon)
+	visual.foe = true
 	home = global_position
 	_strafe = 1.0 if randf() < 0.5 else -1.0
 	_wait = randf_range(0.4, 1.2)

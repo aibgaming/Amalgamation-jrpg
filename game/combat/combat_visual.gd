@@ -26,6 +26,11 @@ const NATURAL_SPEED := {
 	&"walk": 1.4, &"walk_b": 1.3, &"strafe_l": 1.4, &"strafe_r": 1.4, &"run": 3.6, &"sprint": 7.0,
 	&"guard_walk_f": 1.6, &"guard_walk_b": 1.4, &"guard_walk_l": 1.4, &"guard_walk_r": 1.4,
 }
+## Rim light that lifts fighters off dark rooms. Enemies lean towards red.
+const EDGE_LIGHT := 0.5
+const FOE_EDGE := Color("ff4d7a")
+## Share of the rim light in places that are bright already.
+const BRIGHT_PLACES := {&"seam": 0.4, &"hollow_granary": 0.7}
 const SEE_THROUGH := 0.62
 const RUN_FROM := 2.7
 const SPRINT_FROM := 5.2
@@ -36,6 +41,7 @@ var model: Node3D
 var time_scale := 1.0
 ## Drifting down under a parasol.
 var gliding := false
+var foe := false
 
 var _stand_in: bool
 var _frozen := false
@@ -50,6 +56,7 @@ var _pivot: Node3D
 var _trail: CombatTrail
 var _pose: Tween
 var _thin := 0.0
+var _lit_place: StringName = &"?"
 var _size := 1.0
 ## The playing one-shot only bridges two loops, and ends early once movement starts or stops.
 var _soft := false
@@ -76,6 +83,18 @@ static func create(from: Node3D, size: float, color: Color) -> CombatVisual:
 	if out._stand_in:
 		out._build_stand_in(size, color)
 	return out
+
+
+## Rim light in the second colour of the current place, which is only known once its scene stands.
+func _light_edges() -> void:
+	_lit_place = GameState.location
+	if not model.has_method(&"set_backlight"):
+		return
+	var place: Dictionary = WorldData.PLACES.get(_lit_place, {})
+	var color: Color = place.get("second", Color("b9c4ff"))
+	if foe:
+		color = color.lerp(FOE_EDGE, 0.6)
+	model.call(&"set_backlight", color, EDGE_LIGHT * float(BRIGHT_PLACES.get(_lit_place, 1.0)))
 
 
 func _build_stand_in(size: float, _color: Color) -> void:
@@ -145,6 +164,8 @@ func _apply_speed() -> void:
 
 
 func _process(delta: float) -> void:
+	if _lit_place != GameState.location:
+		_light_edges()
 	if _frozen:
 		return
 	_hold -= delta * time_scale

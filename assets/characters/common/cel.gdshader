@@ -14,6 +14,7 @@ uniform float shadow_edge = 0.06;
 uniform float ambient = 0.10;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.97, 0.92);
 uniform float rim = 0.35;
+uniform vec4 backlight : source_color = vec4(0.0);   // additive rim for dark places, a is its strength; never on faces
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float glow_boost = 1.0;
@@ -67,6 +68,10 @@ void fragment() {
 	}
 	ALBEDO = mix(a, flash.rgb, flash.a);
 	EMISSION = ALBEDO * (ambient + glow) + flash.rgb * flash.a * 0.8;
+	if (!use_face && backlight.a > 0.0) {
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;    // top edges brighter than the underside
+		EMISSION += backlight.rgb * backlight.a * smoothstep(0.44, 0.56, 1.0 - nv) * (0.55 + 0.45 * up);
+	}
 	ROUGHNESS = 1.0;
 }
 

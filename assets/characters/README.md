@@ -27,6 +27,7 @@ visual.set_expression("angry")     # neutral angry hurt closed smile shout smirk
 visual.set_gaze(Vector2(1, 0))     # eyes: x towards the character's own left, -1..1. Until called, they glance around alone
 visual.set_talking(true)           # moves the mouth
 visual.set_wind(Vector3(1, 0, 0))  # world space, on hair, veils, scarves and coats. 1 is a breeze, 4 a storm
+visual.set_backlight(Color("9fc4ff"), 0.6)  # additive rim for dark rooms, also on weapons attached later; 0 is off
 visual.flash(Color.WHITE, 0.08)    # hit flash
 visual.set_tint(color)             # regional recolour
 visual.set_weapon_visible(true)    # otherwise hidden only in `relax`

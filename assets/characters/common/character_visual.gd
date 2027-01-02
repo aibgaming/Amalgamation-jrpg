@@ -73,6 +73,7 @@ var _next_hit := 0
 var _flash: Tween
 var _built := false
 var _weapon_forced := 0
+var _backlight := Color(0, 0, 0, 0)
 
 
 func _notification(what: int) -> void:
@@ -124,6 +125,7 @@ func _dress(node: Node, face_path := "") -> void:
 				_mats.append(m)
 				continue
 			m.shader = CEL
+			m.set_shader_parameter("backlight", _backlight)
 			var ink := ShaderMaterial.new()
 			ink.shader = OUTLINE
 			m.next_pass = ink
@@ -246,6 +248,14 @@ func _forget(n: Node) -> void:
 			_mats.erase(m)
 			if m.next_pass:
 				_inks.erase(m.next_pass)
+
+
+## Bright edge that lifts a fighter off a dark background, weapons included. Strength 0 (the default) turns it off.
+func set_backlight(color: Color, strength: float) -> void:
+	_backlight = Color(color, strength)
+	for m in _mats:
+		if m.shader == CEL:
+			m.set_shader_parameter("backlight", _backlight)
 
 
 ## Force the weapon on or off. Without this it hides itself for relaxed walking clips.

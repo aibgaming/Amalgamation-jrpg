@@ -3,6 +3,8 @@ extends Node
 
 const VERSION := 1
 const SLOTS := 10
+## The dev panel's quick save. Outside the slots above, so the game's own menus never offer it.
+const QUICK := 99
 
 var directory := "user://saves"
 ## Set while playing from the sandbox, so the autosave of the real game is left alone.
@@ -48,7 +50,8 @@ func load_slot(slot := 0) -> bool:
 	if d.is_empty():
 		return false
 	GameState.from_dict(d.state)
-	practice = false
+	if slot != QUICK:
+		practice = false
 	return true
 
 

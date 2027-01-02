@@ -180,3 +180,13 @@ func test_wind_moves_hair_but_not_a_hooped_skirt() -> void:
 			var still: SpringBoneSimulator3D = v.skeleton.get_node("StillSprings")
 			check_eq(still.external_force, Vector3.ZERO, "her skirt stays down")
 		v.free()
+
+
+func test_backlight_reaches_weapons_attached_later() -> void:
+	var v := _spawn("characters", "ivo")
+	check_eq(v._mats[0].get_shader_parameter("backlight").a, 0.0, "off by default")
+	v.set_backlight(Color.RED, 0.5)
+	v.set_weapon("axe")
+	for m in v._mats:
+		check_eq(m.get_shader_parameter("backlight"), Color(1, 0, 0, 0.5), "every part has the backlight")
+	v.free()

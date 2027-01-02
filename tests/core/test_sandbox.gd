@@ -30,6 +30,9 @@ func test_practice_leaves_the_autosave_alone() -> void:
 	SaveManager.practice = true
 	check(not SaveManager.save(0), "no autosave while practising")
 	check(not SaveManager.has_save(0), "no file either")
+	check(SaveManager.save(SaveManager.QUICK) and SaveManager.latest_slot() == -1, "a quick save stays out of the menus")
+	check(SaveManager.load_slot(SaveManager.QUICK) and SaveManager.practice, "and keeps practising")
+	SaveManager.delete(SaveManager.QUICK)
 	check(SaveManager.save(3), "a save the player asks for still works")
 	check(SaveManager.load_slot(3) and not SaveManager.practice, "loading a game ends practice")
 	SaveManager.delete(3)
