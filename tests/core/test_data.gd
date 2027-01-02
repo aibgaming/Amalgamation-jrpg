@@ -24,6 +24,9 @@ func test_characters() -> void:
 		_all_in(Rules.STATS, d.base.keys(), id)
 		_all_in([d.start_weapon], Db.ids(&"weapons"), id)
 		_all_in([d.start_armor], Db.ids(&"gear"), id)
+		if d.join_weapon:
+			_all_in([d.join_weapon], Db.ids(&"weapons"), id)
+			_all_in([d.join_armor], Db.ids(&"gear"), id)
 
 
 func test_enemies() -> void:

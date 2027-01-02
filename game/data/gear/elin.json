@@ -1,0 +1,4 @@
+{
+	"pinafore": {"name": "Pinafore", "slot": "armor", "armor": 3, "price": 80, "stats": {}},
+	"funeral_lace": {"name": "Funeral Lace", "slot": "armor", "armor": 28, "price": 4200, "stats": {"magic": 4, "luck": 4}}
+}

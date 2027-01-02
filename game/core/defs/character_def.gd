@@ -8,6 +8,8 @@ var types: Array = []                ## matchup types when defending
 var weapon_types: Array = []         ## weapon types this character can equip
 var start_weapon: StringName
 var start_armor: StringName
+var join_weapon: StringName          ## better gear worn from the first visit, for late joiners
+var join_armor: StringName
 var base: Dictionary = {}            ## stats at level 1
 var growth: Dictionary = {}          ## stat gain per level
 var affinities: Dictionary = {}      ## element -> affinity, missing = normal

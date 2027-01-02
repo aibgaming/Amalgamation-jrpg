@@ -126,3 +126,18 @@ same script. A test extends `TestCase`, has `test_*` methods that may `await`, a
 - Hold `walk` (Ctrl or Alt) to cap `Controls.move_vector()` at `Controls.WALK_LENGTH`. A stick does the same when tilted lightly.
 - The project's default font is `game/ui/fonts/merge_display.ttf`, so plain labels match the menus. It has no `[ ] { } # *` or backslash; the engine fills those in.
 - 2D art is drawn smaller than it is made: keep `mipmaps/generate=true` in the `.import` file of any picture shown in the interface.
+
+## Party, reserve and guests
+
+`GameState.members` always holds every hero. Which of them the player can use depends on the story.
+
+| Call | What it does |
+|---|---|
+| `active` | Up to four heroes, leader first. `set_active(ids)` replaces them |
+| `roster()` | Everyone usable now: the active party, then the reserve |
+| `has_joined(id)` | True before the story starts, then once the flag `join_<id>` (story) or `dev_<id>` (dev mode) is set |
+| `swap(a, b)` | Trades two places, within the party or with the reserve |
+| `sync_party()` | Matches the party to those flags and fills free places |
+| `guest`, `set_guest(id)`, `guest_member()` | One hero who fights beside the party without a place. Raised to the party's level. Setting their `join_<id>` flag ends the visit. Saved |
+
+A hero who joins late wears `join_weapon` and `join_armor` from their data and starts at the party's level.
