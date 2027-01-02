@@ -86,20 +86,20 @@
 	"kw_boss_pre": [
 		{"bgm": "story_tension"},
 		{"who": "narrator", "text": "The turbine hall. A time clock as tall as a house, stopped at 02:17. Under it, something is standing in line with itself."},
-		{"who": "maren", "text": "That's the shift. That's all of them. They're... stacked."},
+		{"who": "maren", "mood": "hurt", "text": "That's the shift. That's all of them. They're... stacked."},
 		{"who": "narrator", "text": "Hard hats, lunch boxes, hands. Dozens of hands. Every one of them reaches for a card that isn't there."},
-		{"who": "maren", "text": "TEO!"},
+		{"who": "maren", "mood": "shout", "text": "TEO!"},
 		{"who": "narrator", "text": "The hands stop. Then, all together, they clock in."},
 		{"who": "ivo", "text": "Maren. Lance up. We can be upset in ten minutes."}
 	],
 	"kw_boss_post": [
 		{"who": "narrator", "text": "The machinery unclenches. Forty tired outlines step out of it, look at their hands, and go home through the walls."},
-		{"who": "maren", "text": "He's not here. I counted every one. Teo isn't here."},
+		{"who": "maren", "mood": "hurt", "text": "He's not here. I counted every one. Teo isn't here."},
 		{"who": "ivo", "text": "There's a badge. TEO SOL. And a transfer slip. 'Relocated to Windrow. Storage.'"},
-		{"who": "maren", "text": "Storage. They wrote storage. About a person."},
+		{"who": "maren", "mood": "angry", "text": "Storage. They wrote storage. About a person."},
 		{"who": "masked", "text": "They would have put him back where he belonged. You've made that harder."},
 		{"who": "narrator", "text": "A figure in white stands on the gantry. His silhouette is yours, the wrong way round."},
-		{"who": "ivo", "text": "You sent me the parcel."},
+		{"who": "ivo", "mood": "angry", "text": "You sent me the parcel."},
 		{"who": "masked", "text": "I sent you a warning. You used to be better at reading them."},
 		{"who": "narrator", "text": "He is gone before the lights finish coming back on."}
 	],

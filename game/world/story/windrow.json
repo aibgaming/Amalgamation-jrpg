@@ -77,21 +77,21 @@
 	],
 	"wr_boss_pre": [
 		{"bgm": "story_tender"},
-		{"who": "bram", "text": "Tobias. It's Bram. I didn't bring supper."},
+		{"who": "bram", "mood": "hurt", "text": "Tobias. It's Bram. I didn't bring supper."},
 		{"who": "narrator", "text": "The straw rises. A hat, a coat, a smile drawn by someone who remembered smiling. It is holding a door number."},
 		{"who": "narrator", "text": "It points at the ground. At itself. At the ground. HERE. MINE. I LIVE HERE."},
-		{"who": "bram", "text": "I know you do. You were a good neighbour. You lent me a ladder for eleven years."},
+		{"who": "bram", "mood": "closed", "text": "I know you do. You were a good neighbour. You lent me a ladder for eleven years."},
 		{"who": "narrator", "text": "It has to bend down to look at him. Then the whole barn bends down with it."},
-		{"who": "bram", "text": "...I'll give you your ladder back, Tobias. Everyone, behind me."}
+		{"who": "bram", "mood": "angry", "text": "...I'll give you your ladder back, Tobias. Everyone, behind me."}
 	],
 	"wr_boss_post": [
 		{"who": "narrator", "text": "The straw settles. What's left is a man in a work coat, thin as tracing paper, holding a number nine."},
-		{"who": "bram", "text": "Go on. I'll mind the house."},
+		{"who": "bram", "mood": "closed", "text": "Go on. I'll mind the house."},
 		{"who": "narrator", "text": "He pats Bram on the arm, on the way past. It takes both of them a moment."},
-		{"who": "maren", "text": "There were cages here. Empty ones. Teo's jacket's in this one. It's still got sand in the pocket."},
+		{"who": "maren", "mood": "hurt", "text": "There were cages here. Empty ones. Teo's jacket's in this one. It's still got sand in the pocket."},
 		{"who": "ivo", "text": "And a shipping label. 'Lenses, one crate. Subjects, six. Ochre, Annealing Works.'"},
-		{"who": "bram", "text": "Subjects."},
-		{"who": "ivo", "text": "They aren't storing people. They're sorting them."}
+		{"who": "bram", "mood": "angry", "text": "Subjects."},
+		{"who": "ivo", "mood": "angry", "text": "They aren't storing people. They're sorting them."}
 	],
 	"wr_after": [
 		{"who": "bram", "text": "I locked up. Left the key under the pot. Somebody in town will water the trees, now that they've nothing else to feel guilty about."},

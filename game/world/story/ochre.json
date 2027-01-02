@@ -11,11 +11,11 @@
 		{"who": "ivo", "text": "Whoever makes glass in this city knows what's behind this. Let's find them first."}
 	],
 	"oc_samira": [
-		{"who": "samira", "text": "Don't touch that, don't touch that, and if you touch that we'll both be extremely famous. Hello! Samira Quill. I'm hiding."},
+		{"who": "samira", "mood": "smile", "text": "Don't touch that, don't touch that, and if you touch that we'll both be extremely famous. Hello! Samira Quill. I'm hiding."},
 		{"who": "ivo", "text": "You're standing in the main square."},
 		{"who": "samira", "text": "Nobody looks at the person in the main square. It's working beautifully. Except on you. Oh no."},
 		{"who": "maren", "text": "Partition lenses. Did you make them?"},
-		{"who": "samira", "text": "...I made one. One! It was supposed to be for doctors. You look through it and see where a person was joined, in the Merge. A little bright line. It's beautiful. Everybody has one."},
+		{"who": "samira", "mood": "hurt", "text": "...I made one. One! It was supposed to be for doctors. You look through it and see where a person was joined, in the Merge. A little bright line. It's beautiful. Everybody has one."},
 		{"who": "samira", "text": "Then they ground an edge on it.", "choices": [{"text": "They're cutting people along that line.", "then": [{"who": "samira", "text": "They call it annealing. Two Remnants out of every one person. I heard it through the wall. I told myself that it was the furnace for, um. Eleven days."}]}, {"text": "Can it be undone?", "then": [{"who": "samira", "text": "If the halves are kept close. If somebody's quick. If I'd said something on day one rather than day eleven."}]}]},
 		{"who": "samira", "text": "Hold still, courier, let me just... That's odd."},
 		{"who": "ivo", "text": "What?"},
@@ -72,24 +72,24 @@
 	],
 	"oc_boss_pre": [
 		{"bgm": "story_tension"},
-		{"who": "samira", "text": "That's her. Mother Crucible. I built the pouring arm. Somebody has given her a face."},
+		{"who": "samira", "mood": "hurt", "text": "That's her. Mother Crucible. I built the pouring arm. Somebody has given her a face."},
 		{"who": "narrator", "text": "Molten glass climbs out of the furnace and turns its head. In its chest hangs a lens with a very fine edge."},
 		{"who": "thole", "text": "Miss Quill. I did hope you would come back for your notes."},
-		{"who": "samira", "text": "Director Thole. I've come back for the whole thing, actually."},
+		{"who": "samira", "mood": "angry", "text": "Director Thole. I've come back for the whole thing, actually."},
 		{"who": "thole", "text": "Twenty-two years ago, a great many people were finished without being asked. I am only offering to ask. Do you know how rare that is?"},
-		{"who": "bram", "text": "You had them in cages, sir."},
+		{"who": "bram", "mood": "angry", "text": "You had them in cages, sir."},
 		{"who": "thole", "text": "Yes. I think about it every day. Good evening."},
 		{"who": "narrator", "text": "He walks out through the other door, and he holds it open for a clerk. The furnace does not hold anything open for you."}
 	],
 	"oc_boss_post": [
-		{"who": "samira", "text": "It's going to crack. Cooling too fast. Everyone get down!"},
+		{"who": "samira", "mood": "shout", "text": "It's going to crack. Cooling too fast. Everyone get down!"},
 		{"who": "narrator", "text": "A hundred lenses burst at once. For a second, the air is full of bright lines, and then they close."},
-		{"who": "samira", "text": "They're rejoining. The ones who were kept close. Look. Look! Oh, I'm going to cry on my good goggles."},
-		{"who": "maren", "text": "Teo! Is there a Teo? Teo Sol!"},
+		{"who": "samira", "mood": "smile", "text": "They're rejoining. The ones who were kept close. Look. Look! Oh, I'm going to cry on my good goggles."},
+		{"who": "maren", "mood": "shout", "text": "Teo! Is there a Teo? Teo Sol!"},
 		{"who": "narrator", "text": "A woman with a scorched sleeve shakes her head. 'Tall lad? Talked about boats? They couldn't cut him. They put him on the ferry instead.'"},
-		{"who": "maren", "text": "There's no ferry. The ferry sank the night I was... It sank twenty-two years ago."},
+		{"who": "maren", "mood": "hurt", "text": "There's no ferry. The ferry sank the night I was... It sank twenty-two years ago."},
 		{"who": "masked", "text": "And it sails tonight."},
-		{"who": "ivo", "text": "You again. What do you want?"},
+		{"who": "ivo", "mood": "angry", "text": "You again. What do you want?"},
 		{"who": "masked", "text": "To see what you do when the next one has your name on it."}
 	],
 	"oc_after": [

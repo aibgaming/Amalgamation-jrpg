@@ -71,23 +71,23 @@
 	"ut_boss_pre": [
 		{"who": "narrator", "text": "02:17. A horn, from underneath. The slipway fills with a ship that was never raised."},
 		{"who": "narrator", "text": "ALL ABOARD, says the board. ALL ABOARD, say the windows. Behind each one is a face, politely waiting."},
-		{"who": "maren", "text": "MUM! TEO! It's Maren! You're home, you're HOME, get off the damn boat!"},
+		{"who": "maren", "mood": "shout", "text": "MUM! TEO! It's Maren! You're home, you're HOME, get off the damn boat!"},
 		{"who": "narrator", "text": "A lanky figure bangs on the glass. The ferry notices. It leans over to see who is holding up departure."},
-		{"who": "samira", "text": "It won't let them off. It doesn't know that it arrived!"},
-		{"who": "maren", "text": "Then we'll tell it. Ivo. Plimsoll says hit it at the waterline."}
+		{"who": "samira", "mood": "shout", "text": "It won't let them off. It doesn't know that it arrived!"},
+		{"who": "maren", "mood": "angry", "text": "Then we'll tell it. Ivo. Plimsoll says hit it at the waterline."}
 	],
 	"ut_boss_post": [
 		{"bgm": "story_tender"},
 		{"who": "narrator", "text": "The horn sounds once more, and this time it is a ship's horn and nothing else. The gangway comes down."},
 		{"who": "Teo", "text": "Mar? You got tall. No, hang on. I've only been gone a month. You got ANGRY."},
-		{"who": "maren", "text": "Shut up. Shut up, come here. ...Mum?"},
+		{"who": "maren", "mood": "hurt", "text": "Shut up. Shut up, come here. ...Mum?"},
 		{"who": "narrator", "text": "Adela Sol steps onto the dock with her coat over her arm, and she looks at her daughter, who is the same age as she is."},
-		{"who": "bram", "text": "We'll just look at the sea for a bit."},
+		{"who": "bram", "mood": "smile", "text": "We'll just look at the sea for a bit."},
 		{"who": "ovi", "text": "You've done it again. Everyone lands. Everyone gets somebody."},
 		{"who": "narrator", "text": "The man in white takes off his mask. It's your face. He wears it better."},
 		{"who": "ivo", "text": "...You're the voice. The one I never heard."},
 		{"who": "ovi", "text": "I was four minutes from being you. I came through whole. Nobody does that. I had your name, and your birthday, and nowhere to put them. So I turned the name round."},
-		{"who": "ovi", "text": "Ovi. Thole found me. He said he could send me home. There's no home, Ivo. You're standing in it.", "choices": [{"text": "You sent me the parcels. You wanted me to stop him.", "then": [{"who": "ovi", "text": "I wanted you to be worse than me. It would have been so much simpler."}]}, {"text": "Come with us.", "then": [{"who": "ovi", "text": "Don't. Don't be kind about it."}]}]},
+		{"who": "ovi", "mood": "hurt", "text": "Ovi. Thole found me. He said he could send me home. There's no home, Ivo. You're standing in it.", "choices": [{"text": "You sent me the parcels. You wanted me to stop him.", "then": [{"who": "ovi", "text": "I wanted you to be worse than me. It would have been so much simpler."}]}, {"text": "Come with us.", "then": [{"who": "ovi", "text": "Don't. Don't be kind about it."}]}]},
 		{"who": "ovi", "text": "He's in the Seam, and he's going to pull it open tonight. I'll be at the door. I said I would."}
 	],
 	"ut_after": [
@@ -100,10 +100,10 @@
 	"ut_elin_join": [
 		{"who": "narrator", "text": "The ticket hall. Water to the ankle, every lamp lit. Somebody small is standing at the barrier with her ticket held out, waiting to be let through."},
 		{"who": "ivo", "text": "I asked you to stay on the pier."},
-		{"who": "elin", "text": "You said please. So I thought about it properly. Then I came."},
+		{"who": "elin", "mood": "smile", "text": "You said please. So I thought about it properly. Then I came."},
 		{"who": "maren", "text": "Is that a mourning dress?"},
 		{"who": "elin", "text": "Everybody on the boat got one worn for them. Nobody wore one for me. So I did."},
-		{"who": "bram", "text": "It suits you. Mind the hem, it's wet.", "choices": [{"text": "Stay behind Bram, and shout if you see anything.", "then": [{"who": "elin", "text": "I don't shout. I can make them forget where they were standing, though."}, {"who": "samira", "text": "That's... much better than shouting."}]}, {"text": "Can you fight?", "then": [{"who": "elin", "text": "They're left over, and so am I. They listen to me. It isn't the same as fighting, but they do fall over."}]}]},
+		{"who": "bram", "mood": "smile", "text": "It suits you. Mind the hem, it's wet.", "choices": [{"text": "Stay behind Bram, and shout if you see anything.", "then": [{"who": "elin", "text": "I don't shout. I can make them forget where they were standing, though."}, {"who": "samira", "text": "That's... much better than shouting."}]}, {"text": "Can you fight?", "then": [{"who": "elin", "text": "They're left over, and so am I. They listen to me. It isn't the same as fighting, but they do fall over."}]}]},
 		{"flag": "elin_aboard"}
 	]
 }
