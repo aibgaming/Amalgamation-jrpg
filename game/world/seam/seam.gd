@@ -40,6 +40,7 @@ func _init() -> void:
 	if not WorldBridge.flag("ovi_clear"):
 		auto_scenes = [["", "elin_in_seam", "sm_elin_join"]]
 		cast = {"sm_elin_join": "elin"}
+	passage_light = Vector2(2.2, 13.0)
 	wall_color = Color("8a78c8")
 	trim_color = Color("ffffff")
 	light_a = Color("a88aff")
@@ -86,11 +87,22 @@ func _build() -> void:
 		n.get_node("Collision").queue_free()
 
 
+func _ceiling(_at: Vector3, _x: int, _y: int) -> void:
+	pass
+
+
+func _lintel(_at: Vector3, _n: Vector3) -> void:
+	pass
+
+
+func _lamp(_at: Vector3, _tint: Color) -> void:
+	pass
+
+
 func _wall(at: Vector3, n: Vector3, i: int) -> void:
 	# low broken edges instead of walls, so the sky stays in view
 	var yaw := atan2(n.x, n.z)
 	var side := Vector3.UP.cross(n)
-	kit.collider(at + Vector3.UP * 3, Vector3(CELL, 8, 0.6), yaw)
 	for j in 4:
 		var h := kit.rng.randf_range(0.5, 1.4)
 		if (i + j) % 7 == 0:

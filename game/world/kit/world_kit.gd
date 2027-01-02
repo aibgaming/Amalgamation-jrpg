@@ -259,7 +259,7 @@ func commit() -> Dictionary:
 		mi.name = "Mesh_" + key
 		mi.mesh = (_tools[key] as SurfaceTool).commit()
 		mi.material_override = materials[key]
-		if key in ["glow", "sign", "glass"]:
+		if key in ["glow", "sign", "glass", "pool", "shaft", "ceiling"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 		out[key] = mi
