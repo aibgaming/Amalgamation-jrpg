@@ -207,14 +207,22 @@ func _boss_intro() -> void:
 		camera.cut(_back(look + Vector3(-2.2, -0.7, 3.4), look, boss.height), look, 44, 0.06)
 		camera.shot(_back(look + Vector3(0.9, -0.9, 4.4), look, boss.height), look, 46, 1.6, -0.02)
 		strip.hide()
+		# The camera pulls back to where the heroes stand, so they wait out of sight.
+		_show_company(false)
 		overlay.action_title(boss.unit.name, boss.unit.color)
 		boss.play("intro", _speed())
 		await _wait(boss.clip_length("intro"))
 		boss.rest()
+		_show_company(true)
 		strip.show()
 		_wide_shot()
 	_playing = false
 	_skipping = Settings.skip_animations()
+
+
+func _show_company(on: bool) -> void:
+	for u in engine.company():
+		actor(u).visible = on
 
 
 func _boss() -> BattleActor:
