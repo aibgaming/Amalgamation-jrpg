@@ -1,0 +1,1103 @@
+{
+ "music": {
+  "battle": {
+   "file": "bgm/battle.ogg",
+   "title": "Afterimage Step",
+   "bpm": 128,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 11.25,
+   "length": 116.25
+  },
+  "battle_advantage": {
+   "file": "bgm/battle_advantage.ogg",
+   "title": "First Strike",
+   "bpm": 144,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 6.666667,
+   "length": 73.333
+  },
+  "boss": {
+   "file": "bgm/boss.ogg",
+   "title": "Leftover Giants",
+   "bpm": 152,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 15.789478,
+   "length": 104.211
+  },
+  "boss_ovi": {
+   "file": "bgm/boss_ovi.ogg",
+   "title": "The One Who Came Whole",
+   "bpm": 174,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 15.172404,
+   "length": 92.414
+  },
+  "boss_partition": {
+   "file": "bgm/boss_partition.ogg",
+   "title": "The Partition",
+   "bpm": 138,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 17.391315,
+   "length": 142.609
+  },
+  "city_kilowatt": {
+   "file": "bgm/city_kilowatt.ogg",
+   "title": "Kilowatt After Rain",
+   "bpm": 104,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 13.846145,
+   "length": 124.615
+  },
+  "city_ochre": {
+   "file": "bgm/city_ochre.ogg",
+   "title": "Glass and Saffron",
+   "bpm": 98,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 14.693878,
+   "length": 132.245
+  },
+  "city_undertow": {
+   "file": "bgm/city_undertow.ogg",
+   "title": "Low Tide Dub",
+   "bpm": 76,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 18.94737,
+   "length": 132.632
+  },
+  "city_windrow": {
+   "file": "bgm/city_windrow.ogg",
+   "title": "Long Grass",
+   "bpm": 108,
+   "beats_per_bar": 3,
+   "loop": true,
+   "loop_offset": 10.0,
+   "length": 116.667
+  },
+  "combat": {
+   "file": "bgm/combat.ogg",
+   "title": "Cut to the Quick",
+   "bpm": 168,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 10.0,
+   "length": 90.0
+  },
+  "combat_calm": {
+   "file": "bgm/combat_calm.ogg",
+   "title": "Cut to the Quick",
+   "bpm": 168,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 10.0,
+   "length": 90.0
+  },
+  "dungeon_kilowatt": {
+   "file": "bgm/dungeon_kilowatt.ogg",
+   "title": "Substation Zero",
+   "bpm": 92,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 7.826077,
+   "length": 91.304
+  },
+  "dungeon_ochre": {
+   "file": "bgm/dungeon_ochre.ogg",
+   "title": "Annealing Works",
+   "bpm": 112,
+   "beats_per_bar": 3.5,
+   "loop": true,
+   "loop_offset": 5.624989,
+   "length": 65.625
+  },
+  "dungeon_seam": {
+   "file": "bgm/dungeon_seam.ogg",
+   "title": "Where the Worlds Show Through",
+   "bpm": 100,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 16.8,
+   "length": 151.2
+  },
+  "dungeon_undertow": {
+   "file": "bgm/dungeon_undertow.ogg",
+   "title": "Drowned Terminal",
+   "bpm": 72,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 6.666667,
+   "length": 113.333
+  },
+  "dungeon_windrow": {
+   "file": "bgm/dungeon_windrow.ogg",
+   "title": "Hollow Granary",
+   "bpm": 80,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 6.0,
+   "length": 102.0
+  },
+  "game_over": {
+   "file": "bgm/game_over.ogg",
+   "title": "Left Over",
+   "bpm": 66,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 7.272721,
+   "length": 50.909
+  },
+  "menu": {
+   "file": "bgm/menu.ogg",
+   "title": "Coat Pockets",
+   "bpm": 96,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 5.0,
+   "length": 85.0
+  },
+  "story_epilogue": {
+   "file": "bgm/story_epilogue.ogg",
+   "title": "Everyone You Weren't",
+   "bpm": 70,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 6.857143,
+   "length": 89.143
+  },
+  "story_tender": {
+   "file": "bgm/story_tender.ogg",
+   "title": "Who You Might Have Been",
+   "bpm": 72,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 6.666667,
+   "length": 86.667
+  },
+  "story_tension": {
+   "file": "bgm/story_tension.ogg",
+   "title": "White Gloves",
+   "bpm": 90,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 5.333333,
+   "length": 69.333
+  },
+  "title": {
+   "file": "bgm/title.ogg",
+   "title": "Two Worlds, One Night",
+   "bpm": 84,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 17.142857,
+   "length": 108.571
+  },
+  "victory": {
+   "file": "bgm/victory.ogg",
+   "title": "Same Time Tomorrow",
+   "bpm": 112,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 8.571429,
+   "length": 42.857
+  },
+  "world_map": {
+   "file": "bgm/world_map.ogg",
+   "title": "Every Road at Once",
+   "bpm": 126,
+   "beats_per_bar": 4,
+   "loop": true,
+   "loop_offset": 11.428571,
+   "length": 118.095
+  }
+ },
+ "sfx": {
+  "advantage": {
+   "files": [
+    "sfx/advantage.ogg"
+   ],
+   "loop": false,
+   "length": 1.86
+  },
+  "afterimage": {
+   "files": [
+    "sfx/afterimage.ogg"
+   ],
+   "loop": false,
+   "length": 2.28
+  },
+  "aggro": {
+   "files": [
+    "sfx/aggro.ogg"
+   ],
+   "loop": false,
+   "length": 0.45
+  },
+  "ailment": {
+   "files": [
+    "sfx/ailment.ogg"
+   ],
+   "loop": false,
+   "length": 1.05
+  },
+  "aim": {
+   "files": [
+    "sfx/aim.ogg"
+   ],
+   "loop": false,
+   "length": 0.13
+  },
+  "almighty": {
+   "files": [
+    "sfx/almighty.ogg"
+   ],
+   "loop": false,
+   "length": 2.97
+  },
+  "amb_desert": {
+   "files": [
+    "sfx/amb_desert.ogg"
+   ],
+   "loop": true,
+   "length": 16.0
+  },
+  "amb_grassland": {
+   "files": [
+    "sfx/amb_grassland.ogg"
+   ],
+   "loop": true,
+   "length": 16.0
+  },
+  "amb_machinery": {
+   "files": [
+    "sfx/amb_machinery.ogg"
+   ],
+   "loop": true,
+   "length": 16.0
+  },
+  "amb_rain": {
+   "files": [
+    "sfx/amb_rain.ogg"
+   ],
+   "loop": true,
+   "length": 16.0
+  },
+  "amb_sea": {
+   "files": [
+    "sfx/amb_sea.ogg"
+   ],
+   "loop": true,
+   "length": 18.0
+  },
+  "amb_seam": {
+   "files": [
+    "sfx/amb_seam.ogg"
+   ],
+   "loop": true,
+   "length": 16.0
+  },
+  "ambushed": {
+   "files": [
+    "sfx/ambushed.ogg"
+   ],
+   "loop": false,
+   "length": 1.77
+  },
+  "battle_start": {
+   "files": [
+    "sfx/battle_start.ogg"
+   ],
+   "loop": false,
+   "length": 1.8
+  },
+  "block": {
+   "files": [
+    "sfx/block.ogg",
+    "sfx/block_2.ogg",
+    "sfx/block_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.38
+  },
+  "buff": {
+   "files": [
+    "sfx/buff.ogg"
+   ],
+   "loop": false,
+   "length": 0.81
+  },
+  "cast": {
+   "files": [
+    "sfx/cast.ogg"
+   ],
+   "loop": false,
+   "length": 1.34
+  },
+  "checkpoint": {
+   "files": [
+    "sfx/checkpoint.ogg"
+   ],
+   "loop": false,
+   "length": 2.57
+  },
+  "chest": {
+   "files": [
+    "sfx/chest.ogg"
+   ],
+   "loop": false,
+   "length": 1.51
+  },
+  "critical": {
+   "files": [
+    "sfx/critical.ogg"
+   ],
+   "loop": false,
+   "length": 1.07
+  },
+  "cutin": {
+   "files": [
+    "sfx/cutin.ogg"
+   ],
+   "loop": false,
+   "length": 0.9
+  },
+  "dark": {
+   "files": [
+    "sfx/dark.ogg"
+   ],
+   "loop": false,
+   "length": 2.03
+  },
+  "deathblow": {
+   "files": [
+    "sfx/deathblow.ogg"
+   ],
+   "loop": false,
+   "length": 1.6
+  },
+  "debuff": {
+   "files": [
+    "sfx/debuff.ogg"
+   ],
+   "loop": false,
+   "length": 0.87
+  },
+  "dialogue_tick": {
+   "files": [
+    "sfx/dialogue_tick.ogg",
+    "sfx/dialogue_tick_2.ogg",
+    "sfx/dialogue_tick_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.03
+  },
+  "dodge": {
+   "files": [
+    "sfx/dodge.ogg",
+    "sfx/dodge_2.ogg",
+    "sfx/dodge_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.23
+  },
+  "dodge_counter": {
+   "files": [
+    "sfx/dodge_counter.ogg"
+   ],
+   "loop": false,
+   "length": 0.87
+  },
+  "door": {
+   "files": [
+    "sfx/door.ogg"
+   ],
+   "loop": false,
+   "length": 0.92
+  },
+  "drain": {
+   "files": [
+    "sfx/drain.ogg"
+   ],
+   "loop": false,
+   "length": 1.34
+  },
+  "enemy_turn": {
+   "files": [
+    "sfx/enemy_turn.ogg"
+   ],
+   "loop": false,
+   "length": 0.73
+  },
+  "exp_tick": {
+   "files": [
+    "sfx/exp_tick.ogg"
+   ],
+   "loop": false,
+   "length": 0.03
+  },
+  "fast_travel": {
+   "files": [
+    "sfx/fast_travel.ogg"
+   ],
+   "loop": false,
+   "length": 2.51
+  },
+  "finisher": {
+   "files": [
+    "sfx/finisher.ogg"
+   ],
+   "loop": false,
+   "length": 2.74
+  },
+  "finisher_party": {
+   "files": [
+    "sfx/finisher_party.ogg"
+   ],
+   "loop": false,
+   "length": 4.17
+  },
+  "fire": {
+   "files": [
+    "sfx/fire.ogg",
+    "sfx/fire_2.ogg"
+   ],
+   "loop": false,
+   "length": 1.67
+  },
+  "grapple": {
+   "files": [
+    "sfx/grapple.ogg",
+    "sfx/grapple_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.28
+  },
+  "grapple_hit": {
+   "files": [
+    "sfx/grapple_hit.ogg"
+   ],
+   "loop": false,
+   "length": 0.31
+  },
+  "grapple_pull": {
+   "files": [
+    "sfx/grapple_pull.ogg"
+   ],
+   "loop": false,
+   "length": 0.4
+  },
+  "guard": {
+   "files": [
+    "sfx/guard.ogg"
+   ],
+   "loop": false,
+   "length": 0.68
+  },
+  "guard_break": {
+   "files": [
+    "sfx/guard_break.ogg"
+   ],
+   "loop": false,
+   "length": 1.14
+  },
+  "heal": {
+   "files": [
+    "sfx/heal.ogg"
+   ],
+   "loop": false,
+   "length": 1.48
+  },
+  "heavy_hit": {
+   "files": [
+    "sfx/heavy_hit.ogg",
+    "sfx/heavy_hit_2.ogg",
+    "sfx/heavy_hit_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.54
+  },
+  "hero_down": {
+   "files": [
+    "sfx/hero_down.ogg"
+   ],
+   "loop": false,
+   "length": 1.93
+  },
+  "hit": {
+   "files": [
+    "sfx/hit.ogg",
+    "sfx/hit_2.ogg",
+    "sfx/hit_3.ogg",
+    "sfx/hit_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.26
+  },
+  "hit_armor": {
+   "files": [
+    "sfx/hit_armor.ogg",
+    "sfx/hit_armor_2.ogg",
+    "sfx/hit_armor_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.44
+  },
+  "hit_axe": {
+   "files": [
+    "sfx/hit_axe.ogg",
+    "sfx/hit_axe_2.ogg",
+    "sfx/hit_axe_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.45
+  },
+  "hit_gauntlet": {
+   "files": [
+    "sfx/hit_gauntlet.ogg",
+    "sfx/hit_gauntlet_2.ogg",
+    "sfx/hit_gauntlet_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.28
+  },
+  "hit_lance": {
+   "files": [
+    "sfx/hit_lance.ogg",
+    "sfx/hit_lance_2.ogg",
+    "sfx/hit_lance_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.29
+  },
+  "hit_magic": {
+   "files": [
+    "sfx/hit_magic.ogg",
+    "sfx/hit_magic_2.ogg",
+    "sfx/hit_magic_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.65
+  },
+  "hit_sword": {
+   "files": [
+    "sfx/hit_sword.ogg",
+    "sfx/hit_sword_2.ogg",
+    "sfx/hit_sword_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.32
+  },
+  "ice": {
+   "files": [
+    "sfx/ice.ogg",
+    "sfx/ice_2.ogg"
+   ],
+   "loop": false,
+   "length": 1.24
+  },
+  "item_get": {
+   "files": [
+    "sfx/item_get.ogg"
+   ],
+   "loop": false,
+   "length": 1.25
+  },
+  "item_use": {
+   "files": [
+    "sfx/item_use.ogg"
+   ],
+   "loop": false,
+   "length": 0.64
+  },
+  "jump": {
+   "files": [
+    "sfx/jump.ogg",
+    "sfx/jump_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.18
+  },
+  "kill": {
+   "files": [
+    "sfx/kill.ogg",
+    "sfx/kill_2.ogg"
+   ],
+   "loop": false,
+   "length": 1.11
+  },
+  "land": {
+   "files": [
+    "sfx/land.ogg",
+    "sfx/land_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.13
+  },
+  "launch": {
+   "files": [
+    "sfx/launch.ogg",
+    "sfx/launch_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.6
+  },
+  "level_up": {
+   "files": [
+    "sfx/level_up.ogg"
+   ],
+   "loop": false,
+   "length": 1.95
+  },
+  "light": {
+   "files": [
+    "sfx/light.ogg"
+   ],
+   "loop": false,
+   "length": 2.22
+  },
+  "lock_on": {
+   "files": [
+    "sfx/lock_on.ogg"
+   ],
+   "loop": false,
+   "length": 0.1
+  },
+  "low_stamina": {
+   "files": [
+    "sfx/low_stamina.ogg"
+   ],
+   "loop": false,
+   "length": 0.34
+  },
+  "map_step": {
+   "files": [
+    "sfx/map_step.ogg",
+    "sfx/map_step_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.05
+  },
+  "map_zoom_in": {
+   "files": [
+    "sfx/map_zoom_in.ogg"
+   ],
+   "loop": false,
+   "length": 1.72
+  },
+  "map_zoom_out": {
+   "files": [
+    "sfx/map_zoom_out.ogg"
+   ],
+   "loop": false,
+   "length": 1.43
+  },
+  "miss": {
+   "files": [
+    "sfx/miss.ogg",
+    "sfx/miss_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.29
+  },
+  "notify": {
+   "files": [
+    "sfx/notify.ogg"
+   ],
+   "loop": false,
+   "length": 0.82
+  },
+  "nullify": {
+   "files": [
+    "sfx/nullify.ogg"
+   ],
+   "loop": false,
+   "length": 0.98
+  },
+  "parry": {
+   "files": [
+    "sfx/parry.ogg",
+    "sfx/parry_2.ogg",
+    "sfx/parry_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.98
+  },
+  "perfect_dodge": {
+   "files": [
+    "sfx/perfect_dodge.ogg"
+   ],
+   "loop": false,
+   "length": 2.15
+  },
+  "peril": {
+   "files": [
+    "sfx/peril.ogg"
+   ],
+   "loop": false,
+   "length": 1.18
+  },
+  "press_turn_gain": {
+   "files": [
+    "sfx/press_turn_gain.ogg"
+   ],
+   "loop": false,
+   "length": 0.81
+  },
+  "press_turn_lost": {
+   "files": [
+    "sfx/press_turn_lost.ogg"
+   ],
+   "loop": false,
+   "length": 0.55
+  },
+  "quest_update": {
+   "files": [
+    "sfx/quest_update.ogg"
+   ],
+   "loop": false,
+   "length": 1.44
+  },
+  "repel": {
+   "files": [
+    "sfx/repel.ogg"
+   ],
+   "loop": false,
+   "length": 0.75
+  },
+  "resist": {
+   "files": [
+    "sfx/resist.ogg"
+   ],
+   "loop": false,
+   "length": 0.31
+  },
+  "revive": {
+   "files": [
+    "sfx/revive.ogg"
+   ],
+   "loop": false,
+   "length": 2.83
+  },
+  "shoot": {
+   "files": [
+    "sfx/shoot.ogg",
+    "sfx/shoot_2.ogg",
+    "sfx/shoot_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.74
+  },
+  "slam": {
+   "files": [
+    "sfx/slam.ogg",
+    "sfx/slam_2.ogg"
+   ],
+   "loop": false,
+   "length": 1.05
+  },
+  "step_grass": {
+   "files": [
+    "sfx/step_grass.ogg",
+    "sfx/step_grass_2.ogg",
+    "sfx/step_grass_3.ogg",
+    "sfx/step_grass_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.11
+  },
+  "step_metal": {
+   "files": [
+    "sfx/step_metal.ogg",
+    "sfx/step_metal_2.ogg",
+    "sfx/step_metal_3.ogg",
+    "sfx/step_metal_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.09
+  },
+  "step_sand": {
+   "files": [
+    "sfx/step_sand.ogg",
+    "sfx/step_sand_2.ogg",
+    "sfx/step_sand_3.ogg",
+    "sfx/step_sand_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.12
+  },
+  "step_stone": {
+   "files": [
+    "sfx/step_stone.ogg",
+    "sfx/step_stone_2.ogg",
+    "sfx/step_stone_3.ogg",
+    "sfx/step_stone_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.06
+  },
+  "step_wood": {
+   "files": [
+    "sfx/step_wood.ogg",
+    "sfx/step_wood_2.ogg",
+    "sfx/step_wood_3.ogg",
+    "sfx/step_wood_4.ogg"
+   ],
+   "loop": false,
+   "length": 0.06
+  },
+  "stun": {
+   "files": [
+    "sfx/stun.ogg"
+   ],
+   "loop": false,
+   "length": 1.54
+  },
+  "swing_axe_heavy": {
+   "files": [
+    "sfx/swing_axe_heavy.ogg",
+    "sfx/swing_axe_heavy_2.ogg",
+    "sfx/swing_axe_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.49
+  },
+  "swing_axe_light": {
+   "files": [
+    "sfx/swing_axe_light.ogg",
+    "sfx/swing_axe_light_2.ogg",
+    "sfx/swing_axe_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.3
+  },
+  "swing_gauntlet_heavy": {
+   "files": [
+    "sfx/swing_gauntlet_heavy.ogg",
+    "sfx/swing_gauntlet_heavy_2.ogg",
+    "sfx/swing_gauntlet_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.28
+  },
+  "swing_gauntlet_light": {
+   "files": [
+    "sfx/swing_gauntlet_light.ogg",
+    "sfx/swing_gauntlet_light_2.ogg",
+    "sfx/swing_gauntlet_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.15
+  },
+  "swing_heavy": {
+   "files": [
+    "sfx/swing_heavy.ogg",
+    "sfx/swing_heavy_2.ogg",
+    "sfx/swing_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.39
+  },
+  "swing_lance_heavy": {
+   "files": [
+    "sfx/swing_lance_heavy.ogg",
+    "sfx/swing_lance_heavy_2.ogg",
+    "sfx/swing_lance_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.35
+  },
+  "swing_lance_light": {
+   "files": [
+    "sfx/swing_lance_light.ogg",
+    "sfx/swing_lance_light_2.ogg",
+    "sfx/swing_lance_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.18
+  },
+  "swing_light": {
+   "files": [
+    "sfx/swing_light.ogg",
+    "sfx/swing_light_2.ogg",
+    "sfx/swing_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.24
+  },
+  "swing_magic_heavy": {
+   "files": [
+    "sfx/swing_magic_heavy.ogg",
+    "sfx/swing_magic_heavy_2.ogg",
+    "sfx/swing_magic_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.75
+  },
+  "swing_magic_light": {
+   "files": [
+    "sfx/swing_magic_light.ogg",
+    "sfx/swing_magic_light_2.ogg",
+    "sfx/swing_magic_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.41
+  },
+  "swing_sword_heavy": {
+   "files": [
+    "sfx/swing_sword_heavy.ogg",
+    "sfx/swing_sword_heavy_2.ogg",
+    "sfx/swing_sword_heavy_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.38
+  },
+  "swing_sword_light": {
+   "files": [
+    "sfx/swing_sword_light.ogg",
+    "sfx/swing_sword_light_2.ogg",
+    "sfx/swing_sword_light_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.22
+  },
+  "switch_on": {
+   "files": [
+    "sfx/switch_on.ogg"
+   ],
+   "loop": false,
+   "length": 0.82
+  },
+  "turn_start": {
+   "files": [
+    "sfx/turn_start.ogg"
+   ],
+   "loop": false,
+   "length": 0.74
+  },
+  "ui_buy": {
+   "files": [
+    "sfx/ui_buy.ogg"
+   ],
+   "loop": false,
+   "length": 0.61
+  },
+  "ui_cancel": {
+   "files": [
+    "sfx/ui_cancel.ogg"
+   ],
+   "loop": false,
+   "length": 0.4
+  },
+  "ui_close": {
+   "files": [
+    "sfx/ui_close.ogg"
+   ],
+   "loop": false,
+   "length": 0.51
+  },
+  "ui_confirm": {
+   "files": [
+    "sfx/ui_confirm.ogg"
+   ],
+   "loop": false,
+   "length": 0.39
+  },
+  "ui_equip": {
+   "files": [
+    "sfx/ui_equip.ogg"
+   ],
+   "loop": false,
+   "length": 0.29
+  },
+  "ui_error": {
+   "files": [
+    "sfx/ui_error.ogg"
+   ],
+   "loop": false,
+   "length": 0.18
+  },
+  "ui_move": {
+   "files": [
+    "sfx/ui_move.ogg",
+    "sfx/ui_move_2.ogg",
+    "sfx/ui_move_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.07
+  },
+  "ui_open": {
+   "files": [
+    "sfx/ui_open.ogg"
+   ],
+   "loop": false,
+   "length": 0.79
+  },
+  "ui_page": {
+   "files": [
+    "sfx/ui_page.ogg"
+   ],
+   "loop": false,
+   "length": 0.16
+  },
+  "ui_save": {
+   "files": [
+    "sfx/ui_save.ogg"
+   ],
+   "loop": false,
+   "length": 1.44
+  },
+  "ui_stance": {
+   "files": [
+    "sfx/ui_stance.ogg",
+    "sfx/ui_stance_2.ogg",
+    "sfx/ui_stance_3.ogg"
+   ],
+   "loop": false,
+   "length": 0.17
+  },
+  "ui_tab": {
+   "files": [
+    "sfx/ui_tab.ogg",
+    "sfx/ui_tab_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.13
+  },
+  "volt": {
+   "files": [
+    "sfx/volt.ogg",
+    "sfx/volt_2.ogg"
+   ],
+   "loop": false,
+   "length": 0.95
+  },
+  "weak": {
+   "files": [
+    "sfx/weak.ogg"
+   ],
+   "loop": false,
+   "length": 0.74
+  },
+  "weapon_switch": {
+   "files": [
+    "sfx/weapon_switch.ogg"
+   ],
+   "loop": false,
+   "length": 0.27
+  },
+  "wind": {
+   "files": [
+    "sfx/wind.ogg",
+    "sfx/wind_2.ogg"
+   ],
+   "loop": false,
+   "length": 1.16
+  }
+ }
+}
