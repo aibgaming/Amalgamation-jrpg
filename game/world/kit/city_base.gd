@@ -218,7 +218,18 @@ func _talk(it: WorldInteractable, hide_if: String) -> void:
 	play_scene(it.current_scene(), func() -> void:
 		if hide_if != "" and WorldBridge.flag(hide_if):
 			_items.erase(it)
-			it.queue_free())
+			it.queue_free()
+		_open_shop(it.prompt.trim_prefix("Talk to ")))
+
+
+func _open_shop(keeper: String) -> void:
+	var menus := get_node_or_null(^"/root/Menus")
+	if not WorldData.SHOPS.has(keeper) or menus == null or not menus.has_method("open_shop"):
+		return
+	var shop: Array = WorldData.SHOPS[keeper]
+	var stock: Array[StringName] = []
+	stock.assign(shop[1])
+	menus.call("open_shop", shop[0], stock)
 
 
 func play_scene(id: String, after := Callable()) -> void:

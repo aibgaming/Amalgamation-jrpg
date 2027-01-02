@@ -183,6 +183,17 @@ func test_people_can_be_reached_and_speak() -> void:
 		await _close()
 
 
+func test_shops_sell_real_things() -> void:
+	for keeper: String in WorldData.SHOPS:
+		for id: StringName in WorldData.SHOPS[keeper][1]:
+			check(DungeonBase.item_name(id) != String(id), "%s sells %s" % [keeper, id])
+		var found := 0
+		for c in LOCATIONS:
+			if FileAccess.get_file_as_string(Db.location(c).scene.replace(".tscn", ".gd")).contains("\"%s\"" % keeper):
+				found += 1
+		check_eq(found, 1, "%s keeps one shop" % keeper)
+
+
 func test_boss_defeat_returns_to_the_entrance() -> void:
 	WorldBridge.start_story()
 	var d := await _open(&"substation_zero") as DungeonBase

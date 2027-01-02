@@ -26,6 +26,14 @@ const SPEAKERS := {
 	"narrator": ["", Color("ffffff")],
 }
 
+## Shopkeeper's prompt name -> [shop title, stock]. Their shop opens after they speak.
+const SHOPS := {
+	"Auntie Fuse": ["Auntie Fuse", [&"potion", &"ether", &"revive", &"remedy", &"volt_flask", &"signal_saber", &"rebar_pike", &"fire_door_axe", &"junction_fists", &"neon_shards", &"insulated_coat", &"spare_fuse", &"running_shoes"]],
+	"Widow Pell": ["Pell's Stall", [&"potion", &"hi_potion", &"ether", &"revive", &"remedy", &"wind_flask", &"reedcutter", &"windmill_spear", &"orchard_king", &"millstone_knuckles", &"dew_shards", &"millers_mail", &"seed_locket", &"steel_toecaps"]],
+	"the carpet seller": ["Carpets and Glass", [&"hi_potion", &"party_potion", &"ether", &"revive", &"remedy", &"fire_flask", &"glass_katana", &"sunstone_lance", &"obsidian_cleaver", &"kiln_gauntlets", &"desert_rose", &"mirrored_robe", &"glass_bead", &"reading_glasses"]],
+	"the fishmonger": ["Catch of the Day", [&"hi_potion", &"full_potion", &"party_potion", &"hi_ether", &"revive", &"remedy", &"ice_flask", &"tideglass_edge", &"leviathan_spine", &"anchor_axe", &"pressure_gauntlets", &"sea_glass", &"hullplate", &"dry_match", &"grip_tape", &"lucky_ticket"]],
+}
+
 ## The first entry whose flag is not set is the current objective.
 const OBJECTIVES := [
 	["intro_done", "Open the parcel"],
