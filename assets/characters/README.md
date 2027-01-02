@@ -94,4 +94,5 @@ Elin adds `curtsy` `twirl` `shy` `veil` (`tools/characters/elin.py`); her veil i
 Elin can also fight (`tools/characters/elin_fight.py`): every hero clip for `lance` (her closed lace parasol) and `magic` (the parasol open).
 She starts empty-handed; call `set_weapon("lance")` or `set_weapon("magic")`. Somersaults become twirls and she falls to her knees instead of
 onto her back, so the skirt always hangs. Her grapple tool is a big violet crayon.
+`glide` (magic only, loops) drifts down under the open parasol.
 Source: `tools/characters/folk.py`. Vertex colours hold palette slots, filled in by `cel.gdshader`.
