@@ -125,6 +125,10 @@ func _arena(c: Vector3) -> void:
 
 
 
+func after_clear() -> void:
+	SceneRouter.travel(Ending.PATH, Color.WHITE, WorldBridge.assets_for(&"windrow"))
+
+
 func _animate(delta: float) -> void:
 	for i in _shards.size():
 		_shards[i].rotate_y(delta * 0.03 * (1.0 if i % 2 == 0 else -1.0))

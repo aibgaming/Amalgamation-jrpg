@@ -8,6 +8,8 @@ const RUN := 6.8
 const PLACES: Array[Vector2] = [Vector2(-1.4, 0.6), Vector2(1.5, 0.9), Vector2(-2.6, 1.4), Vector2(2.7, 1.7)]
 ## Metres between trail points.
 const STEP := 0.25
+## In narrow places everyone falls in behind: metres back on the trail for each companion.
+const FILE_GAP := 0.95
 
 var camera: Camera3D
 var figure: WorldFigure
@@ -17,6 +19,9 @@ var distance := 6.0
 var frozen := false
 var followers: Array[WorldFigure] = []
 var _trail: Array[Vector3] = []
+## 0 walking abreast, 1 in single file.
+var _file := 0.0
+var _narrow_for := 0.0
 var _cam_pos := Vector3.ZERO
 var _swoop := 1.0
 var _shape: SphereShape3D
@@ -50,6 +55,13 @@ func _ready() -> void:
 	camera.fov = 62.0
 	camera.far = 600.0
 	add_child(camera)
+	add_ink(camera)
+	camera.make_current()
+	_snap_camera()
+
+
+## The ink outline drawn over everything a camera sees.
+static func add_ink(cam: Camera3D) -> void:
 	var quad := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(2, 2)
@@ -61,9 +73,7 @@ func _ready() -> void:
 	quad.extra_cull_margin = 16384.0
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	quad.position.z = -1.0
-	camera.add_child(quad)
-	camera.make_current()
-	_snap_camera()
+	cam.add_child(quad)
 
 
 ## Heroes walk through towns with their weapons put away.
@@ -146,22 +156,42 @@ func _follow(delta: float) -> void:
 		_trail.push_front(global_position)
 		if _trail.size() > 40:
 			_trail.pop_back()
+	# Look a little ahead, so the line forms before the way narrows.
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	_narrow_for = 0.5 if _is_narrow(global_position) or (flat.length() > 0.5 and _is_narrow(_beside(global_position, flat * 0.3))) else _narrow_for - delta
+	_file = move_toward(_file, 1.0 if _narrow_for > 0.0 else 0.0, delta * 3.0)
 	for i in followers.size():
 		var f := followers[i]
 		# Fan out to the sides so nobody stands between the camera and the leader.
 		var place := PLACES[i % 4]
-		var idx := mini(roundi(place.y / STEP), _trail.size() - 1)
-		var want := _beside(_trail[idx], Basis(Vector3.UP, yaw).x * place.x)
+		var back := lerpf(place.y, (i + 1) * FILE_GAP, _file)
+		var idx := mini(roundi(back / STEP), _trail.size() - 1)
+		var from := _trail[idx]
+		var want := _beside(from, Basis(Vector3.UP, yaw).x * lerpf(place.x, signf(place.x) * 0.3, _file))
 		# Easing toward a moving spot trails behind it by speed / 7, so aim ahead by that much.
-		var lead := Vector3(velocity.x, 0, velocity.z) / 7.0
+		var lead := flat / 7.0
 		if lead.length() > 0.05:
 			want = _beside(want, lead)
 		var before := f.global_position
-		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
+		var next := before.lerp(want, 1.0 - exp(-7.0 * delta))
+		# Nobody leaves the walkway: what the trail cannot reach in a straight line is out of bounds.
+		var inside := _beside(from, next - from)
+		if inside.distance_to(next) > 0.02:
+			next = before.move_toward(inside, (flat.length() + 5.0) * delta)
+		f.global_position = next
 		var d := f.global_position - before
 		f.speed = d.length() / maxf(delta, 0.001)
 		if f.speed > 0.4:
 			f.global_rotation.y = lerp_angle(f.global_rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-10.0 * delta))
+
+
+## True where three people do not fit side by side.
+func _is_narrow(at: Vector3) -> bool:
+	var side := figure.global_basis.x.normalized()
+	var room := 0.0
+	for s: float in [-1.0, 1.0]:
+		room += _beside(at, side * 2.0 * s).distance_to(at)
+	return room < 3.4
 
 
 ## Step sideways from the trail, stopping short of walls and railings.

@@ -135,6 +135,11 @@ func exit_dungeon() -> void:
 		WorldBridge.travel_map(place)
 
 
+## Where the party goes once the last boss here is beaten.
+func after_clear() -> void:
+	exit_dungeon()
+
+
 func _dungeon_door() -> void:
 	pass
 
@@ -369,7 +374,7 @@ func _on_encounter_ended(_request: EncounterRequest, result: EncounterResult) ->
 		if next_chapter > GameState.chapter:
 			GameState.set_chapter(next_chapter)
 		GameState.restore_party()
-		leave(exit_dungeon)
+		leave(after_clear)
 
 
 func _hide_boss(b: Dictionary) -> void:

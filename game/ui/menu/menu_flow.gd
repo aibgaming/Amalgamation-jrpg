@@ -5,6 +5,7 @@ extends RefCounted
 
 static func new_game() -> void:
 	GameState.new_game()
+	SaveManager.practice = false
 	_enter(&"kilowatt")
 
 

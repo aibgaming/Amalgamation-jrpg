@@ -391,4 +391,51 @@ func test_party_keeps_out_of_the_lens() -> void:
 	for f: WorldFigure in p.followers:
 		check(f.visual.weapon == "none", f.id + " has the weapon put away")
 		var behind := (Basis(Vector3.UP, p.yaw).inverse() * (f.global_position - p.global_position)).z
-		check(absf(behind) < 2.4, "%s keeps up: %.2f behind" % [f.id, behind])
+		check(absf(behind) < 3.2, "%s keeps up: %.2f behind" % [f.id, behind])
+
+
+func test_ending_can_be_skipped() -> void:
+	GameState.new_game()
+	WorldBridge.start_story()
+	SceneRouter.show_scene(Ending.PATH)
+	await _frames(10)
+	var ending := SceneRouter.current as Ending
+	check(ending != null and ending.phase == "kilowatt", "starts in Kilowatt")
+	check(Menus.locked, "no pause menu over the ending")
+	var press := InputEventAction.new()
+	press.action = &"ui_cancel"
+	press.pressed = true
+	ending._unhandled_input(press)
+	await _frames(5)
+	check(not SceneRouter.travelling, "the first press only asks")
+	ending._unhandled_input(press)
+	check(SceneRouter.travelling, "the second press leaves")
+	while SceneRouter.travelling:
+		await get_tree().process_frame
+	check(SceneRouter.current is WorldMap, "on the world map")
+	await _frames(3)
+	check(not Menus.locked, "menus work again")
+
+
+func test_companions_stay_on_the_boards() -> void:
+	GameState.new_game()
+	for f in ["story_started", "intro_done", "join_maren", "join_bram", "join_samira", "ut_arrive"]:
+		WorldBridge.set_flag(f)
+	WorldBridge.go(&"undertow")
+	await _frames(5)
+	var p := get_tree().get_first_node_in_group("player") as WorldExplorer
+	var city: Node = p.get_parent()
+	p._swoop = 1.0
+	var wet := {}
+	# Down the pier, round the harbour and out along a side walk.
+	for leg: Array in [[0.0, 330], [PI / 2, 200], [0.0, 160], [-PI / 2, 200], [PI, 120]]:
+		p.yaw = leg[0]
+		Input.action_press(&"move_forward")
+		for i in leg[1]:
+			await get_tree().physics_frame
+			for f: WorldFigure in p.followers:
+				var at := f.global_position
+				if not city.board(roundi(at.x / 4.0) + 12, roundi((at.z - city.ROW0) / 4.0)):
+					wet[f.id] = at
+		Input.action_release(&"move_forward")
+	check(wet.is_empty(), "nobody walks on water: %s" % wet)

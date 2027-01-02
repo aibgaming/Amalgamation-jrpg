@@ -5,6 +5,8 @@ const VERSION := 1
 const SLOTS := 10
 
 var directory := "user://saves"
+## Set while playing from the sandbox, so the autosave of the real game is left alone.
+var practice := false
 
 
 func _path(slot: int) -> String:
@@ -16,6 +18,8 @@ func has_save(slot: int) -> bool:
 
 
 func save(slot := 0) -> bool:
+	if practice and slot == 0:
+		return false
 	DirAccess.make_dir_recursive_absolute(directory)
 	var text := JSON.stringify({"version": VERSION,
 		"saved_at": Time.get_datetime_string_from_system(), "state": GameState.to_dict()}, "\t")
@@ -44,6 +48,7 @@ func load_slot(slot := 0) -> bool:
 	if d.is_empty():
 		return false
 	GameState.from_dict(d.state)
+	practice = false
 	return true
 
 
