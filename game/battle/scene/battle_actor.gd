@@ -12,6 +12,7 @@ var _hover := 0.0
 var _hover_to := 0.0
 var _time := randf() * 5.0
 var _jolt := Vector3.ZERO
+var _hop := 0.0
 var _tween: Tween
 ## At or under this share of health a hero can barely stand.
 const LOW_HP := 0.25
@@ -47,7 +48,8 @@ func has_clip(clip: String) -> bool:
 func play(clip: String, speed := 1.0) -> void:
 	const FALLBACK := {"guard_battle": "ready_defend", "walk_slow": "walk", "death": "hit", "airborne": "hit",
 		"stunned": "hit", "skill": "attack", "cast_big": "cast", "item": "cast", "ready_item": "ready_skill",
-		"ready_skill": "battle_idle", "ready_shoot": "ready_attack", "ready_defend": "battle_idle", "revive": "battle_idle", "low_hp": "battle_idle"}
+		"ready_skill": "battle_idle", "ready_shoot": "ready_attack", "ready_defend": "battle_idle", "revive": "battle_idle", "low_hp": "battle_idle",
+		"hit_heavy": "stagger", "stagger": "hit", "guard_hit": "guard_battle", "air_hit": "airborne"}
 	while not visual.play(clip, 0.1, speed):
 		if not FALLBACK.has(clip):
 			return
@@ -96,14 +98,34 @@ func center() -> Vector3:
 	return global_position + Vector3.UP * (height * 0.55 + _hover_to)
 
 
-func move_to(spot: Vector3, time: float, ease_type := Tween.EASE_OUT) -> void:
+func move_to(spot: Vector3, time: float, ease_type := Tween.EASE_OUT, hop := 0.0) -> void:
 	if _tween:
 		_tween.kill()
+	_hop = 0.0
 	if time <= 0.01:
 		position = spot
 		return
 	_tween = create_tween()
 	_tween.tween_property(self, "position", spot, time).set_trans(Tween.TRANS_QUART).set_ease(ease_type)
+	if hop > 0.0:
+		_tween.parallel().tween_method(func(k: float) -> void: _hop = sin(k * PI) * hop, 0.0, 1.0, time)
+
+
+## The clip for one blow of a string: quick cuts first, then the skill's own.
+func string_clip(clip: String, blow: int, blows: int) -> String:
+	if blow == blows - 1:
+		return clip
+	var light := "light_%d" % (blow % 3 + 1)
+	return light if unit.is_party and has_clip(light) else clip
+
+
+## Steps out of the way of a blow that missed.
+func evade() -> void:
+	if unit.airborne or unit.cannot_act() or not unit.alive():
+		return
+	_jolt = global_basis.x * 0.7
+	if has_clip("evade"):
+		play("evade")
 
 
 func hurt(direction: Vector3, strength: float, color: Color) -> void:
@@ -111,8 +133,11 @@ func hurt(direction: Vector3, strength: float, color: Color) -> void:
 	visual.flash(color, 0.07)
 	if unit.airborne:
 		_hover += 0.35 * strength
-	elif not unit.guarding:
-		play("hit")
+		play("air_hit")
+	elif unit.guarding:
+		play("guard_hit")
+	else:
+		play("hit_heavy" if strength > 1.2 else "hit")
 
 
 func vanish() -> void:
@@ -128,4 +153,4 @@ func _process(delta: float) -> void:
 	_hover = UiKit.damp(_hover, _hover_to, 7.0, delta)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
 	var bob := sin(_time * 2.2) * 0.12 * clampf(_hover, 0.0, 1.0)
-	visual.position = global_basis.inverse() * _jolt + Vector3.UP * (_hover + bob)
+	visual.position = global_basis.inverse() * _jolt + Vector3.UP * (_hover + bob + _hop)

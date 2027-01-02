@@ -5,6 +5,8 @@ extends Node
 signal device_changed(using_gamepad: bool)
 
 const DEADZONE := 0.25
+## Towns walk below 0.6; field combat scales speed by the length.
+const WALK_LENGTH := 0.38
 
 ## action -> keys (Key), mouse (MouseButton), pad (JoyButton), axis ([JoyAxis, sign])
 const ACTIONS := {
@@ -17,6 +19,7 @@ const ACTIONS := {
 	&"camera_right": {"keys": [KEY_RIGHT], "axis": [JOY_AXIS_RIGHT_X, 1]},
 	&"camera_up": {"keys": [KEY_UP], "axis": [JOY_AXIS_RIGHT_Y, -1]},
 	&"camera_down": {"keys": [KEY_DOWN], "axis": [JOY_AXIS_RIGHT_Y, 1]},
+	&"walk": {"keys": [KEY_CTRL, KEY_ALT]},
 	&"attack_light": {"mouse": [MOUSE_BUTTON_LEFT], "keys": [KEY_J], "pad": [JOY_BUTTON_X]},
 	&"attack_heavy": {"mouse": [MOUSE_BUTTON_RIGHT], "keys": [KEY_K], "pad": [JOY_BUTTON_Y]},
 	&"jump": {"keys": [KEY_SPACE], "pad": [JOY_BUTTON_A]},
@@ -115,8 +118,10 @@ func label(action: StringName) -> String:
 	return ""
 
 
+## Stick or keys, length 0 to 1. Holding walk caps it, as a half-tilted stick would.
 func move_vector() -> Vector2:
-	return Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var v := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	return v.limit_length(WALK_LENGTH) if Input.is_action_pressed(&"walk") else v
 
 
 func camera_vector() -> Vector2:

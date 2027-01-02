@@ -42,7 +42,7 @@ visible scene. These paths are expected; until they exist, a plain launcher open
 | `SaveManager` | `save(slot)`, `load_slot(slot)`, `summary(slot)`; slot 0 is the autosave |
 | `Audio` | `play_bgm(id)`, `play_sfx(id)`; missing files are silent |
 | `Feedback` | `impact(preset)`: shake, rumble and hit-stop |
-| `SceneRouter` | Scene changes |
+| `SceneRouter` | Scene changes. `travel(path, accent)` and `travel_to(location, accent)` wipe, load in the background, show a loading circle when slow, and reveal. `show_scene` and `go_to_location` cut at once |
 | `Encounters` | Field to battle and back |
 | `DevMode` | `god_mode`, `one_hit_stun`, `free_skills`, `infinite_stamina`; combat and battle must honour them |
 | `Menus` | Opens the pause menu on `menu` and shows `Events.toast`; `open(section)`, `open_shop(title, stock)`, `is_open()`, and `locked` for scenes that must not be interrupted |
@@ -117,3 +117,12 @@ Call `DevMode.register_tuning("Combat", resource)` to add a Resource's exported 
 `tools/check.sh` imports the project, runs `tests/<area>/test_*.gd` and fails on any script error. CI runs the
 same script. A test extends `TestCase`, has `test_*` methods that may `await`, and starts with a fresh
 `GameState`. Run one area with `tools/check.sh --only=combat`.
+
+## Scene changes and walking
+
+- Use `SceneRouter.travel(path, accent)` or `travel_to(location_id, accent)` for anything the player sees. They pause the world, hold back menu input, load in the background and show the loading circle after 0.4 seconds. Calls made during a change are ignored. An optional third argument lists extra resource paths to load before the swap.
+- `SceneRouter.warm(paths)` loads resources ahead of time and keeps them.
+- `Shatter.capture(parent, accent)` breaks the current picture into shards over the next scene. It opens every battle, from `Encounters`. `SceneTear` (menus) closes every battle. Each moment has one effect.
+- Hold `walk` (Ctrl or Alt) to cap `Controls.move_vector()` at `Controls.WALK_LENGTH`. A stick does the same when tilted lightly.
+- The project's default font is `game/ui/fonts/merge_display.ttf`, so plain labels match the menus. It has no `[ ] { } # *` or backslash; the engine fills those in.
+- 2D art is drawn smaller than it is made: keep `mipmaps/generate=true` in the `.import` file of any picture shown in the interface.

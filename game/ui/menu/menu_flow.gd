@@ -15,8 +15,8 @@ static func resume_game() -> void:
 
 static func _enter(place: StringName) -> void:
 	if Db.has_def(&"locations", place) and ResourceLoader.exists(Db.location(place).scene):
-		SceneRouter.go_to_location(place)
+		SceneRouter.travel_to(place)
 	elif ResourceLoader.exists(SceneRouter.WORLD_MAP):
-		SceneRouter.show_scene(SceneRouter.WORLD_MAP)
+		SceneRouter.travel(SceneRouter.WORLD_MAP)
 	else:
 		SceneRouter.show_scene(SceneRouter.FALLBACK)

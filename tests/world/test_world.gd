@@ -241,6 +241,7 @@ func test_boss_victory_advances_the_chapter() -> void:
 	check(WorldBridge.flag("kilowatt_clear"), "flag set")
 	check_eq(GameState.chapter, 2, "chapter")
 	check(WorldBridge.is_unlocked(&"windrow"), "Windrow unlocked")
+	await _arrive(&"kilowatt")
 	check_eq(GameState.location, &"kilowatt", "back in the city")
 	await _close()
 
@@ -259,3 +260,57 @@ func test_crowd_paths_do_not_cross_walls() -> void:
 				q.exclude = [city.player.get_rid()]
 				var hit := space.intersect_ray(q)
 				check(hit.is_empty(), "%s path %d leg %d is blocked at %s" % [c, p, i, hit.get("position", "")])
+
+
+## Waits in real time, because loading does not follow the tests' fixed clock.
+func _arrive(id: StringName) -> void:
+	var until := Time.get_ticks_msec() + 40000
+	while Time.get_ticks_msec() < until and (GameState.location != id or SceneRouter.travelling):
+		await get_tree().process_frame
+
+
+func test_hero_sprite_frames_do_not_touch() -> void:
+	for id in WorldBridge.JOIN_ORDER:
+		var img := (load(WorldMap.ART + id + ".png") as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		check(img.get_size() == Vector2i(14 * 24, 4 * 32), "%s sheet size" % id)
+		for x in range(0, img.get_width(), 24):
+			for y in img.get_height():
+				check(img.get_pixel(x, y).a == 0.0 or x == 0 or img.get_pixel(x - 1, y).a == 0.0, "%s frames touch at %d,%d" % [id, x, y])
+
+
+func test_map_routes_stay_on_land() -> void:
+	GameState.new_game()
+	SceneRouter.show_scene(SceneRouter.WORLD_MAP)
+	await get_tree().process_frame
+	var map: WorldMap = SceneRouter.current
+	for a in WorldData.ORDER:
+		for b in WorldData.ORDER:
+			var r := map.find_route(WorldMap.place_pos(a) + Vector2(0, 10), WorldMap.place_pos(b) + Vector2(0, 10))
+			check(r[-1].distance_to(WorldMap.place_pos(b)) < 11.0, "%s to %s arrives" % [a, b])
+			for d in range(0, int(WorldMap.length_of(r)), 4):
+				if not map.can_walk(WorldMap.sample(r, d)):
+					check(false, "%s to %s leaves the land at %s" % [a, b, WorldMap.sample(r, d)])
+					break
+
+
+func test_clicking_a_city_runs_there() -> void:
+	GameState.new_game()
+	GameState.unlocked_locations.assign([&"kilowatt", &"windrow"])
+	WorldBridge.go_map(&"kilowatt")
+	await get_tree().process_frame
+	var map: WorldMap = SceneRouter.current
+	map.ask_travel(&"ochre")
+	check(map.find_children("*", "TravelConfirm", true, false).is_empty(), "a closed city cannot be travelled to")
+	map.ask_travel(&"windrow")
+	var ask: TravelConfirm = map.find_children("*", "TravelConfirm", true, false)[0]
+	ask.answer(false)
+	check(not map.leaving(), "saying no stays on the map")
+	await get_tree().create_timer(0.3).timeout
+	map.ask_travel(&"windrow")
+	(map.find_children("*", "TravelConfirm", true, false)[0] as TravelConfirm).answer(true)
+	check(map.leaving(), "saying yes sets off")
+	await _arrive(&"windrow")
+	check(GameState.location == &"windrow", "the run ends inside the city")
+	check(SceneRouter.current is CityBase, "the city scene is open")

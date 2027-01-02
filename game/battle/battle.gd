@@ -761,20 +761,25 @@ func _melee(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, clip
 	if not _skipping:
 		var look := (stand + spot + Vector3.UP * up) * 0.5 + Vector3.UP * maxf(1.1, tall * 0.48)
 		camera.shot(_back(stand + Vector3(side * 3.6, 1.5, toward * 2.3), look, tall), look, 46, 9.0, side * 0.05)
-		me.play("ready_attack", _speed())
-		me.move_to(stand, 0.26 / _speed(), Tween.EASE_IN_OUT)
-		await _wait(0.24)
+		# Run in, or leap when the target hangs in the air.
+		me.play("jump" if up > 0.0 and me.has_clip("jump") else "run", _speed() * 1.3)
+		me.move_to(stand, 0.3 / _speed(), Tween.EASE_IN_OUT, 0.25 if up > 0.0 else 0.0)
+		await _wait(0.27)
 	for w in waves.size():
 		if not _skipping:
-			me.play(clip, _speed() * (1.0 if w == 0 else 1.35))
-			await _wait(me.contact_time(clip) / (1.0 if w == 0 else 1.35))
+			var blow := me.string_clip(clip, w, waves.size())
+			var pace := 1.0 if w == 0 else 1.35
+			me.play(blow, _speed() * pace)
+			await _wait(me.contact_time(blow) / pace)
 			Audio.play_sfx(StringName("swing_%s_%s" % [me.unit.weapon_type if me.unit.weapon_type in Rules.WEAPON_TYPES else &"gauntlet", "light" if w < waves.size() - 1 else "heavy"]))
 			for g in goals:
 				vfx.slash(g.center(), tint, 0.7 + 0.25 * g.height / 1.8)
-		_show_wave(waves[w])
+		await _show_wave(waves[w])
 		await _wait(0.16)
 	await _wait(0.2)
-	me.move_to(me.home, 0.0 if _skipping else 0.32 / _speed())
+	if not _skipping and me.has_clip("dodge_b") and me.unit.alive():
+		me.play("dodge_b", _speed())
+	me.move_to(me.home, 0.0 if _skipping else 0.32 / _speed(), Tween.EASE_OUT, 0.35)
 
 
 func _ranged(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, clip: String, waves: Array, tint: Color) -> void:
@@ -811,13 +816,20 @@ func _ranged(me: BattleActor, goals: Array[BattleActor], skill: BattleSkill, cli
 				for g in goals:
 					vfx.element(String(skill.element) if skill.element != &"almighty" else "light", g, tint)
 				await _wait(0.16)
-		_show_wave(waves[w])
+		await _show_wave(waves[w])
 		await _wait(0.13 if skill.category == &"shoot" else 0.3)
 	await _wait(0.2)
 
 
+## Blows on several targets land a beat apart, like a sweep across the line.
 func _show_wave(wave: Array) -> void:
+	var last: BattleUnit = null
 	for r: Dictionary in wave:
+		var t: BattleUnit = r.get("target")
+		if last != null and t != null and t != last:
+			await _wait(0.05)
+		if t != null:
+			last = t
 		_show_result(r)
 
 
@@ -854,6 +866,7 @@ func _show_result(e: Dictionary) -> void:
 				Audio.play_sfx(&"kill")
 		"miss":
 			overlay.number(at, "MISS", UiKit.ASH)
+			a.evade()
 			Audio.play_sfx(&"miss")
 		"null", "repel":
 			overlay.number(at, e.type.to_upper(), UiKit.PAPER, true)
@@ -938,7 +951,7 @@ func _play_opening(e: Dictionary, group: Array[Dictionary]) -> void:
 		for u: BattleUnit in e.targets:
 			vfx.slash(actor(u).center(), tint, 1.5)
 		vfx.burst(middle + Vector3.UP * 0.4, tint, 46, 12.0)
-	_show_wave(group)
+	await _show_wave(group)
 	Feedback.impact(&"deathblow" if e.air else &"stun")
 	overlay.callout("AIR BREAK" if e.air else "BREAK", tint)
 	await _wait(0.75)

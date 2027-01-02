@@ -182,6 +182,7 @@ func _candidates(slot: StringName) -> Array:
 # --- Reacting to the working list ---
 
 func _describe(i: int) -> void:
+	_live.glance(1.0 - 2.0 * i / maxf(1.0, list.rows.size() - 1))
 	hint = ""
 	_preview = {}
 	if list.rows.is_empty():
@@ -296,7 +297,7 @@ func _on_chosen(i: int) -> void:
 				_say("That save could not be read")
 		"title":
 			closed.emit()
-			SceneRouter.show_scene(SceneRouter.TITLE)
+			SceneRouter.travel(SceneRouter.TITLE)
 
 
 func _on_adjusted(i: int, step: int) -> void:

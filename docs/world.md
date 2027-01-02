@@ -3,8 +3,11 @@
 - `game/world/kit`: `WorldKit` batches low-poly geometry by material, `CityBase` runs a town, `DungeonBase`
   builds a dungeon from an ASCII plan (legend at the top of the file).
 - `game/world/<city>`: each city and its dungeon. Override `_look()`, `_build()`, `_people()`.
-- `game/world/map`: the pixel-art overworld. Art, walk mask and hero sprites come from
-  `python3 tools/world/make_worldmap.py`; city positions come from `game/data/locations.json`.
+- `game/world/map`: the pixel-art overworld. Art, walk mask and road mask come from
+  `python3 tools/world/make_worldmap.py`, hero sprites from `make_map_heroes.py`; city positions come from `game/data/locations.json`.
+- Fast travel: `WorldMap.ask_travel(id)` confirms, `travel(id)` sprints the party there along the roads, `enter(id)` zooms in.
+  From a city, `WorldBridge.travel_map(here, target)` opens the map and sets off at once. Use `WorldBridge.travel` to change
+  place behind the loading curtain; `go` swaps at once and is for tests.
 - `game/world/story/<city>.json`: dialogue. A line is `{who, text}`; optional `flag`, `bgm`, `if`, `unless`, `choices`.
 - `WorldBridge`: story flags and staged party joins. A flag named `join_<hero>` adds that hero once the
   story has started. Without `story_started`, the full party stays, for testing.

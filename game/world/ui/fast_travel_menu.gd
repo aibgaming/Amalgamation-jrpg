@@ -1,10 +1,10 @@
 class_name FastTravelMenu
 extends CanvasLayer
-## Night Post: pick any visited city and be there. Selection previews instantly.
+## Night Post: pick any open city from the list or the map. After confirming, the party
+## sprints there on the world map.
 
 var here: StringName
-## Opened while standing on the world map, where the last city is still a valid stop.
-var from_map := false
+var _asking := false
 var _view: View
 
 
@@ -18,7 +18,7 @@ class View:
 	var t := 0.0
 	var map_tex: Texture2D
 	var here: StringName
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = UiKit.font()
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -32,6 +32,26 @@ class View:
 		var p := Db.location(id).map_position
 		return Vector2(p[0], p[1])
 
+	func _map_xform() -> Transform2D:
+		var e := 1.0 - pow(1.0 - enter, 3.0)
+		return Transform2D(0.035, Vector2(size.x * 0.47 + (1.0 - e) * 500.0, size.y * 0.17))
+
+	func _list_xform() -> Transform2D:
+		return Transform2D(-0.06, Vector2(70, 120))
+
+	## Row under the mouse, on the list or on the map card. -1 when there is none.
+	func row_at(p: Vector2) -> int:
+		var q := _list_xform().affine_inverse() * p
+		if q.x > -70.0 and q.x < 420.0 and q.y > 88.0:
+			var i := int((q.y - 88.0) / 74.0)
+			if i < rows.size():
+				return i
+		var m := _map_xform().affine_inverse() * p
+		for i in rows.size():
+			if m.distance_to(_at(rows[i]) * size.x * 0.5 / WorldData.MAP_SIZE.x) < 34.0:
+				return i
+		return -1
+
 	func _draw() -> void:
 		var e := 1.0 - pow(1.0 - enter, 3.0)
 		var s := size
@@ -39,8 +59,7 @@ class View:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.025, 0.06, 0.78 * e))
 		# map card on the right
 		var mw := s.x * 0.5
-		var off := (1.0 - e) * 500.0
-		draw_set_transform(Vector2(s.x * 0.47 + off, s.y * 0.17), 0.035)
+		draw_set_transform_matrix(_map_xform())
 		var mh := mw * WorldData.MAP_SIZE.y / WorldData.MAP_SIZE.x
 		draw_rect(Rect2(-12, -12, mw + 24, mh + 24), place["accent"])
 		draw_rect(Rect2(-5, -5, mw + 10, mh + 10), Color("0b0912"))
@@ -74,7 +93,7 @@ class View:
 			var on := i == sel
 			var x := 26.0 if on else 0.0
 			draw_string(font, Vector2(x, y0 + i * 74.0 + 40), Db.location(rows[i]).name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40 if on else 32, Color("0b0912") if on else Color.WHITE)
-			if rows[i] == here and not get_parent().from_map:
+			if rows[i] == here:
 				draw_string(font, Vector2(x + 232, y0 + i * 74.0 + 38), "you are here", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("0b0912") if on else Color("ffd400"))
 		draw_set_transform(Vector2.ZERO)
 		draw_string(font, Vector2(s.x * 0.47, s.y - 60), place["tag"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 1, 1, e))
@@ -85,7 +104,7 @@ func _ready() -> void:
 	add_to_group("world_modal")
 	_view = View.new()
 	for p in WorldData.ORDER:
-		if WorldBridge.visited(p) or p == here:
+		if WorldBridge.visited(p) or WorldBridge.is_unlocked(p) or p == here:
 			_view.rows.append(p)
 	_view.here = here
 	_view.sel = maxi(0, _view.rows.find(here))
@@ -98,30 +117,53 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _view.leaving >= 0.0:
+	if _view.leaving >= 0.0 or _asking:
+		return
+	if event is InputEventMouse:
+		var row := _view.row_at((_view.make_input_local(event) as InputEventMouse).position)
+		if row >= 0:
+			_pick(row)
+		if event is InputEventMouseButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			if event.button_index == MOUSE_BUTTON_LEFT and row >= 0:
+				choose()
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				close()
 		return
 	var n := _view.rows.size()
 	if WorldBridge.is_down(event):
-		_view.sel = (_view.sel + 1) % n
-		Audio.play_sfx(&"ui_move")
+		_pick((_view.sel + 1) % n)
 	elif WorldBridge.is_up(event):
-		_view.sel = posmod(_view.sel - 1, n)
-		Audio.play_sfx(&"ui_move")
+		_pick(posmod(_view.sel - 1, n))
 	elif WorldBridge.is_cancel(event):
-		get_viewport().set_input_as_handled()
-		queue_free()
+		close()
 	elif WorldBridge.is_confirm(event):
-		get_viewport().set_input_as_handled()
 		choose()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _pick(row: int) -> void:
+	if row != _view.sel:
+		_view.sel = row
+		Audio.play_sfx(&"ui_move")
+
+
+func close() -> void:
+	Audio.play_sfx(&"ui_close")
+	queue_free()
 
 
 func choose() -> void:
 	var target: StringName = _view.rows[_view.sel]
-	if target == here and not from_map:
-		queue_free()
+	if target == here:
+		close()
 		return
+	_asking = true
+	TravelConfirm.ask(self, target, _leave.bind(target), func() -> void: _asking = false)
+
+
+func _leave(target: StringName) -> void:
 	_view.leaving = 0.0
-	Audio.play_sfx(&"fast_travel")
-	ScreenWipe.cover(self, WorldData.PLACES[target]["accent"], func() -> void: 
-		GameState.respawn_enemies()
-		WorldBridge.go(target, "post"))
+	WorldBridge.travel_map(here, target)

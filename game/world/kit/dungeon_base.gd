@@ -130,9 +130,9 @@ func _freeze(on: bool) -> void:
 
 func exit_dungeon() -> void:
 	if info().has("city"):
-		WorldBridge.go(info()["city"], "dungeon")
+		WorldBridge.travel(info()["city"], "dungeon")
 	else:
-		WorldBridge.go_map(place)
+		WorldBridge.travel_map(place)
 
 
 func _dungeon_door() -> void:

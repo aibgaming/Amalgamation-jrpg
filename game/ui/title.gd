@@ -98,7 +98,7 @@ func _on_chosen(i: int) -> void:
 		"settings":
 			_open_list("settings", SettingsRows.rows())
 		"sandbox":
-			SceneRouter.show_scene(SceneRouter.FALLBACK)
+			SceneRouter.travel(SceneRouter.FALLBACK)
 		"quit":
 			get_tree().quit()
 

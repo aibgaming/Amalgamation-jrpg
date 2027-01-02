@@ -72,7 +72,6 @@ func _ready() -> void:
 	GameState.location = place
 	Audio.play_bgm(Db.location(place).bgm)
 	Audio.play_ambience(info().get("ambience", &""))
-	ScreenWipe.reveal(self)
 
 
 func _environment(l: Dictionary) -> void:
@@ -298,7 +297,7 @@ func _open_travel() -> void:
 
 
 func _gate() -> void:
-	add_item(gate_pos, "Leave for the world map", func() -> void: leave(WorldBridge.go_map.bind(place)), 4.0)
+	add_item(gate_pos, "Leave for the world map", func() -> void: leave(WorldBridge.travel_map.bind(place)), 4.0)
 
 
 func _dungeon_door() -> void:
@@ -307,7 +306,7 @@ func _dungeon_door() -> void:
 		return
 	add_item(dungeon_pos, "Enter " + Db.location(target).name, func() -> void:
 		if WorldBridge.flag(dungeon_flag):
-			leave(WorldBridge.go.bind(target, "entrance"))
+			leave(WorldBridge.travel.bind(target, "entrance"))
 		else:
 			play_scene(place + "_locked"), 4.0)
 
@@ -346,11 +345,11 @@ func _spawn_player() -> void:
 
 
 func leave(then: Callable) -> void:
-	if _leaving:
+	if _leaving or SceneRouter.travelling:
 		return
 	_leaving = true
 	_freeze(true)
-	ScreenWipe.cover(self, info()["accent"], then)
+	then.call()
 
 
 func _freeze(on: bool) -> void:
