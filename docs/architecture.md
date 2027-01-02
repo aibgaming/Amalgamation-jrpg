@@ -84,7 +84,6 @@ var result := EncounterResult.make(&"victory", finisher_id, party_finish)
 Encounters.grant(result)                            # fills xp, money, items, level_report
 # ... result screen ...
 Encounters.finish(result)                           # victory, defeat or escaped
-Encounters.leave(result)                            # the same, behind a wipe; battles use this
 ```
 
 During a battle the field scene is taken out of the tree, not freed. It returns with its state intact,
@@ -121,7 +120,7 @@ same script. A test extends `TestCase`, has `test_*` methods that may `await`, a
 
 ## Scene changes and walking
 
-- Use `SceneRouter.travel(path, accent)` or `travel_to(location_id, accent)` for anything the player sees. They pause the world, hold back menu input, load in the background and show the loading circle after 0.4 seconds. Calls made during a change are ignored.
+- Use `SceneRouter.travel(path, accent)` or `travel_to(location_id, accent)` for anything the player sees. They pause the world, hold back menu input, load in the background and show the loading circle after 0.4 seconds. Calls made during a change are ignored. An optional third argument lists extra resource paths to load before the swap.
 - `SceneRouter.warm(paths)` loads resources ahead of time and keeps them.
-- `Shatter.capture(parent, accent)` breaks the current picture into shards over the next scene.
+- `Shatter.capture(parent, accent)` breaks the current picture into shards over the next scene. It opens every battle, from `Encounters`. `SceneTear` (menus) closes every battle. Each moment has one effect.
 - Hold `walk` (Ctrl or Alt) to cap `Controls.move_vector()` at `Controls.WALK_LENGTH`. A stick does the same when tilted lightly.

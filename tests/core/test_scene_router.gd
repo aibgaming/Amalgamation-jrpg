@@ -28,7 +28,7 @@ func test_travel_covers_swaps_and_reveals() -> void:
 
 
 func test_travel_to_location_sets_it() -> void:
-	SceneRouter.travel_to(&"ochre")
+	SceneRouter.travel_to(&"ochre", Color.WHITE, ["res://assets/characters/maren/maren.tscn", "res://missing.tscn"])
 	await _arrive()
 	check_eq(GameState.location, &"ochre", "location")
 	await _clean()

@@ -43,34 +43,38 @@ func show_scene(path: String) -> void:
 	scene_changed.emit(path)
 
 
-## Changes scene behind a wipe. The scene loads in the background, and a small loading
-## circle shows if that takes a while. Ignored while another change is running.
-func travel(path: String, accent := Color("ffd400")) -> void:
-	await _travel(path, accent, show_scene.bind(path))
+## Changes scene behind a wipe. The scene and any extra resources load in the background,
+## and a small loading circle shows if that takes a while. Ignored while another change runs.
+func travel(path: String, accent := Color("ffd400"), extra: Array[String] = []) -> void:
+	await _travel(path, accent, extra, show_scene.bind(path))
 
 
-func travel_to(id: StringName, accent := Color("ffd400")) -> void:
-	await _travel(Db.location(id).scene, accent, go_to_location.bind(id))
+func travel_to(id: StringName, accent := Color("ffd400"), extra: Array[String] = []) -> void:
+	await _travel(Db.location(id).scene, accent, extra, go_to_location.bind(id))
 
 
-func _travel(path: String, accent: Color, swap: Callable) -> void:
+func _travel(path: String, accent: Color, extra: Array[String], swap: Callable) -> void:
 	if travelling:
 		return
 	travelling = true
 	get_tree().paused = true
-	# Keeps the resource alive until the scene is made from it.
-	var _held: Resource
-	var loading := ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK
+	var loading: Array[String] = []
+	for p: String in [path] + extra:
+		if p not in loading and ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p) == OK:
+			loading.append(p)
 	await curtain.close(accent)
-	if loading:
-		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	# Keeps the resources alive until the scene is built from them.
+	var held: Array[Resource] = []
+	for p in loading:
+		while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
-		_held = ResourceLoader.load_threaded_get(path)
+		held.append(ResourceLoader.load_threaded_get(p))
 	get_tree().paused = false
 	swap.call()
 	# The first frames of a new scene are the slow ones; keep them hidden.
 	for i in 3:
 		await get_tree().process_frame
+	held.clear()
 	travelling = false
 	await curtain.open()
 

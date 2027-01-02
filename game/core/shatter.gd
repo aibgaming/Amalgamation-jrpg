@@ -9,6 +9,7 @@ const SECONDS := 0.85
 var _texture: Texture2D
 var _shards: Array[Dictionary] = []
 var _time := 0.0
+var _first := true
 var _art := Control.new()
 var _accent := Color.WHITE
 
@@ -71,7 +72,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta / maxf(Engine.time_scale, 0.01)
+	# Opening the battle makes one long frame, which must not eat the break.
+	if _first:
+		_first = false
+		return
+	_time += minf(delta / maxf(Engine.time_scale, 0.01), 1.0 / 30.0)
 	if _time > SECONDS:
 		queue_free()
 	_art.queue_redraw()

@@ -21,6 +21,8 @@ func _ready() -> void:
 	add_child(_toasts)
 	Events.toast.connect(func(text: String) -> void: _toasts.push(text, UiKit.PAPER))
 	Events.member_leveled_up.connect(_on_level_up)
+	# Out of a battle, the old picture tears away. Shatter plays on the way in.
+	Events.encounter_ended.connect(func(_r: EncounterRequest, _result: EncounterResult) -> void: SceneTear.play(self, UiKit.PAPER))
 
 
 func can_open() -> bool:
@@ -65,7 +67,8 @@ func close() -> void:
 	if not is_open():
 		return
 	var was_shop := shop != null
-	(shop if was_shop else pause).queue_free()
+	# The game carries on at once; the old screen folds away on its own.
+	(shop if was_shop else pause).leave()
 	shop = null
 	pause = null
 	get_tree().paused = _was_paused

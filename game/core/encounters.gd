@@ -74,15 +74,6 @@ func finish(result: EncounterResult) -> void:
 	Events.encounter_ended.emit(request, result)
 
 
-## Closes the battle behind a wipe in the finisher's colour.
-func leave(result: EncounterResult) -> void:
-	var accent := Db.character(result.finisher_id).color if result.finisher_id and Db.has_def(&"characters", result.finisher_id) else Color("ff3355")
-	await SceneRouter.curtain.close(accent)
-	finish(result)
-	await get_tree().process_frame
-	SceneRouter.curtain.open()
-
-
 ## Rewards for a deathblow in the field, where no battle happens.
 func field_kill(enemy_id: StringName, level: int, spawn_id: StringName = &"") -> Array:
 	var def := Db.enemy(enemy_id)
