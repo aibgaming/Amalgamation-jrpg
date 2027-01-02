@@ -125,6 +125,22 @@ func _process(delta: float) -> void:
 	_punch = move_toward(_punch, 0.0, absf(_punch) * 9.0 * delta + 0.5 * delta)
 	fov = 62.0 + _rush * 4.0 - _punch
 	global_transform = Transform3D(look * Basis(Vector3.BACK, roll), end)
+	_fade_blockers(delta)
+
+
+## Lets the player see past enemies that stand at the lens or between it and the character.
+func _fade_blockers(delta: float) -> void:
+	var chest := player.global_position + Vector3.UP * 1.2
+	var lens := global_position
+	for enemy in player.director.enemies:
+		if not enemy.is_alive() or enemy.visual == null or not enemy.is_inside_tree():
+			continue
+		var middle := enemy.center()
+		var near := Geometry3D.get_closest_point_to_segment(middle, lens, chest)
+		var share := lens.distance_to(near) / maxf(lens.distance_to(chest), 0.1)
+		var in_way := share < 0.85 and near.distance_to(middle) < enemy.body_radius + 0.55
+		var at_lens := lens.distance_to(middle) < enemy.body_radius + 1.6
+		enemy.visual.see_through((in_way or at_lens) and _cine_time <= 0.0, delta)
 
 
 ## Moves the camera in front of any wall or pillar that would hide the character. It stays on
