@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the pixel-art world map, its walk mask and the four hero map sprites. Usage: python3 tools/world/make_worldmap.py"""
+"""Draws the pixel-art world map, its walk mask and the road mask used for fast travel. Usage: python3 tools/world/make_worldmap.py"""
 import json, math, os
 import numpy as np
 from PIL import Image
@@ -332,83 +332,4 @@ os.makedirs(OUT, exist_ok=True)
 rgb = np.clip(img, 0, 255).astype(np.uint8)
 Image.fromarray(rgb).save(f"{OUT}/map.png")
 Image.fromarray(np.where(blocked, 0, 255).astype(np.uint8)).resize((W // 4, H // 4), Image.BOX).point(lambda v: 255 if v > 127 else 0).save(f"{OUT}/walk_mask.png")
-
-
-# --- hero sprites: 16x24, rows = down, left, right, up; 4 walk frames ------
-HERO = {
-    "ivo": dict(hair="14121c", hair2="3a3648", streak="fff2a8", skin="eabf98", coat="1c1a26", trim="ffd400", leg="2c2a3a"),
-    "maren": dict(hair="dfe6f0", hair2="a8b4c8", streak="12c8c0", skin="96603e", coat="0f6a78", trim="12c8c0", leg="16303c"),
-    "bram": dict(hair="8a3a1c", hair2="5e2410", streak="8a3a1c", skin="e0ac86", coat="8a7a54", trim="5fbf3a", leg="40362a"),
-    "samira": dict(hair="2a1620", hair2="4a2a38", streak="ff8a3c", skin="bd8258", coat="c03658", trim="ff8a3c", leg="34203a"),
-}
-INK = "0c0a14"
-
-
-def hero_frame(h, d, f):
-    a = np.zeros((24, 16, 4), np.uint8)
-    wide = 1 if h == "bram" else 0
-    top = 2 if h == "samira" else 0
-    c = HERO[h]
-    bob = 1 if f % 2 else 0
-
-    def r(x, y, w, hh, col):
-        y = y + top if y < 17 else y
-        a[max(y, 0):y + hh, max(x, 0):x + w] = (*[int(v) for v in hx(col)], 255)
-    step = [0, 1, 0, -1][f]
-    if d in (1, 2):
-        r(6 + step, 18, 3, 5, c["leg"]); r(7 - step, 18, 3, 5 - abs(step), c["leg"]); r(5 + step, 22, 4, 1, INK); r(6 - step, 22 - abs(step), 4, 1, INK)
-    else:
-        r(5, 18, 3, 5 - (step == 1), c["leg"]); r(8, 18, 3, 5 - (step == -1), c["leg"])
-        r(5, 22 - (step == 1), 3, 1, INK); r(8, 22 - (step == -1), 3, 1, INK)
-    y = 11 - bob
-    bx, bw = 4 - wide, 8 + wide * 2
-    r(bx, y, bw, 8 - top, c["coat"])
-    if h == "samira":
-        r(3, y + 4, 10, 3, c["coat"]); r(3, y + 6, 10, 1, c["trim"])
-    r(bx, y + 4, bw, 1, c["trim"])
-    if d == 0:
-        r(7, y, 2, 4, c["trim"])
-    if d in (0, 3):
-        r(bx - 1, y + 1 + (step == 1), 2, 5, c["coat"]); r(bx + bw - 1, y + 1 + (step == -1), 2, 5, c["coat"])
-        r(bx - 1, y + 5 + (step == 1), 2, 1, c["skin"]); r(bx + bw - 1, y + 5 + (step == -1), 2, 1, c["skin"])
-    else:
-        r(7 + step, y + 1, 2, 5, c["hair2"] if h == "ivo" else c["leg"]); r(7 + step, y + 5, 2, 1, c["skin"])
-    hy = 2 - bob
-    r(4, hy, 8, 9, c["skin"])
-    r(3, hy - 1, 10, 4, c["hair"]); r(4, hy - 2, 8, 1, c["hair"])
-    if d == 3:
-        r(3, hy, 10, 8, c["hair"]); r(4, hy + 1, 3, 1, c["hair2"])
-    elif d == 0:
-        r(3, hy + 2, 1, 4, c["hair"]); r(12, hy + 2, 1, 4, c["hair"])
-        r(5, hy + 5, 2, 2, INK); r(9, hy + 5, 2, 2, INK); r(5, hy + 5, 1, 1, "ffffff"); r(9, hy + 5, 1, 1, "ffffff")
-        r(9, hy, 2, 3, c["streak"]) if h == "ivo" else None
-    else:
-        r(7, hy, 6, 6, c["hair"]); r(5, hy + 5, 1, 2, INK)
-    if h == "ivo":
-        for px, py in ((3, -2), (6, -3), (10, -3), (12, -2)):
-            r(px, hy + py, 1, 1, c["hair"])
-    if h == "maren":
-        if d == 3: r(7, hy + 6, 2, 9, c["hair2"]); r(7, hy + 14, 2, 1, c["trim"])
-        elif d == 0: r(12, hy + 5, 2, 8, c["hair2"]); r(12, hy + 12, 2, 1, c["trim"])
-        else: r(12, hy + 4, 2, 8, c["hair2"]); r(12, hy + 11, 2, 1, c["trim"])
-    if h == "bram":
-        if d == 0: r(4, hy + 7, 8, 3, c["hair"]); r(7, hy + 7, 2, 1, c["skin"])
-        elif d != 3: r(4, hy + 7, 5, 3, c["hair"])
-        r(bx - 1, y, 3, 2, "b8bcc4"); r(bx + bw - 2, y, 3, 2, "b8bcc4")
-    if h == "samira":
-        r(2, hy + 1, 2, 5, c["hair"]); r(12, hy + 1, 2, 5, c["hair"])
-        if d != 3: r(4, hy + 1, 8 if d == 0 else 5, 2, "ff8a3c"); r(5, hy + 1, 2, 1, "ffe8b0")
-    # ink outline
-    al = a[..., 3] > 0
-    o = np.zeros_like(al)
-    o[1:] |= al[:-1]; o[:-1] |= al[1:]; o[:, 1:] |= al[:, :-1]; o[:, :-1] |= al[:, 1:]
-    a[o & ~al] = (*[int(v) for v in hx(INK)], 255)
-    return a[:, ::-1] if d == 2 else a
-
-
-for h in HERO:
-    sheet = np.zeros((96, 64, 4), np.uint8)
-    for d in range(4):
-        for f in range(4):
-            sheet[d * 24:d * 24 + 24, f * 16:f * 16 + 16] = hero_frame(h, d, f)
-    Image.fromarray(sheet).save(f"{OUT}/{h}.png")
+Image.fromarray(np.where((road < 4) & ~blocked, 255, 0).astype(np.uint8)).resize((W // 4, H // 4), Image.BOX).point(lambda v: 255 if v > 90 else 0).save(f"{OUT}/road_mask.png")

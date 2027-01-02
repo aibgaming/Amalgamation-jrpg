@@ -5,6 +5,8 @@ extends Node3D
 
 ## Past this distance a figure's animation stops, to keep crowds cheap.
 const SLEEP_RANGE := 45.0
+## Metres per second each clip covers, for models whose clips.json does not say.
+const GROUND_SPEED := {"walk": 0.95, "run": 3.6, "sprint": 7.0}
 
 var id := ""
 var speed := 0.0
@@ -32,7 +34,17 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if visual.anim:
 		visual.anim.active = cam == null or cam.global_position.distance_to(global_position) < SLEEP_RANGE
-	var want := "run" if speed > 3.2 else ("walk" if speed > 0.3 else (acting if acting != "" else _pose))
+	var want := acting if acting != "" else _pose
+	if speed > 0.3:
+		# The gap between the two limits keeps a steady speed from flickering between clips.
+		var run_from := 2.4 if _clip in ["run", "sprint"] else 2.9
+		want = "walk" if speed < run_from else ("run" if speed < 5.2 else "sprint")
+		if want == "sprint" and visual.resolve(&"sprint") == &"":
+			want = "run"
+	if visual.anim:
+		# Match the steps to the ground covered, so feet do not slide.
+		var pace: float = visual.clip_info(want).get("speed", GROUND_SPEED.get(want, 0.0))
+		visual.anim.speed_scale = clampf(speed / pace, 0.55, 1.7) if pace > 0.0 else 1.0
 	if want == _clip:
 		return
 	_clip = want

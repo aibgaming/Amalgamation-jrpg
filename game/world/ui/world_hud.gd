@@ -18,7 +18,7 @@ class HudDraw:
 	var title_t := -1.0
 	var notice := ""
 	var notice_t := 99.0
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = UiKit.font()
 
 	func _process(delta: float) -> void:
 		prompt_a = move_toward(prompt_a, 1.0 if prompt != "" else 0.0, delta * 8.0)

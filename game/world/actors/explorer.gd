@@ -2,7 +2,7 @@ class_name WorldExplorer
 extends CharacterBody3D
 ## Town movement and orbit camera, with the rest of the party trailing behind.
 
-const WALK := 2.4
+const WALK := 2.0
 const RUN := 6.8
 
 var camera: Camera3D
@@ -16,6 +16,7 @@ var _trail: Array[Vector3] = []
 var _cam_pos := Vector3.ZERO
 var _swoop := 1.0
 var _shape: SphereShape3D
+var _last_yaw := 0.0
 
 
 func _ready() -> void:
@@ -119,6 +120,12 @@ func _physics_process(delta: float) -> void:
 		if v.y > -0.5 and v.y < 0.5:
 			yaw -= v.x * delta * 0.7
 	figure.speed = Vector2(velocity.x, velocity.z).length()
+	# Lean into the turn, and let the view widen at full speed.
+	var turn := wrapf(figure.rotation.y - _last_yaw, -PI, PI) / maxf(delta, 0.001)
+	_last_yaw = figure.rotation.y
+	figure.rotation.z = lerpf(figure.rotation.z, clampf(turn * figure.speed * 0.012, -0.2, 0.2), 1.0 - exp(-9.0 * delta))
+	if _swoop >= 1.0:
+		camera.fov = lerpf(camera.fov, 62.0 + 6.0 * smoothstep(4.0, RUN, figure.speed), 1.0 - exp(-5.0 * delta))
 	_follow(delta)
 
 
