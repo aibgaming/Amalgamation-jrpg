@@ -33,10 +33,14 @@ const ACTIONS: Array[StringName] = [
 var use_device_input := true
 var camera: CombatCamera
 var hud: CombatHud
+## Shows the story guest walking behind the leader.
+var companion: CombatCompanion
 var member: PartyMember
 ## World-space stick direction, length 0 to 1.
 var move_input := Vector3.ZERO
 var guard_held := false
+var jump_held := false
+var gliding := false
 var lock_target: CombatActor
 var combo_hits := 0
 var counter_time := 0.0
@@ -95,6 +99,9 @@ func _ready() -> void:
 		hud.setup(self)
 	set_leader(GameState.leader_id())
 	set_stamina(max_stamina)
+	companion = CombatCompanion.new()
+	companion.leader = self
+	add_child(companion)
 	Events.party_changed.connect(_on_party_changed)
 	Events.field_leader_changed.connect(set_leader)
 
@@ -304,10 +311,12 @@ func _read_devices() -> void:
 	if not input_enabled:
 		move_input = Vector3.ZERO
 		guard_held = false
+		jump_held = false
 		return
 	var stick := Controls.move_vector()
 	var view := camera.flat_basis() if camera else Basis.IDENTITY
 	move_input = view * Vector3(stick.x, 0.0, stick.y)
+	jump_held = Input.is_action_pressed(&"jump")
 	guard_held = combat_enabled and Input.is_action_pressed(&"guard")
 	for action in ACTIONS:
 		if Input.is_action_just_pressed(action):
@@ -365,7 +374,7 @@ func _can_attack() -> bool:
 # --- Attacks -----------------------------------------------------------------
 
 func _attack(input: String) -> bool:
-	var moves := CombatLibrary.moveset(weapon)
+	var moves := CombatLibrary.moveset(weapon, actor_id)
 	var aim := facing if move_input.length() < 0.2 else move_input
 	var seek := lock_target if lock_target else director.pick_target(self, aim, 12.0 if weapon == &"magic" else 7.0)
 	var key: String
@@ -429,6 +438,17 @@ func _tick_state(delta: float) -> void:
 			_tick_finisher(delta)
 		_:
 			super(delta)
+
+
+## Elin's open parasol carries her: holding jump turns a fall into a slow drift.
+func _integrate(delta: float) -> void:
+	gliding = jump_held and is_airborne() and state == State.FREE and velocity.y < 0.0 \
+			and actor_id == &"elin" and weapon == &"magic"
+	if gliding:
+		velocity.y = maxf(velocity.y, -tuning.glide_speed)
+	super(delta)
+	if gliding:
+		velocity.y = maxf(velocity.y, -tuning.glide_speed)
 
 
 func _tick_free(delta: float) -> void:
