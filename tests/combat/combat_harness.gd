@@ -31,11 +31,12 @@ func steps(count: int) -> void:
 		await _tick()
 
 
-## One physics step of game time. Hit-stop is measured in real time, so its frames do not count.
+## One physics step. Hit-stop is measured in real time while tests run on a fixed clock, so it is
+## cancelled to keep results the same on fast and slow machines.
 func _tick() -> void:
+	Feedback._stop_until = 0
+	Engine.time_scale = 1.0
 	await get_tree().physics_frame
-	while Engine.time_scale < 0.99:
-		await get_tree().physics_frame
 
 
 func until(condition: Callable, limit := 240) -> bool:
