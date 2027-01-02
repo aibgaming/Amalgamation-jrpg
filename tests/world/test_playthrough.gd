@@ -104,8 +104,20 @@ func test_whole_story() -> void:
 	check_eq(GameState.guest, &"", "no longer a guest")
 	check(&"elin" in GameState.roster() and &"elin" not in GameState.active, "Elin waits in reserve for the last fight")
 	check(GameState.member(&"elin").level > 50, "at the party's level")
-	for i in 90:
+	var seen := {}
+	for i in 20000:
 		await get_tree().process_frame
+		if SceneRouter.current is WorldMap:
+			break
+		var ending := SceneRouter.current as Ending
+		if ending:
+			seen[ending.phase] = true
+			var modal := get_tree().get_first_node_in_group("world_modal") as DialogueBox
+			if modal:
+				modal.advance()
+			elif i % 20 == 0:
+				ending.stepped.emit()
+	check_eq(seen.keys(), ["kilowatt", "windrow", "ochre", "undertow", "supper", "credits", "end"], "the whole ending plays")
 	check(SceneRouter.current is WorldMap, "ends on the world map")
 	Settings.values[&"animations"] = &"full"
 	SceneRouter.current.queue_free()

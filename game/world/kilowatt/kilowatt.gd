@@ -445,5 +445,6 @@ func _animate(delta: float) -> void:
 	_train_t += delta
 	if _train:
 		_train.position.z = 190.0 - fmod(_train_t * 38.0, 420.0)
-	if _rain and player:
-		_rain.global_position = player.global_position + Vector3.UP * 11.0
+	var cam := get_viewport().get_camera_3d()
+	if _rain and (player or cam):
+		_rain.global_position = (player if player else cam).global_position + Vector3.UP * 11.0

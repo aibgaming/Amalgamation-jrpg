@@ -45,7 +45,7 @@
 		{"who": "thole", "mood": "closed", "text": "Forgive me. I can't be this close and stop."}
 	],
 	"sm_thole_post": [
-		{"bgm": "story_epilogue"},
+		{"bgm": "story_tender"},
 		{"who": "narrator", "text": "The door closes. It was never a large sound, for so large a thing."},
 		{"who": "thole", "mood": "hurt", "text": "It's gone. I had it in my hands."},
 		{"who": "elin", "mood": "smile", "text": "You dropped this."},
@@ -57,8 +57,23 @@
 		{"who": "maren", "text": "So that's it. World's still broken in the middle."},
 		{"who": "ivo", "mood": "smile", "text": "Mended. It's just the kind you can see."},
 		{"who": "ovi", "text": "What happens now?"},
-		{"who": "ivo", "mood": "smile", "text": "Now? It's 02:18. I've got deliveries."},
-		{"who": "narrator", "text": "AMALGAMATION. Thank you for playing. The roads are open, the post still runs, and Auntie Fuse is making forty-one bowls."}
+		{"who": "ivo", "mood": "smile", "text": "Now? It's 02:18. I've got deliveries."}
+	],
+	"sm_table": [
+		{"who": "narrator", "text": "Windrow, that evening. Bram's table seats four. There are seven chairs."},
+		{"who": "bram", "mood": "smile", "text": "Mind the pot, it's hot. Elin, that one's yours."},
+		{"who": "elin", "text": "It's soup."},
+		{"who": "bram", "mood": "smile", "text": "It's soup."},
+		{"who": "narrator", "text": "She lifts the spoon with both hands, like somebody carrying something across a road."},
+		{"who": "elin", "mood": "hurt", "text": "...It's too hot."},
+		{"who": "elin", "mood": "smile", "text": "It's too HOT. I can tell!"},
+		{"who": "samira", "mood": "smile", "text": "I'm not crying. It's the onions. There aren't any onions."},
+		{"who": "maren", "text": "Who's the empty chair for?"},
+		{"who": "elin", "text": "Papa. He has a lot of people to say sorry to first. I said we'd keep it for him."},
+		{"who": "ovi", "text": "I've never had a seat before. I usually stood behind somebody's."},
+		{"who": "ivo", "text": "You're in mine, actually."},
+		{"who": "ivo", "mood": "smile", "text": "Stay there. I'll get another."},
+		{"who": "narrator", "text": "The road will still be there in the morning. Tonight nobody has anywhere else to be."}
 	],
 	"sm_elin_join": [
 		{"who": "narrator", "text": "The path starts in the middle of nothing. At the near end of it, a small figure in black lace is waiting with her hands folded, as if for a train."},
