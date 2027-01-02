@@ -25,6 +25,9 @@ var auto_scenes: Array = []
 ## Automatic scene id -> character who stands near the entrance while it plays.
 var cast: Dictionary = {}
 
+## Only the view: no party, travel points or story. Set before adding to the tree.
+var postcard := false
+
 var _items: Array[WorldInteractable] = []
 var _walkers: Array = []
 var _current: WorldInteractable
@@ -52,6 +55,15 @@ func info() -> Dictionary:
 
 
 func _ready() -> void:
+	if postcard:
+		kit = WorldKit.new(self, hash(place))
+		_environment(_look())
+		_build()
+		kit.commit()
+		_people()
+		_crowd()
+		set_process_unhandled_input(false)
+		return
 	if place == &"kilowatt":
 		WorldBridge.start_story()
 	WorldBridge.sync_party()
@@ -398,6 +410,8 @@ func busy() -> bool:
 func _process(delta: float) -> void:
 	_animate(delta)
 	_move_crowd(delta)
+	if postcard:
+		return
 	var b := busy()
 	Menus.locked = b
 	if is_instance_valid(player):

@@ -16,3 +16,10 @@
 - Screenshots (`person:3` as a view shows the third person from in front): `godot --path . --fixed-fps 60 res://tools/world/shoot.tscn -- windrow /tmp/w "" 0,50,0,-0.1,6`.
 
 The story is in [story.md](story.md).
+
+## Ending
+
+`game/world/ending/ending.tscn` plays after the last boss (`Seam.after_clear`). It shows each city
+as a `postcard` (a `CityBase` with no party, travel points or story), then supper in Windrow
+(`sm_table` in `seam.json`), then the credits in `ending_credits.gd`. Confirm moves on and cancel
+twice skips to the world map.
