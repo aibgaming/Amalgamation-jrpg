@@ -9,7 +9,7 @@ var camera: Camera3D
 var figure: WorldFigure
 var yaw := 0.0
 var pitch := -0.2
-var distance := 5.6
+var distance := 6.0
 var frozen := false
 var followers: Array[WorldFigure] = []
 var _trail: Array[Vector3] = []
@@ -72,9 +72,9 @@ func face(target_yaw: float) -> void:
 	_trail.clear()
 	var back := Basis(Vector3.UP, target_yaw)
 	for i in 30:
-		_trail.append(global_position + back.z * i * 0.2 + back.x * sin(i * 0.5) * 0.7)
+		_trail.append(global_position + back.z * i * 0.08)
 	for i in followers.size():
-		followers[i].global_position = _trail[(i + 1) * 6]
+		followers[i].global_position = _trail[(i + 1) * 6] + back.x * [-1.35, 1.45, -2.5][i % 3]
 		followers[i].global_rotation.y = target_yaw
 	_snap_camera()
 
@@ -130,7 +130,9 @@ func _follow(delta: float) -> void:
 	for i in followers.size():
 		var f := followers[i]
 		var idx := mini((i + 1) * 6, _trail.size() - 1)
-		var want := _trail[idx]
+		# fan out to the sides so nobody stands between the camera and the leader
+		var side: float = [-1.35, 1.45, -2.5][i % 3]
+		var want := _trail[idx] + Basis(Vector3.UP, yaw).x * side
 		var before := f.global_position
 		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
 		var d := f.global_position - before

@@ -66,7 +66,7 @@ func test_dungeons_can_be_finished() -> void:
 
 func test_map_connects_every_city() -> void:
 	var map := WorldMap.new()
-	map._mask = Image.load_from_file("res://assets/environments/worldmap/walk_mask.png")
+	map._mask = (load(WorldMap.ART + "walk_mask.png") as Texture2D).get_image()
 	var start := Vector2i(WorldMap.place_pos(&"kilowatt") / 4.0) + Vector2i(0, 3)
 	var seen := {}
 	var todo: Array[Vector2i] = [start]
@@ -140,26 +140,44 @@ func test_every_location_opens() -> void:
 		await _close()
 
 
+## Flood-fills the ground with a player-sized probe, from the spawn point outwards.
+func _walkable(city: CityBase) -> Dictionary:
+	const STEP := 0.6
+	var space := city.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.36
+	q.shape = shape
+	q.collision_mask = 1
+	var seen := {}
+	var todo: Array[Vector2i] = [Vector2i(roundi(city.spawn.x / STEP), roundi(city.spawn.z / STEP))]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		if seen.has(c) or absi(c.x) > 120 or absi(c.y) > 120:
+			continue
+		seen[c] = false
+		q.transform.origin = Vector3(c.x * STEP, 0.9, c.y * STEP)
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		seen[c] = true
+		for s: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			todo.append(c + s)
+	return seen
+
+
 func test_people_can_be_reached_and_speak() -> void:
 	for id in LOCATIONS:
 		GameState.new_game()
 		var city := await _open(id)
 		await _talk_through()
-		var space := city.get_world_3d().direct_space_state
+		var open := _walkable(city)
 		for it in city._items:
-			# a person standing in front of each spot must fit somewhere within reach
-			var fits := false
-			var shape := SphereShape3D.new()
-			shape.radius = 0.4
-			for i in 12:
-				var a := TAU * i / 12.0
-				for r: float in [1.1, 1.8, 2.3]:
-					var q := PhysicsShapeQueryParameters3D.new()
-					q.shape = shape
-					q.collision_mask = 1
-					q.transform.origin = it.global_position + Vector3(cos(a) * r, 0.9, sin(a) * r)
-					fits = fits or space.intersect_shape(q, 1).is_empty()
-			check(fits, "%s: room to stand at '%s'" % [id, it.prompt])
+			var ok := false
+			for c: Vector2i in open:
+				if open[c] and Vector2(c.x * 0.6 - it.global_position.x, c.y * 0.6 - it.global_position.z).length() < it.radius - 0.2:
+					ok = true
+					break
+			check(ok, "%s: '%s' can be walked to" % [id, it.prompt])
 			if not it.talk.is_empty():
 				check(DialogueBox.scenes().has(it.current_scene()), "%s: '%s' has a line" % [id, it.prompt])
 		await _close()
