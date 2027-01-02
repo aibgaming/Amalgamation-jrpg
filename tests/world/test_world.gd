@@ -194,6 +194,21 @@ func test_shops_sell_real_things() -> void:
 		check_eq(found, 1, "%s keeps one shop" % keeper)
 
 
+func test_shopkeeper_opens_the_shop_after_talking() -> void:
+	WorldBridge.start_story()
+	WorldBridge.set_flag("intro_done")
+	var city := await _open(&"kilowatt")
+	for it in city._items:
+		if it.prompt == "Talk to Auntie Fuse":
+			it.used.emit()
+	await _talk_through()
+	check(Menus.is_open() and Menus.shop != null, "shop opens")
+	Menus.close()
+	await get_tree().process_frame
+	check(not city.busy(), "town carries on")
+	await _close()
+
+
 func test_boss_defeat_returns_to_the_entrance() -> void:
 	WorldBridge.start_story()
 	var d := await _open(&"substation_zero") as DungeonBase
