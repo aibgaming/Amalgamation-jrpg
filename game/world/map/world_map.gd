@@ -166,7 +166,12 @@ func busy() -> bool:
 	return _leaving or not get_tree().get_nodes_in_group("world_modal").is_empty()
 
 
+func _exit_tree() -> void:
+	Menus.locked = false
+
+
 func _process(delta: float) -> void:
+	Menus.locked = busy()
 	for c in _clouds:
 		c.position.x = fmod(c.position.x + delta * 5.0 + 120.0, 1200.0) - 120.0
 	var v := Vector2.ZERO if busy() else WorldBridge.move_vector()

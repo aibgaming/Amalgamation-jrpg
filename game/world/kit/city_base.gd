@@ -218,7 +218,18 @@ func _talk(it: WorldInteractable, hide_if: String) -> void:
 	play_scene(it.current_scene(), func() -> void:
 		if hide_if != "" and WorldBridge.flag(hide_if):
 			_items.erase(it)
-			it.queue_free())
+			it.queue_free()
+		_open_shop(it.prompt.trim_prefix("Talk to ")))
+
+
+func _open_shop(keeper: String) -> void:
+	if not WorldData.SHOPS.has(keeper):
+		return
+	var shop: Array = WorldData.SHOPS[keeper]
+	var stock: Array[StringName] = []
+	stock.assign(shop[1])
+	Menus.locked = false
+	Menus.open_shop(shop[0], stock)
 
 
 func play_scene(id: String, after := Callable()) -> void:
@@ -340,6 +351,10 @@ func _freeze(on: bool) -> void:
 		player.set("input_enabled", not on)
 
 
+func _exit_tree() -> void:
+	Menus.locked = false
+
+
 func busy() -> bool:
 	return _leaving or not get_tree().get_nodes_in_group("world_modal").is_empty()
 
@@ -348,6 +363,7 @@ func _process(delta: float) -> void:
 	_animate(delta)
 	_move_crowd(delta)
 	var b := busy()
+	Menus.locked = b
 	if is_instance_valid(player):
 		_freeze(b)
 	_current = null
