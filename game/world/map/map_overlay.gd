@@ -91,6 +91,6 @@ func _draw_hint() -> void:
 	if Controls.using_gamepad:
 		s = "%s  Close map     A  Travel" % key if map.overview else "%s  Map view" % key
 	var w := UiKit.text_width(s, 18) + 44.0
-	var at := Vector2(size.x - w - 18.0, size.y - 52.0 + (1.0 - _hint) * 60.0)
+	var at := Vector2((size.x - w) * 0.5, size.y - 52.0 + (1.0 - _hint) * 60.0)
 	UiKit.shard(self, at, Vector2(w, 34), Color(UiKit.INK, 0.86))
 	UiKit.text(self, at + Vector2(26, 24), s, 18, UiKit.PAPER)

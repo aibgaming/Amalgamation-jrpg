@@ -166,4 +166,4 @@ func choose() -> void:
 
 func _leave(target: StringName) -> void:
 	_view.leaving = 0.0
-	ScreenWipe.cover(self, WorldData.accent(target), WorldBridge.go_map.bind(here, target))
+	WorldBridge.travel_map(here, target)

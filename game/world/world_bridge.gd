@@ -75,12 +75,40 @@ static func go(location: StringName, p_arrival := "") -> void:
 	SceneRouter.go_to_location(location)
 
 
-static func go_map(from: StringName, to: StringName = &"") -> void:
+static func go_map(from: StringName) -> void:
+	map_place = from
+	arrival = "city"
+	GameState.location = &""
+	SceneRouter.show_scene(SceneRouter.WORLD_MAP)
+
+
+## Go to a place behind the loading curtain.
+static func travel(location: StringName, p_arrival := "") -> void:
+	arrival = p_arrival
+	SceneRouter.travel_to(location, WorldData.accent(location), assets_for(location))
+
+
+## Open the map behind the loading curtain. With `to`, the party sprints there at once.
+static func travel_map(from: StringName, to: StringName = &"") -> void:
 	map_place = from
 	travel_to = to
 	arrival = "city"
 	GameState.location = &""
-	SceneRouter.show_scene(SceneRouter.WORLD_MAP)
+	SceneRouter.travel(SceneRouter.WORLD_MAP, WorldData.accent(to if to != &"" else from))
+
+
+## Models a place builds itself from, so they can load before it opens.
+static func assets_for(place: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for id: StringName in JOIN_ORDER + [&"elin"]:
+		out.append("res://assets/characters/%s/%s.tscn" % [id, id])
+	if WorldData.PLACES[place].get("dungeon", &"") == &"":
+		out.append_array(["res://game/combat/player.tscn", "res://game/combat/field_enemy.tscn"])
+	else:
+		out.append(Townsfolk.SCENE)
+		for k: String in Townsfolk.KINDS:
+			out.append(Townsfolk.DIR + "%s/%s.glb" % [k, k])
+	return out
 
 
 static func move_vector() -> Vector2:

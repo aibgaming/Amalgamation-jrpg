@@ -11,7 +11,7 @@ const ENTER_RANGE := 20.0
 const ZOOM_WALK := 4.0
 const ZOOM_ALL := 2.0
 const ZOOM_DASH := 3.0
-const ALL_CENTER := Vector2(472, 322)
+const ALL_CENTER := Vector2(472, 326)
 const DASH_SPEED := 300.0
 const FOLLOW_GAP := 15.0
 const WALK_FRAMES := 2
@@ -47,6 +47,7 @@ var _dash_len := 0.0
 var _dashed := 0.0
 var _haste := 1.0
 var _blink := 2.0
+var _echo: ShaderMaterial
 
 
 func _ready() -> void:
@@ -122,7 +123,6 @@ func _ready() -> void:
 	Audio.play_sfx(&"map_zoom_out")
 	_cam.zoom = Vector2.ONE * 20.0
 	_zoom_to(ZOOM_WALK, 0.9)
-	ScreenWipe.reveal(self)
 	if WorldBridge.travel_to != &"":
 		var target := WorldBridge.travel_to
 		WorldBridge.travel_to = &""
@@ -138,7 +138,8 @@ static func place_pos(id: StringName) -> Vector2:
 func _marker(id: StringName) -> void:
 	var l := Label.new()
 	l.text = Db.location(id).name if WorldBridge.is_unlocked(id) else "???"
-	l.add_theme_font_size_override("font_size", 24)
+	l.add_theme_font_override("font", UiKit.font())
+	l.add_theme_font_size_override("font_size", 26)
 	l.add_theme_color_override("font_color", Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Color("0b0912"))
 	l.add_theme_constant_override("outline_size", 12)
@@ -255,7 +256,7 @@ func _follow_camera(delta: float) -> void:
 	if overview:
 		want = ALL_CENTER
 		if focus != &"":
-			want = want.lerp(place_pos(focus), 0.12)
+			want.y = lerpf(want.y, place_pos(focus).y, 0.14)
 	# Keep the target inside the map, so the camera never lags behind its own limits.
 	var half := Vector2(_view.size) * 0.5 / _cam.zoom
 	if half.x < WorldData.MAP_SIZE.x * 0.5 and half.y < WorldData.MAP_SIZE.y * 0.5:
@@ -476,7 +477,7 @@ func travel(id: StringName, wait := 0.0) -> void:
 	overview = false
 	focus = id
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-	WorldLoader.request(id)
+	SceneRouter.warm(WorldBridge.assets_for(id))
 	GameState.respawn_enemies()
 	route = find_route(_pos, place_pos(id) + Vector2(0, 10))
 	_dash_len = length_of(route)
@@ -540,6 +541,10 @@ func _ghost(h: Sprite2D, i: int) -> void:
 	g.frame = h.frame
 	g.offset = h.offset
 	g.position = h.position
+	if _echo == null:
+		_echo = ShaderMaterial.new()
+		_echo.shader = load("res://game/world/shaders/echo.gdshader")
+	g.material = _echo
 	g.modulate = Color(WorldData.SPEAKERS[String(WorldBridge.party()[i])][1], 0.55)
 	h.get_parent().add_child(g)
 	h.get_parent().move_child(g, 0)
@@ -562,7 +567,7 @@ func enter(id: StringName, running := false) -> void:
 	_leaving = true
 	focus = id
 	WorldBridge.map_place = id
-	WorldLoader.request(id)
+	SceneRouter.warm(WorldBridge.assets_for(id))
 	Audio.play_sfx(&"map_zoom_in")
 	create_tween().tween_property(_overlay, "rush", 0.0, 0.35)
 	var gate := place_pos(id) + Vector2(0, 1)
@@ -575,13 +580,8 @@ func enter(id: StringName, running := false) -> void:
 		tw.tween_property(h, "position", gate, 0.22)
 		tw.parallel().tween_property(h, "scale", Vector2.ONE * 0.4, 0.22).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(h, "modulate:a", 0.0, 0.08).set_delay(0.16)
-	var flash := ColorRect.new()
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	flash.color = Color(WorldData.accent(id), 0.0)
-	var layer := CanvasLayer.new()
-	layer.layer = 80
-	layer.add_child(flash)
-	add_child(layer)
+	# The zoom keeps moving while the curtain, which pauses the game, fades to the city's colour.
+	process_mode = PROCESS_MODE_ALWAYS
 	if _zoom_tween:
 		_zoom_tween.kill()
 	_cam.ignore_rotation = false
@@ -590,6 +590,6 @@ func enter(id: StringName, running := false) -> void:
 	t.tween_property(_cam, "position", target, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_property(_cam, "zoom", Vector2.ONE * 104.0, 1.05).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(wait)
 	t.tween_property(_cam, "rotation", 0.25, 1.05).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN).set_delay(wait)
-	t.tween_property(flash, "color:a", 1.0, 0.3).set_delay(wait + 0.75)
-	t.chain().tween_callback(func() -> void:
-		WorldLoader.open(get_tree(), id, WorldBridge.go.bind(id, "map")))
+	t.tween_callback(func() -> void:
+		SceneRouter.curtain.flash = true
+		WorldBridge.travel(id, "map")).set_delay(wait + 0.66)

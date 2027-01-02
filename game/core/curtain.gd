@@ -10,6 +10,8 @@ const PATIENCE := 0.4
 
 var accent := Color("ffd400")
 var closed := false
+## Fades to the plain accent colour instead of the bars, for the world map's zoom. Resets after opening.
+var flash := false
 var _art := Control.new()
 var _amount := 0.0
 var _opening := false
@@ -54,6 +56,7 @@ func open(seconds := 0.45) -> void:
 	_hold(false)
 	await _slide(1.0, 0.0, seconds)
 	if not closed:
+		flash = false
 		hide()
 
 
@@ -93,7 +96,9 @@ func _process(delta: float) -> void:
 func _draw_art() -> void:
 	var size := _art.size
 	var h := size.y / BARS
-	for i in BARS:
+	if flash:
+		_art.draw_rect(Rect2(Vector2.ZERO, size), Color(accent, _amount))
+	for i in 0 if flash else BARS:
 		var t := clampf(_amount * 1.6 - i * 0.1, 0.0, 1.0)
 		if t <= 0.0:
 			continue
@@ -110,6 +115,8 @@ func _draw_art() -> void:
 	if _covered_for > PATIENCE:
 		var at := size - Vector2(56, 56)
 		var fade := clampf((_covered_for - PATIENCE) * 4.0, 0.0, 1.0)
+		if flash:
+			_art.draw_circle(at, 28, Color(INK, 0.85 * fade), true, -1.0, true)
 		_art.draw_arc(at, 18, 0, TAU, 40, Color(1, 1, 1, 0.16 * fade), 5.0, true)
 		_art.draw_arc(at, 18, _spin, _spin + PI * 0.6, 20, Color(accent, fade), 5.0, true)
 		_art.draw_arc(at, 18, _spin + PI, _spin + PI * 1.25, 12, Color(1, 1, 1, fade), 5.0, true)

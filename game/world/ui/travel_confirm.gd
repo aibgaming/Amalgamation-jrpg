@@ -73,6 +73,7 @@ func _ready() -> void:
 	add_to_group("world_modal")
 	_panel = Panel_.new()
 	_panel.place = place
+	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for id in WorldBridge.party():
