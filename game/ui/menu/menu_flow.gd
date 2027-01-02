@@ -6,7 +6,8 @@ extends RefCounted
 static func new_game() -> void:
 	GameState.new_game()
 	SaveManager.practice = false
-	_enter(&"kilowatt")
+	GameState.location = &"kilowatt"
+	SceneRouter.travel(Prologue.PATH)
 
 
 ## Opens the place a loaded save was made in.

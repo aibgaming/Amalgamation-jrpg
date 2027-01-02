@@ -46,6 +46,8 @@ func _build() -> void:
 
 func _prop(at: Vector3) -> void:
 	kit.box("toon", at, Vector3(2, 1.4, 2), Color("463c70"), 0, true)
+	# The coil is solid too, so the camera goes round it.
+	kit.collider(at + Vector3.UP * 3.2, Vector3(1.7, 3.6, 1.7))
 	for i in 6:
 		kit.cyl("toon", at + Vector3(0, 1.4 + i * 0.5, 0), 0.8 - i * 0.06, 0.8 - i * 0.06, 0.25, Color("c9b6e8"), 10)
 		kit.cyl("toon", at + Vector3(0, 1.65 + i * 0.5, 0), 0.4, 0.4, 0.25, Color("1a1430"), 8)

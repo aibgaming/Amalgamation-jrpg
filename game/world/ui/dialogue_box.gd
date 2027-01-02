@@ -14,6 +14,8 @@ var _old_bgm: StringName
 var _panel: DialoguePanel
 var _stages: Array[SpeakerStage] = []
 var _who := ""
+## Someone the camera already shows up close, who needs no portrait.
+var on_camera := ""
 ## Lines fly past while skipping, so nobody is brought on stage until it stops.
 var _skipping := false
 
@@ -198,6 +200,8 @@ func _show_speaker(who: String, mood: String) -> void:
 			_stages[_panel.front].speak(StringName(who), mood)
 		return
 	_who = who
+	if who == on_camera:
+		who = "narrator"
 	_panel.front = 1 - _panel.front
 	var face: Dictionary = _panel.faces[_panel.front]
 	face["a"] = 0.0

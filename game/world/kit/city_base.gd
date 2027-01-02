@@ -25,6 +25,11 @@ var auto_scenes: Array = []
 ## Automatic scene id -> character who stands near the entrance while it plays.
 var cast: Dictionary = {}
 
+## Automatic scene id played with the camera on the leader's face.
+var face_scene := ""
+var _face_cam: Camera3D
+var _face_move: Tween
+
 ## Only the view: no party, travel points or story. Set before adding to the tree.
 var postcard := false
 
@@ -78,6 +83,7 @@ func _ready() -> void:
 	_dungeon_door()
 	_crowd()
 	_spawn_player()
+	_face_leader()
 	hud = WorldHud.new()
 	add_child(hud)
 	hud.set_colors(info()["accent"], info()["second"])
@@ -261,7 +267,61 @@ func play_scene(id: String, after := Callable()) -> void:
 			_respawn_party())
 
 
+## Opens on the leader's face if their first scene here is still to come.
+func _face_leader() -> void:
+	for a: Array in auto_scenes:
+		if a[2] == face_scene and player is WorldExplorer and WorldBridge.flag(a[0]) and not WorldBridge.flag(a[1]):
+			_face_cam = Camera3D.new()
+			_face_cam.add_to_group("close_up")
+			_face_cam.fov = 38.0
+			_face_cam.far = 600.0
+			WorldExplorer.add_ink(_face_cam)
+			add_child(_face_cam)
+			var ahead := Basis(Vector3.UP, player.yaw)
+			var look := player.global_position + ahead * Vector3(0.1, 1.33, 0)
+			_face_move = create_tween()
+			_face_move.tween_method(func(k: float) -> void:
+				_face_cam.look_at_from_position(player.global_position + ahead * Vector3(lerpf(-1.3, -0.55, k), lerpf(1.0, 1.4, k), lerpf(-3.2, -1.75, k)), look),
+				0.0, 1.0, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_face_cam.make_current()
+
+
+## Swings round behind the leader and hands over to the player.
+func _release_face() -> void:
+	if not is_instance_valid(_face_cam):
+		return
+	_face_move.kill()
+	var cam := _face_cam
+	_face_cam = null
+	var from := cam.global_transform
+	var centre := player.global_position + Vector3.UP * 1.45
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if not is_instance_valid(player):
+			return
+		var to: Transform3D = player.camera.global_transform
+		# Round the side of the leader, not through them.
+		var a := from.origin - centre
+		var b := to.origin - centre
+		var angle := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), k)
+		var out := lerpf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length(), k)
+		cam.fov = lerpf(38.0, player.camera.fov, k)
+		var at := centre + Vector3(sin(angle) * out, lerpf(a.y, b.y, k), cos(angle) * out)
+		cam.look_at_from_position(at, (from.origin - from.basis.z * 2.5).lerp(to.origin - to.basis.z * b.length(), k)),
+		0.0, 1.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(player):
+			player.camera.make_current()
+		cam.queue_free())
+
+
 func _play_auto(id: String) -> void:
+	if id == face_scene:
+		play_scene(id, _release_face)
+		for box in get_tree().get_nodes_in_group("world_modal"):
+			if box is DialogueBox and is_instance_valid(_face_cam):
+				box.on_camera = WorldBridge.party()[0]
+		return
 	if not cast.has(id):
 		play_scene(id)
 		return

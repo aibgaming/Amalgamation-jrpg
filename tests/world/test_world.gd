@@ -439,3 +439,34 @@ func test_companions_stay_on_the_boards() -> void:
 					wet[f.id] = at
 		Input.action_release(&"move_forward")
 	check(wet.is_empty(), "nobody walks on water: %s" % wet)
+
+
+func test_new_game_opens_with_the_prologue() -> void:
+	MenuFlow.new_game()
+	while SceneRouter.travelling:
+		await get_tree().process_frame
+	var seen := {}
+	var ivo_seen := false
+	for i in 20000:
+		await get_tree().process_frame
+		var reel := SceneRouter.current as Prologue
+		if reel:
+			seen[reel.phase] = true
+			if i % 30 == 0:
+				reel.stepped.emit()
+		elif not SceneRouter.travelling:
+			break
+	check_eq(seen.keys(), ["skies", "joined", "left", "courier"], "the whole prologue plays")
+	var city := SceneRouter.current as CityBase
+	check(city != null and city.place == &"kilowatt", "on to Kilowatt")
+	check(is_instance_valid(city._face_cam) and city._face_cam.current, "the first shot is of Ivo's face")
+	for i in 3000:
+		await get_tree().process_frame
+		var modal := get_tree().get_first_node_in_group("world_modal") as DialogueBox
+		if modal:
+			ivo_seen = true
+			modal.advance()
+		elif ivo_seen and not is_instance_valid(city._face_cam) and city.player.camera.current:
+			break
+	check(WorldBridge.flag("intro_done"), "the first scene plays")
+	check(city.player.camera.current, "the camera goes back behind Ivo")

@@ -1,5 +1,5 @@
 class_name Ending
-extends Node
+extends StoryReel
 ## After the last fight: the four cities mend, everybody sits down at Bram's table, then the
 ## credits. Confirm moves on, cancel twice skips everything. Ends on the world map.
 
@@ -24,31 +24,15 @@ const SEATS := {
 	"bram": [-2.25, -0.1, -PI / 2 - 0.5], "samira": [-1.3, -0.95, PI], "ivo": [-0.43, -0.95, PI],
 	"ovi": [0.43, -0.95, PI], "elin": [1.3, -0.95, PI], "maren": [2.25, -0.1, PI / 2 + 0.5],
 }
-const SKIP_WINDOW := 2.5
 
-signal stepped
-
-var art: EndingArt
 var credits: EndingCredits
-var phase := ""
-var _place: CityBase
-var _camera: Camera3D
 var _mend: ColorRect
 var _mat: ShaderMaterial
-var _move: Tween
-var _asked := 0.0
-var _leaving := false
-var _timer: SceneTreeTimer
 
 
 func _ready() -> void:
 	Audio.play_bgm(&"story_epilogue")
 	Audio.play_ambience(&"")
-	_camera = Camera3D.new()
-	_camera.fov = 52.0
-	_camera.far = 600.0
-	add_child(_camera)
-	WorldExplorer.add_ink(_camera)
 	var tear := CanvasLayer.new()
 	tear.layer = 5
 	add_child(tear)
@@ -59,48 +43,19 @@ func _ready() -> void:
 	_mat.shader = preload("res://game/world/ending/mend.gdshader")
 	_mend.material = _mat
 	tear.add_child(_mend)
-	var top := CanvasLayer.new()
-	top.layer = 30
-	add_child(top)
 	credits = EndingCredits.new()
 	credits.hide()
 	top.add_child(credits)
-	art = EndingArt.new()
-	top.add_child(art)
-	_run()
-
-
-func _exit_tree() -> void:
-	Menus.locked = false
+	super()
+	art.skip_note = "Press again to skip the ending"
 
 
 func _process(delta: float) -> void:
-	Menus.locked = true
-	_asked = maxf(0.0, _asked - delta)
-	art.skip_asked = _asked > 0.0
+	super(delta)
 	_mat.set_shader_parameter("clock", Time.get_ticks_msec() * 0.001)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _leaving or SceneRouter.travelling:
-		return
-	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if WorldBridge.is_cancel(event):
-		get_viewport().set_input_as_handled()
-		if _asked > 0.0:
-			leave()
-		else:
-			_asked = SKIP_WINDOW
-			Audio.play_sfx(&"ui_move")
-	elif click or WorldBridge.is_confirm(event):
-		get_viewport().set_input_as_handled()
-		stepped.emit()
-
-
-func leave() -> void:
-	if _leaving:
-		return
-	_leaving = true
+func _finish() -> void:
 	WorldBridge.travel_map(&"seam")
 
 
@@ -126,20 +81,6 @@ func _run() -> void:
 	leave()
 
 
-## Waits, unless the player moves on.
-func _wait(seconds: float) -> void:
-	var timer := get_tree().create_timer(seconds)
-	timer.timeout.connect(_step_if.bind(timer))
-	_timer = timer
-	await stepped
-	_timer = null
-
-
-func _step_if(timer: SceneTreeTimer) -> void:
-	if timer == _timer and is_inside_tree():
-		stepped.emit()
-
-
 func _city(id: StringName) -> void:
 	phase = String(id)
 	var accent := WorldData.accent(id)
@@ -155,9 +96,7 @@ func _city(id: StringName) -> void:
 	_mat.set_shader_parameter("gap", 0.16)
 	_mat.set_shader_parameter("join", 0.0)
 	_mend.show()
-	if _move:
-		_move.kill()
-	_move = create_tween().set_parallel()
+	_move = _new_move().set_parallel()
 	_move.tween_method(func(k: float) -> void: _camera.look_at_from_position((shot[0] as Vector3).lerp(shot[1], k), shot[2]),
 		0.0, 1.0, 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_move.tween_property(_mat, "shader_parameter/gap", 0.0, 1.5).set_delay(1.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -168,18 +107,6 @@ func _city(id: StringName) -> void:
 	art.say(LINES[id])
 	await _wait(6.2)
 	art.say("")
-
-
-func _open_place(id: StringName) -> void:
-	if is_instance_valid(_place):
-		_place.queue_free()
-		await get_tree().process_frame
-	_place = (load(Db.location(id).scene) as PackedScene).instantiate()
-	_place.postcard = true
-	add_child(_place)
-	_camera.make_current()
-	for i in 3:
-		await get_tree().process_frame
 
 
 func _supper() -> void:
