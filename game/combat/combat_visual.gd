@@ -12,6 +12,7 @@ const CLIPS := {
 	&"guard_hit": [&"guard_hit", &"guard"], &"death": [&"death", &"down", &"knockdown"],
 	&"rise": [&"rise", &"fall", &"airborne"], &"apex": [&"apex", &"fall", &"airborne"],
 	&"fall": [&"fall", &"airborne"], &"fall_fast": [&"fall_fast", &"fall", &"airborne"],
+	&"glide": [&"glide", &"fall", &"airborne"],
 	&"tumble": [&"fall", &"airborne"],
 	&"land_heavy": [&"land_heavy", &"land"],
 	&"walk_b": [&"walk_b", &"walk"], &"strafe_l": [&"strafe_l", &"walk"], &"strafe_r": [&"strafe_r", &"walk"],
@@ -32,6 +33,8 @@ const STOP_FROM := 4.5
 
 var model: Node3D
 var time_scale := 1.0
+## Drifting down under a parasol.
+var gliding := false
 
 var _stand_in: bool
 var _frozen := false
@@ -215,6 +218,9 @@ func set_locomotion(state: CombatActor.State, velocity: Vector3, facing: Vector3
 	var fell_for := _air_time
 	_air_time = _air_time + delta if airborne else 0.0
 	_lean(state, flat, facing, delta)
+	if not _stand_in:
+		# Air rushing past lifts hair and cloth.
+		model.set_wind((-velocity * 0.45).limit_length(4.0))
 	var was := _last_state
 	_last_state = state
 	_moving_for = _moving_for + delta if speed > 0.3 else 0.0
@@ -265,6 +271,8 @@ func set_locomotion(state: CombatActor.State, velocity: Vector3, facing: Vector3
 
 
 func _air_action(rise: float) -> StringName:
+	if gliding:
+		return &"glide"
 	if rise > 2.5:
 		return &"rise"
 	if rise > -2.5:
