@@ -41,6 +41,8 @@ func test_hits_fall_inside_their_clip() -> void:
 		for id in _ids(folder):
 			var v := _spawn(folder, id)
 			for c: String in v._info:
+				if c.begins_with("art_"):   # still poses for portraits
+					continue
 				var length := v.anim.get_animation(c).length
 				check(absf(length - v._info[c].length) < 0.05, "%s %s length" % [id, c])
 				for h: Array in v._info[c].hits:
