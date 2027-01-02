@@ -104,6 +104,13 @@ func add_to_party(id: StringName, lead := false) -> void:
 	GameState.set_active(next)
 
 
+## Invites any hero as a guest, or ends the visit with an empty id. Lasts until the
+## next chapter jump, whatever the story says.
+func make_guest(id: StringName) -> void:
+	GameState.set_flag(&"dev_guest")
+	GameState.set_guest(id)
+
+
 func remove_from_party(id: StringName) -> void:
 	GameState.set_active(GameState.active.filter(func(other: StringName) -> bool: return other != id))
 

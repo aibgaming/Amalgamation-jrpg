@@ -37,6 +37,9 @@ func _init() -> void:
 		"Q": {"id": &"partition", "flag": "game_clear", "pre": "sm_thole_pre", "post": "sm_thole_post", "needs": "ovi_clear"},
 	}
 	clear_flag = "game_clear"
+	if not WorldBridge.flag("ovi_clear"):
+		auto_scenes = [["", "elin_in_seam", "sm_elin_join"]]
+		cast = {"sm_elin_join": "elin"}
 	wall_color = Color("8a78c8")
 	trim_color = Color("ffffff")
 	light_a = Color("a88aff")

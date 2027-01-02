@@ -349,7 +349,7 @@ func _people() -> void:
 	person("", Vector3(-7.5, 0, 6), -1.3, "the miller", [["", "wr_miller_1"], ["windrow_clear", "wr_miller_2"]], {"kind": "worker", "pose": "work", "coat": "fff6e4", "trim": "c8583e", "legs": "6a5040", "skin": "c08058", "hair": "3a2418"})
 	person("", Vector3(3.6, 0, 47), 0.3, "the gate warden", [["", "wr_warden_1"], ["join_bram", "wr_warden_2"], ["windrow_clear", "wr_warden_3"]], {"kind": "jacket", "pose": "look", "coat": "5a7a4a", "trim": "ffd84a", "legs": "3a3228", "skin": "e0a884", "hair": "a85a2a"})
 	person("", Vector3(-3.5, 0, -17), 2.6, "the girl with a stick", [["", "wr_girl_1"], ["windrow_clear", "wr_girl_2"]], {"kind": "girl", "pose": "look", "coat": "ff8a5a", "trim": "ffffff", "legs": "7a5236", "skin": "f0c8a8", "hair": "e8b84a"})
-	person("elin", Vector3(-6.4, 0, -28.5), 2.4, "???", [["", "wr_elin_1"], ["windrow_clear", "wr_elin_2"]])
+	person("elin", Vector3(-6.4, 0, -28.5), 2.4, "???", [["", "wr_elin_1"], ["windrow_clear", "wr_elin_2"]], {}, "join_elin")
 
 
 func _animate(delta: float) -> void:

@@ -84,7 +84,7 @@ func _tab_party() -> void:
 		_button(places, "Put in party", func(): DevMode.add_to_party(m.id); _later())
 		var visiting := GameState.guest == m.id
 		_button(places, "End visit" if visiting else "Make guest",
-			func(): GameState.set_guest(&"" if visiting else m.id); _later())
+			func(): DevMode.make_guest(&"" if visiting else m.id); _later())
 	var right := _section(cols, "Stat bonus (final value)")
 	var stats := m.stats()
 	for s in Rules.STATS:

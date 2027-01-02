@@ -73,8 +73,8 @@ func set_leader(id: StringName) -> void:
 ## True when the player may put this hero in the party: always before the story starts,
 ## then once they join or dev mode adds them.
 func has_joined(id: StringName) -> bool:
-	return members.has(id) and (not flag(&"story_started") or id == members.keys()[0]
-		or flag(StringName("join_" + id)) or flag(StringName("dev_" + id)))
+	return not flag(&"story_started") or id == members.keys()[0] \
+		or flag(StringName("join_" + id)) or flag(StringName("dev_" + id))
 
 
 ## Everyone the player may use now: the active party in order, then the reserve.
@@ -114,7 +114,7 @@ func set_active(ids: Array[StringName]) -> void:
 
 ## Trades two places, within the party or between the party and the reserve.
 func swap(a: StringName, b: StringName) -> void:
-	if a == b or not has_joined(a) or not has_joined(b):
+	if a == b or a not in roster() or b not in roster():
 		return
 	var next := active.duplicate()
 	for i in next.size():

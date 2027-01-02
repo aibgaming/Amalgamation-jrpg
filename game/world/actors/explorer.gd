@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(cs)
 	_shape = SphereShape3D.new()
 	_shape.radius = 0.25
-	var ids := WorldBridge.party()
+	var ids := WorldBridge.walkers()
 	figure = WorldFigure.make(ids[0])
 	add_child(figure)
 	for i in range(1, ids.size()):
@@ -75,7 +75,7 @@ func face(target_yaw: float) -> void:
 	for i in 30:
 		_trail.append(global_position + back.z * i * 0.08)
 	for i in followers.size():
-		followers[i].global_position = _beside(_trail[(i + 1) * 6], back.x * [-1.35, 1.45, -2.5][i % 3])
+		followers[i].global_position = _beside(_trail[(i + 1) * 6], back.x * [-1.35, 1.45, -2.5, 2.6][i % 4])
 		followers[i].global_rotation.y = target_yaw
 	_snap_camera()
 
@@ -138,7 +138,7 @@ func _follow(delta: float) -> void:
 		var f := followers[i]
 		var idx := mini((i + 1) * 6, _trail.size() - 1)
 		# fan out to the sides so nobody stands between the camera and the leader
-		var side: float = [-1.35, 1.45, -2.5][i % 3]
+		var side: float = [-1.35, 1.45, -2.5, 2.6][i % 4]
 		var want := _beside(_trail[idx], Basis(Vector3.UP, yaw).x * side)
 		var before := f.global_position
 		f.global_position = before.lerp(want, 1.0 - exp(-7.0 * delta))
