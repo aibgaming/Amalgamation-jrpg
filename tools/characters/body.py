@@ -161,20 +161,23 @@ class Build:
         return solid(R, mat, chain(['UpperChest', 'Neck', 'Head'], [s.p('UpperChest'), s.p('Neck'), s.p('Head'), s.p('Head')+v3(0, .1, 0)], [.02*s.k, .02*s.k]))
     # ---- head ----------------------------------------------------------
     HEAD = np.array([  # y, half width, front, back  (units of head height, chin = 0)
-        (0., .075, .300, -.100), (.02, .120, .335, -.060), (.07, .190, .352, .010), (.14, .248, .358, .110), (.22, .292, .360, .240), (.31, .325, .362, .340), (.42, .348, .356, .410),
-        (.52, .362, .350, .445), (.62, .372, .362, .462), (.72, .372, .358, .460), (.82, .345, .318, .420), (.90, .285, .250, .345), (.955, .205, .175, .250), (.99, .100, .085, .125), (1., .02, .02, .03)])
-    def head_part(s, mat, jaw=1., cheek=1.):
-        """Returns (face part with UVs). UV covers x -0.5..0.5, y -0.05..0.95 of head height."""
-        H = s.headh; o = s.head_origin(); ys = np.unique(np.r_[np.linspace(0, 1, 44)]); k = 56; R = []; T = s.HEAD
+        (0., .070, .300, -.100), (.02, .112, .332, -.060), (.07, .170, .346, .010), (.14, .232, .352, .110), (.22, .290, .356, .240), (.31, .330, .360, .340), (.42, .352, .356, .410),
+        (.52, .362, .352, .445), (.62, .372, .362, .462), (.72, .372, .358, .460), (.82, .345, .318, .420), (.90, .285, .250, .345), (.955, .205, .175, .250), (.99, .100, .085, .125), (1., .02, .02, .03)])
+    def head_part(s, mat, jaw=1., cheek=1., nose=1., lips=1., chin=1., brow=1., fine=False):
+        """Face with UVs. UV covers x -0.5..0.5, y -0.05..0.95 of head height. jaw widens the lower face, the rest scale that feature."""
+        H = s.headh; o = s.head_origin(); T = s.HEAD; R = []; G = lambda u, c, w: np.exp(-((u-c)/w)**2)
+        ys = np.unique(np.round(np.r_[np.linspace(0, 1, 40), np.linspace(.12, .52, 44 if fine else 24)], 4)); k = 72 if fine else 56; a = np.arange(k)*2*np.pi/k; a = a-.34*np.sin(a)     # more columns in front
         for y in ys:
-            w, f, b = interp([y], T[:, 0], T[:, 1:])[0]; j = 1+(jaw-1)*(1-smooth(y, .15, .42)); w *= j
-            a = np.arange(k)*2*np.pi/k; sn, c = np.sin(a), np.cos(a); zf = np.sign(c)*np.abs(c)**(.92)*f; zb = -np.abs(c)*b
-            r = np.c_[sn*w, np.full(k, y), np.where(c >= 0, zf, zb if b > 0 else np.abs(c)*-b)]
-            nose = np.exp(-((r[:, 0]/.030)**2))*(smooth(y, .46, .325)*(1-smooth(y, .315, .275)) if y < .46 else 0)*.052*(c > 0)
-            lip = -np.exp(-((r[:, 0]/.07)**2)-((y-.205)/.012)**2)*.004*(c > 0); r[:, 2] += nose+lip; R.append(r)
+            w, f, b = interp([y], T[:, 0], T[:, 1:])[0]; w *= 1+(jaw-1)*(1-smooth(y, .15, .42))+.035*(cheek)*G(y, .335, .05)-.02*cheek*G(y, .20, .05)
+            sn, c = np.sin(a), np.cos(a); zf = np.sign(c)*np.abs(c)**(.92)*f; zb = -np.abs(c)*b; r = np.c_[sn*w, np.full(k, y), np.where(c >= 0, zf, zb if b > 0 else np.abs(c)*-b)]; x = np.abs(r[:, 0]); d = 0*x
+            if y < .62:
+                ridge = interp([y], [.26, .288, .318, .335, .40, .47, .53], [0, .010, .066, .078, .050, .024, .0])[0]; rw = interp([y], [.28, .32, .36, .45, .5], [.030, .042, .030, .022, .034])[0]
+                d = d+nose*(ridge*G(x, 0, rw)+.022*G(x, .044, .016)*G(y, .309, .018))+brow*.016*G(y, .505, .028)*G(x, .15, .09)-.016*G(x, .165, .085)*G(y, .43, .05)+cheek*(.018*G(x, .24, .06)*G(y, .335, .045)-.016*G(x, .235, .07)*G(y, .19, .06))
+                lw = np.clip(1-(x/.088)**2, 0, 1); d = d+lips*lw*(.019*G(y, .215, .013)+.024*G(y, .178, .016)-.007*G(y, .197, .006))-.010*G(x, 0, .07)*G(y, .143, .014)+chin*.020*G(x, 0, .075)*G(y, .065, .045)
+            r[:, 2] += d*(c > 0); R.append(r)
         p = solid(np.array(R), mat, 'Head'); uv = np.c_[p.V[:, 0]+.5, .95-p.V[:, 1]]
-        front = p.normals()[:, 2] > .05; uv[~front] = (.001, .001); p.uv = uv; p.surface = 'face'
-        cen = v3(0, .5, -.05); n = p.normals(); sph = unit((p.V-cen)*[1, .8, 1]); m = smooth(p.V[:, 2], -.05, .2)[:, None]*.85; p.N = unit(n*(1-m)+sph*m)
+        z = p.V[:, 2]; side = np.where(p.V[:, 0] > 0, .999, .001); uv[z < .02, 0] = side[z < .02]; uv[z < -.12, 1] = .001; p.uv = uv; p.surface = 'face'     # sides and back use the sheet's empty edge
+        cen = v3(0, .5, -.05); n = p.normals(); sph = unit((p.V-cen)*[1, .8, 1]); m = smooth(p.V[:, 2], -.05, .2)[:, None]*.80; p.N = unit(n*(1-m)+sph*m)
         p.xf(scale=H, t=o); return p
     def head_origin(s): return s.p('Head')+v3(0, -.012*s.k, .012*s.k)
     def hp(s, x, y, z): return s.head_origin()+np.array([x, y, z], float)*s.headh

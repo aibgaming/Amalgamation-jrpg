@@ -3,7 +3,7 @@
 import numpy as np
 from geo import *
 from body import Build
-from heroes import locks, lathe, HAIR
+from heroes import locks, lathe, sway_chain, HAIR
 import heroes, clips as C, rig
 from rig import Clip
 D = dict
@@ -11,7 +11,7 @@ def S(i, f=1., metal=0.): return Mat(((i+.5)/10, f*.5, 1.), metal)
 SKIN, HR, HR2, COAT, TRIM, LEG, SHOE, DARK, PALE = S(0), S(1, 1, HAIR), S(1, .84, HAIR), S(2), S(3), S(4), S(5), S(6), S(7)
 
 def folk_clips():
-    s = C.shared(); c = {n: s[n] for n in ('relax', 'walk', 'walk_slow', 'run')}; R = C.RELAX
+    s = C.shared(); c = {n: s[n] for n in ('relax', 'walk', 'walk_slow', 'run')}; R = C.RELAX; c['walk'] = C.gait(1.06, .62, .085, .018, 2, .42)      # people stroll; only the heroes stride
     c['idle'] = s['relax']
     c['talk'] = Clip(3.0, {**R, **D(l=(.22, -.80, .55, .70), lw=(-.4, .7, .6))}, [(.5, D(l=(.35, -.35, .85, .62), lw=(.2, .9, .3), hd=(6, -3, 4), s=(4, 2, 0))), (1.1, D(l=(.15, -.45, .88, .58), lw=(-.3, .9, .2), hd=(-4, 4, -3))), (1.8, D(l=(.45, -.40, .75, .68), lw=(.5, .8, .2), r=(-.35, -.55, .75, .62), rw=(-.2, .9, .3), hd=(3, 0, 5), s=(-3, 2, 2))), (2.4, D(l=(.22, -.75, .6, .68), r=(-.24, -.92, .2, .9), hd=(0, 4, 0)))], loop=True, breathe=.8)
     c['listen'] = Clip(3.2, {**R, **D(r=(.18, -.60, .78, .50), rw=(.9, .3, .1), l=(-.14, -.56, .82, .52), lw=(-.9, .3, .1), g=(.5, .5))}, [(1.0, D(hd=(4, 8, 3))), (1.25, D(hd=(4, 0, 3))), (1.5, D(hd=(4, 7, 3))), (2.3, D(hd=(-3, 0, -2)))], loop=True, breathe=1.)
@@ -28,7 +28,7 @@ def folk_clips():
 def base(b, m, top=COAT, fem=False, legs=LEG, legoff=.010, short=False, leg0=-.10):
     # leg0: where the leg starts (0 hip, 1 ankle); skirted bodies hide the part that would push through the cloth
     if leg0 > 0: b.coat_push = 1.12
-    m.add(b.head_part(SKIN, .92 if fem else 1.04), b.neck_part(SKIN), b.ears(SKIN), b.torso(1.0, 1.455, top, .006), b.torso(.845, 1.05, legs, .008 if leg0 < 0 else -.012), b.hand_parts(SKIN, SKIN)); m.add(b.trouser(leg0, .56 if short else .98, legs, lambda t: legoff+.012*smooth(t, .3, .9)), b.shoe(SHOE, DARK, .98, 1.1))
+    m.add(b.head_part(SKIN, .92 if fem else 1.04, lips=1.2 if fem else .9), b.neck_part(SKIN), b.ears(SKIN), b.torso(1.0, 1.455, top, .006), b.torso(.845, 1.05, legs, .008 if leg0 < 0 else -.012), b.hand_parts(SKIN, SKIN)); m.add(b.trouser(leg0, .56 if short else .98, legs, lambda t: legoff+.012*smooth(t, .3, .9)), b.shoe(SHOE, DARK, .98, 1.1))
     if short: m.add(b.trouser(.5, 1.0, SKIN, 0), b.trouser(.88, 1.02, PALE, .008, steps=4))
 def short_hair(b, m, seed, L=.42, lift=.07, line=.50, mat=HR): m.add(b.scalp(mat, line=line, back=-.52), b.hair_field(mat, 34, L, .29, .055, seed=seed, lift=lift, droop=.35, jitter=.2, hang=.4, front_cut=.2), fringe(b, mat, seed))
 def fringe(b, mat, seed, lo=.52, n=7, w=.18, part=.05):
@@ -88,20 +88,4 @@ def girl():
     return b, m, F(1, h=.135, w=.21, mouth=.85)
 FOLK = dict(jacket=jacket_man, coat=coat_woman, worker=worker, dress=dress_woman, elder=elder, hoodie=hoodie, raincoat=raincoat, robe=robe, boy=boy, girl=girl)
 
-def elin():
-    """Thole's daughter, left over from the Merge: a child drawn in pale porcelain with pieces already gone."""
-    import enemies as E
-    b = kid(1.20, girth=.84, hand=.95); m = Model(); k = b.k; H = b.headh; c = b.hp(0, .5, -.04); rg = np.random.default_rng(2)
-    skin = Mat('#e6defa'); hair = Mat('#f4f0ff', HAIR); hair2 = Mat('#cfc2ff', HAIR); dress = Mat('#b9a8ff'); d2 = Mat('#9a8be0'); wht = Mat('#ffffff'); ink = Mat('#2c2742'); grey = Mat('#5b5e6b'); g2 = Mat('#474a56'); glow = Mat('#8f5cff', 0, .5, .5)
-    m.add(b.head_part(skin, .9), b.neck_part(skin), b.ears(skin), b.torso(1.0, 1.455, dress, .008), b.torso(.845, 1.05, wht, .006)); m.add(b.sleeve(-.07, 1.02, lambda t, a: glow if .70 < t < .72 else (ink if t > .72 else skin), 0, cuts=(.70, .72)), b.hand_parts(ink, ink)); m.add(b.trouser(-.1, 1.02, lambda t, a: glow if .62 < t < .635 else (ink if t > .635 else skin), 0, cuts=(.62, .635)), b.shoe(ink, ink, .88, .55))
-    m.add(b.skirt(1.10, .44, .20, lambda y, d: wht if y < .50 else dress, .012, (0, 360), 52, .010, chains=10, cuts=(.50,), inner=d2, wave=.014, hem=E.rag(3, .86, 5), segs=3), torus(v3(0, 1.462, -.01)*k, .072*k, .020*k, wht, weights='UpperChest', squash=1.3))
-    # her father's jacket over her shoulders, far too big
-    m.add(b.jacket(1.36, 1.478, grey, lambda y: .056-.02*smooth(y, 1.44, 1.478), 34, .016, inner=g2), b.skirt(1.44, .74, .13, lambda y, d: g2 if y < .80 or d < 50 or d > 310 else grey, .060, (36, 324), 48, .016, 14, chains=8, cuts=(.80,), name='SwayCape', parent='UpperChest', inner=Mat('#6d4fc4'), segs=3)); m.add(lathe(b, v3(.075, 1.35, .165)*k, [(0, .014*k), (.006*k, .012*k)], Mat('#dfe0ea', 1.), 'UpperChest', axis=(.3, 0, 1)))
-    # long loose hair fading to lilac, and a crown of missing pieces
-    R = []
-    for i, a in enumerate(np.radians(np.linspace(58, 302, 21))): s, q = np.sin(a), np.cos(a); R.append(((s*.26, .90, q*.28-.05), (s*.50, .40, q*.54-.06), (s*(.52+.05*(i % 2)), -.55-.5*(1-q)*.5+.12*(i % 3), q*.56-.10), .26, .075))
-    names = [b.add_bone(f'SwayHair_{i}', b.hp(0, y, -.48-.02*i), 'Head' if i == 0 else f'SwayHair_{i-1}') or f'SwayHair_{i}' for i, y in enumerate((.25, -.15, -.55))]
-    hw = chain(['Head']+names, [b.hp(0, .9, -.3), b.hp(0, .25, -.48), b.hp(0, -.15, -.5), b.hp(0, -.55, -.52), b.hp(0, -1.1, -.54)], [.04, .03, .03]); L = locks(b, R, [hair, hair, hair2], H, c, peak=.55, root=.7, tip=.12)
-    for p in L: p.W = hw
-    m.add(b.scalp(hair, line=.50, back=-.60, off=.045), L, fringe(b, hair, 41, .47, 8, .19, 0)); m.add(locks(b, [((.33*s, .78, .18), (.43*s, .40, .26), (.40*s, -.22, .24), .13, .05) for s in (1, -1)], hair2, H, c)); m.add(E.shards(b.hp(-.34, 1.02, -.16), 9, .34*H, .055*H, [hair, hair2, glow], 'Head', 14), E.shards(b.p('RightHand')+v3(0, .02, 0), 6, .09, .016, [ink, glow, hair2], 'RightHand', 3)); m.add(E.crack(b, [b.hp(-.30, .66, .25), b.hp(-.24, .55, .33), b.hp(-.27, .42, .32), b.hp(-.20, .32, .35), b.hp(-.22, .22, .33)], 'Head', .0035, glow))
-    return b, m, F(1, w=.215, h=.140, iris='#8a5cff', dark='#3b2080', light='#dccdff', browc='#b9aee0', shade='#a894d0', lash='#4a3a6a', mouth=.8, blush='#b79aff')
+def elin(): import elin as e; return e.elin(kid, F)

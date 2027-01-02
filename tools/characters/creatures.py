@@ -46,14 +46,15 @@ class BeastSolver(Solver):
         return G, hp
 
 # ------------------------------------------------------------------ hound motion
-def beast_gait(L, stride, lift, phases, stance, *, bob=.02, pitch=3., flex=0., low=0., head=4., base=None, lean=0.):
+def beast_gait(L, stride, lift, phases, stance, *, bob=.02, pitch=3., flex=0., low=0., head=4., base=None, lean=0., way=0.):
+    wx, wz = np.sin(np.radians(way)), np.cos(np.radians(way))
     def post(T, o):
         p = T/L; w = 2*np.pi*p
         for c, ph in phases.items():
             u = (p+ph) % 1.; a = u/stance; b = (u-stance)/(1-stance); z = np.where(u < stance, stride/2-stride*a, -stride/2+stride*(b*b*(3-2*b))); y = np.where(u < stance, 0, lift*np.sin(np.pi*np.clip(b, 0, 1)))
-            o[c] = np.c_[np.zeros_like(z), z, y, np.where(u < stance, interp(np.clip(a, 0, 1), [0, .2, .6, 1], [-8, 0, 0, 35]), interp(np.clip(b, 0, 1), [0, .5, 1], [45, 50, -8]))]
+            o[c] = np.c_[z*wx, z*wz, y, np.where(u < stance, interp(np.clip(a, 0, 1), [0, .2, .6, 1], [-8, 0, 0, 35]), interp(np.clip(b, 0, 1), [0, .5, 1], [45, 50, -8]))]
         n = 1 if flex else 2; o['h'][:, 1] += -low+bob*np.cos(n*w); o['hr'][:, 1] += lean+pitch*np.sin(n*w); o['s'][:, 1] += -pitch*1.2*np.sin(n*w)+flex*np.cos(w); o['hr'][:, 0] += 3*np.sin(w); o['s'][:, 0] -= 5*np.sin(w); o['nk'][:, 1] += head*.5*np.sin(n*w+.8); o['tl'][:, 0] += 14*np.sin(w); o['tl'][:, 1] += 8*np.sin(n*w)
-    return Clip(L, {**Q0, **(base or {})}, [], loop=True, post=post)
+    c = Clip(L, {**Q0, **(base or {})}, [], loop=True, post=post); c.speed = stride/(stance*L); return c
 def hound_clips():
     st = {**rig.DEFAULT, **Q0, **D(h=(0, -.05, -.02), hr=(0, 5, 0), s=(0, 0, 0), nk=(0, 20, 0), hd=(0, 8, 0), jw=4., tl=(0, 0), a1=(.02, .10, 0, 0), a2=(-.02, -.02, 0, 0), b1=(.02, -.04, 0, 0), b2=(-.02, .08, 0, 0))}
     al = lambda *k: {q: st[q] for q in (k or [*Q0, 'h', 'hr', 's', 'fl'])}; c = {}
@@ -62,7 +63,11 @@ def hound_clips():
         return post
     c['idle'] = Clip(2.2, st, [], loop=True, post=osc()); low = D(h=(0, -.14, -.03), hr=(0, 7, 0), nk=(0, 34, 0), hd=(0, 2, 0), jw=14.)
     c['battle_idle'] = Clip(1.8, {**st, **low, 'a1': (.05, .14, 0, 0), 'a2': (-.05, .0, 0, 0)}, [], loop=True, post=osc(1.3))
-    c['walk'] = beast_gait(1.0, .46, .09, dict(b1=0, a1=.75, b2=.5, a2=.25), .64, bob=.012, pitch=1.5, low=.03, base=D(nk=(0, 18, 0), hd=(0, 8, 0), jw=6.))
+    c['walk'] = beast_gait(.62, .54, .10, dict(b1=0, a1=.75, b2=.5, a2=.25), .62, bob=.014, pitch=1.8, low=.04, base=D(nk=(0, 18, 0), hd=(0, 8, 0), jw=6.))
+    for n, way in (('walk_b', 180), ('strafe_l', 90), ('strafe_r', -90)): c[n] = beast_gait(.50, .36 if way == 180 else .28, .08, dict(b1=0, a1=.5, b2=.5, a2=0), .58, bob=.012, pitch=1.2, low=.10, base={**low, 'jw': 16.}, way=way)
+    flinch = D(h=(0, -.14, -.12), hr=(0, -4, 0), nk=(0, -4, 0), hd=(0, 16, 0), jw=0.); c['guard_hit'] = Clip(.3, {**st, **low}, [(.05, flinch)], cancel=.16)
+    air = D(h=(0, .02, 0), hr=(0, 8, 0), s=(0, -6, 0), nk=(0, 10, 0), hd=(0, 10, 0), jw=20., fa=1., ha=1., a1=(.04, .22, .06, 30), a2=(-.04, .16, .10, 34), b1=(.03, -.20, .06, 50), b2=(-.03, -.14, .10, 46), tl=(0, 40)); c['fall'] = Clip(.7, {**st, **air}, [(.35, D(a1=(.04, .16, .10, 34), a2=(-.04, .22, .06, 30), b1=(.03, -.14, .10, 46), b2=(-.03, -.20, .06, 50), tl=(0, 30)))], loop=True)
+    c['land'] = Clip(.35, st, [(0, air), (.09, D(h=(0, -.22, .02), hr=(0, 6, 0), nk=(0, 44, 0), hd=(0, 10, 0), jw=4., fa=0., ha=0., a1=(.06, .12, 0, 0), a2=(-.06, .04, 0, 0), b1=(.04, -.02, 0, 0), b2=(-.04, .06, 0, 0))), (.35, al(*air))])
     c['run'] = beast_gait(.46, 1.05, .24, dict(b1=0, b2=.10, a1=.55, a2=.45), .34, bob=.05, pitch=8, flex=13, low=.10, head=10, base=D(nk=(0, 26, 0), hd=(0, 4, 0), jw=18., tl=(0, -30)))
     rear = D(h=(0, -.06, -.10), hr=(0, -34, 0), s=(0, -14, 0), nk=(0, 4, 0), fa=1., a1=(.02, .06, .20, 40), a2=(-.02, .12, .26, 40))
     c['alert'] = Clip(.7, st, [(.14, D(h=(0, -.12, -.04), nk=(0, 40, 0), hd=(0, 16, 0), jw=0.)), (.34, D(h=(0, -.02, .02), nk=(0, -14, 0), hd=(0, -34, 0), jw=34., tl=(0, 40), s=(0, -6, 0))), (.52, D(nk=(0, -12, 0), hd=(0, -30, 0), jw=30.)), (.7, al())])
@@ -141,7 +146,8 @@ def hover(cl, up, drift=False):
             w = 2*np.pi*T/max(T[-1], 1e-6); lift = np.full(len(T), up)
             if ground: lift = lift*(1-smooth(T/T[-1], .1, .5) if name in ('death', 'deathblown') else (smooth(T/T[-1], .3, .9) if name == 'getup' else 0*T))
             if x.loop: lift = lift+.22*up*np.sin(w*(1 if x.length > 1 else 2))
-            if name in ('walk', 'run'):
+            if name in ('walk', 'run', 'walk_b', 'strafe_l', 'strafe_r'):
+                x.__dict__.pop('speed', None)
                 o['hr'][:, 0] *= .3
                 if drift: o['r'][:] = o['r'][:]*.3+np.array([-.45, -.55, .45, .8])*.7; o['l'][:] = o['l'][:]*.3+np.array([.5, -.6, -.3, .8])*.7
                 else:

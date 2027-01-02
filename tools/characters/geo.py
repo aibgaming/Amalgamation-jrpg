@@ -48,6 +48,7 @@ class Part:
         s.mats = [mats]*len(s.F) if isinstance(mats, Mat) else list(mats)
         s.N = N; s.uv = uv; s.surface = surface
         s.W = weights            # callable(V)->list[dict] | str bone | list[dict]
+        s.strand = None          # (centre line, ring size) of a lock or tube, for hair_sway
         s.shade = shade          # per-vertex colour multiplier (n,) or (n,3)
     def normals(s):
         if s.N is not None: return s.N
@@ -70,6 +71,7 @@ class Part:
     def mirrored(s, swap):
         """Mirror across X; swap(bone)->bone maps names."""
         p = Part(s.V*[-1, 1, 1], s.F[:, ::-1], s.mats, None, None if s.N is None else s.N*[-1, 1, 1], s.uv, s.surface, s.shade)
+        if s.strand: p.strand = (s.strand[0]*[-1, 1, 1], s.strand[1])
         W = s.W
         if isinstance(W, str): p.W = swap(W)
         elif callable(W): p.W = lambda V: [{swap(k): x for k, x in d.items()} for d in W(V*[-1, 1, 1])]
@@ -152,7 +154,7 @@ def tube(path, radii, mat, weights=None, k=12, up=(0, 0, 1), n=2.0, steps=None, 
     T, S, Fr = frames(P, up)
     rings = [ring(P[i], S[i], Fr[i], R[i], n, k) for i in range(len(t))]
     mm = (lambda i, j: mat((t[i]+t[i+1])/2, (j+.5)*360/k)) if callable(mat) else mat
-    return solid(rings, mm, weights, **kw)
+    p = solid(rings, mm, weights, **kw); p.strand = (P, k); return p
 
 def box(size, mat, bevel=.15, weights=None, taper=1., k=None):
     """Chamfered box centred on origin. taper scales the +Y end."""
@@ -194,7 +196,7 @@ def bezier(pts, n):
 def lock(path, width, thick, mat, out, weights=None, steps=9, tip=.02, root=.75, peak=.35, center=None, blend=.55, ridge=1., shade=None, curl=None):
     """Hair lock / spike: flattened tapering loft. out: the outward direction or a centre via `center`."""
     P = bezier(path, steps); t = np.linspace(0, 1, steps)
-    w = width*np.where(t < peak, root+(1-root)*np.sin(t/peak*np.pi/2), np.cos((t-peak)/(1-peak)*np.pi/2)**.8*(1-tip)+tip)
+    w = width*np.where(t < peak, root+(1-root)*np.sin(t/peak*np.pi/2), np.maximum(np.cos((t-peak)/(1-peak)*np.pi/2), 0)**.8*(1-tip)+tip)
     h = thick*np.clip(w/width, .08, 1)
     T = unit(np.gradient(P, axis=0))
     U = unit(P-np.asarray(center)) if center is not None else np.broadcast_to(unit(out), P.shape)
@@ -204,7 +206,7 @@ def lock(path, width, thick, mat, out, weights=None, steps=9, tip=.02, root=.75,
     p = solid(R, mat, weights)
     if center is not None and blend > 0:
         n = p.normals(); p.N = unit(n*(1-blend)+unit(p.V-np.asarray(center))*blend)
-    return p
+    p.strand = (P, 7); return p
 
 def chain(bones, pts, blend):
     """Weights along a joint chain. bones[i] spans pts[i]..pts[i+1]; blend: half-width in metres at each inner joint."""

@@ -7,7 +7,8 @@ uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool use_face = false;
 uniform bool use_palette = false;          // townsfolk: COLOR.r is a slot, COLOR.g a shade
 uniform vec3 palette[8] : source_color;
-uniform float expression = 0.0;            // tile index in the 3x2 face sheet
+uniform float eyes = 0.0;                  // tile index in the 4x3 face sheet for eyes and brows
+uniform float mouth = 0.0;                 // and for the mouth
 uniform vec3 shadow_tint : source_color = vec3(0.60, 0.53, 0.74);
 uniform float shadow_edge = 0.06;
 uniform float ambient = 0.10;
@@ -39,8 +40,10 @@ void fragment() {
 		a = palette[clamp(int(COLOR.r * 10.0), 0, 7)] * COLOR.g * 2.0;
 	}
 	if (use_face && UV.y > 0.002) {
-		vec2 tile = vec2(mod(expression, 3.0), floor(expression / 3.0));
-		vec4 t = texture(face_tex, (clamp(UV, 0.004, 0.996) + tile) / vec2(3.0, 2.0));
+		float index = UV.y < 0.678 ? eyes : mouth;
+		vec2 grid = vec2(4.0, 3.0);
+		vec2 tile = vec2(mod(index, 4.0), floor(index / 4.0));
+		vec4 t = textureGrad(face_tex, (clamp(UV, 0.004, 0.996) + tile) / grid, dFdx(UV) / grid, dFdy(UV) / grid);
 		a = mix(a, t.rgb, t.a);
 	}
 	float glow = UV2.y * glow_boost;

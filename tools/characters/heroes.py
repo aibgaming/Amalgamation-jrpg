@@ -7,7 +7,7 @@ def ivo(c=None):
     c_ = {**dict(skin='#f3cdb2', ink='#1b1b24', ink2='#2a2a37', yel='#ffd400', wht='#ecebe6', tee='#34343f', hair='#20202b', bleach='#f2e3b0', rub='#101016', gry='#4b4c5b', strap='#4a4c60'), **(c or {})}
     b = Build(1.76, shoulder=.98, girth=.95, leg=.97, waist=.96); m = Model(); k = b.k
     skin = Mat(c_['skin']); ink = Mat(c_['ink']); ink2 = Mat(c_['ink2']); yel = Mat(c_['yel']); wht = Mat(c_['wht']); tee = Mat(c_['tee']); hair = Mat(c_['hair'], HAIR); bleach = Mat(c_['bleach'], HAIR); met = Mat('#b9bcc8', 1.); rub = Mat(c_['rub']); gry = Mat(c_['gry'])
-    m.add(b.head_part(skin), b.neck_part(skin), b.ears(skin))
+    m.add(b.head_part(skin, .98, cheek=1.1, chin=1.1, fine=True), b.neck_part(skin), b.ears(skin))
     # tee, trousers, boots
     m.add(b.torso(1.0, 1.455, tee, .004, cuts=()), b.torso(.845, 1.055, ink2, .006, cuts=(1.03,)))
     m.add(b.trouser(-.10, .93, lambda t, a: yel if 60 < a < 112 and .1 < t < .80 and not .44 < t < .52 else ink2, lambda t: .010+.012*smooth(t, .45, .8), cuts=(.1, .44, .52, .80), k=20))
@@ -81,7 +81,7 @@ def locks(b, spec, mat, H, c, **kw):
 def maren():
     b = Build(1.80, shoulder=.97, hip=1.05, girth=.90, waist=.90, leg=1.0, arm=.95, bust=.85, chest=.93, neck=.88, hand=.92); m = Model(); k = b.k; H = b.headh; c = b.hp(0, .5, -.04)
     skin = Mat('#b57a56'); navy = Mat('#1f3a4c'); deep = Mat('#15252f'); teal = Mat('#12c8c0'); wht = Mat('#eef0e6'); hair = Mat('#cfd6de', HAIR); hair2 = Mat('#aeb8c6', HAIR); shaved = Mat('#8c95a3'); rope = Mat('#e0a65a'); met = Mat('#c9d2d6', 1.)
-    m.add(b.head_part(skin, .94), b.neck_part(skin), b.ears(skin))
+    m.add(b.head_part(skin, .93, cheek=1.2, nose=.92, lips=1.35, fine=True), b.neck_part(skin), b.ears(skin))
     # sleeveless rash guard with a bare midriff line, suit peeled to the waist
     def tm(y, a): return teal if (62 < a < 118 or 242 < a < 298) else (wht if 1.392 < y < 1.404 else navy)
     m.add(b.torso(1.0, 1.44, skin, 0), b.torso(1.135, 1.47, tm, .008, cuts=(1.15, 1.392, 1.404), steps=22)); m.add(torus(v3(0, 1.462, -.012)*k, .062*k, .010*k, teal, weights='UpperChest', squash=1.6))
@@ -114,7 +114,7 @@ def maren():
 def bram():
     b = Build(1.95, shoulder=1.24, hip=1.08, girth=1.18, arm=1.20, leg=1.06, chest=1.12, waist=1.14, head=.96, hand=1.18, neck=1.25); m = Model(); k = b.k; H = b.headh; c = b.hp(0, .5, -.04)
     skin = Mat('#eab893'); grn = Mat('#4f9a34'); dk = Mat('#35682a'); brn = Mat('#6b4a33'); brn2 = Mat('#4a3426'); cream = Mat('#ece0c0'); st = Mat('#a9b0ad', 1.); st2 = Mat('#77807c', 1.); rust = Mat('#b5653a', 1.); hair = Mat('#9a4424', HAIR); hair2 = Mat('#7d341d', HAIR); pnt = Mat('#4b4a3c')
-    m.add(b.head_part(skin, 1.14), b.neck_part(skin), b.ears(skin))
+    m.add(b.head_part(skin, 1.12, cheek=.8, nose=1.25, chin=1.3, brow=1.5, fine=True), b.neck_part(skin), b.ears(skin))
     m.add(b.torso(1.0, 1.465, lambda y, a: dk if (y*26) % 1 < .18 or (a % 30) < 4 else grn, .012, steps=60, k=60)); m.add(b.torso(.845, 1.05, pnt, .010))
     m.add(b.sleeve(-.07, .50, lambda t, a: dk if (t*13) % 1 < .18 else grn, lambda t: .014+.006*smooth(t, .2, .45), steps=40), b.sleeve(.46, .56, lambda t, a: cream, .026, steps=6), b.sleeve(.5, 1.02, skin, 0))
     # welded chest plate, held by harness straps
@@ -154,7 +154,7 @@ def bram():
 def samira():
     b = Build(1.60, shoulder=.90, hip=1.02, girth=.90, waist=.86, arm=.90, leg=.95, bust=.55, chest=.92, neck=.84, hand=.92, head=1.09); m = Model(); k = b.k; H = b.headh; c = b.hp(0, .5, -.04)
     skin = Mat('#d29a6c'); cor = Mat('#ff4f5e'); org = Mat('#ff8a3c'); plum = Mat('#3b2244'); pl2 = Mat('#55305c'); cream = Mat('#fbe9d2'); gold = Mat('#e8b04a', 1.); hair = Mat('#3a2230', HAIR); hair2 = Mat('#4c2c3c', HAIR); glass = Mat('#ffb46a', 1., .35); blk = Mat('#231628')
-    m.add(b.head_part(skin, .92), b.neck_part(skin), b.ears(skin))
+    m.add(b.head_part(skin, .92, cheek=.8, nose=.85, lips=1.25, fine=True), b.neck_part(skin), b.ears(skin))
     m.add(b.torso(1.0, 1.462, lambda y, a: cream if a < 24 or a > 336 else pl2, .006, k=40), b.torso(.845, 1.05, plum, .008)); m.add(b.trouser(-.10, .30, plum, lambda t: .012+.016*smooth(t, 0, .3)), b.trouser(.2, .80, blk, .002)); m.add(b.trouser(.62, 1.02, lambda t, a: gold if t < .64 or .80 < t < .815 else pl2, lambda t: .016, cuts=(.64, .80, .815), steps=12), b.shoe(pl2, gold, .95, 1.25))
     # layered coat: fitted body, two flared tails
     gap = lambda y: 24+16*smooth(y, 1.28, 1.44)+8*smooth(y, 1.10, 1.02)
@@ -198,7 +198,7 @@ def ovi():
 def thole():
     b = Build(1.84, shoulder=1.06, girth=1.0, leg=.98, waist=1.04, neck=1.0, head=.96); m = Model(); k = b.k; H = b.headh; c = b.hp(0, .5, -.04)
     skin = Mat('#e6c3ad'); g1 = Mat('#5b5e6b'); g2 = Mat('#474a56'); sh = Mat('#f4f2ee'); tie = Mat('#8a5cff'); blk = Mat('#1e1e26'); hair = Mat('#b9bcc6', HAIR); hair2 = Mat('#9a9eab', HAIR); sil = Mat('#dfe0ea', 1.); lin = Mat('#6d4fc4')
-    m.add(b.head_part(skin, 1.06), b.neck_part(skin), b.ears(skin)); m.add(b.torso(1.0, 1.462, sh, .006), b.torso(.845, 1.05, g2, .010)); m.add(b.trouser(-.10, .99, g2, lambda t: .012+.012*smooth(t, .3, .9)), b.shoe(blk, blk, 1.02, .9), b.trouser(.93, 1.03, blk, .008, steps=4))
+    m.add(b.head_part(skin, 1.04, cheek=1.5, nose=1.25, lips=.7, chin=1.3, brow=1.4, fine=True), b.neck_part(skin), b.ears(skin)); m.add(b.torso(1.0, 1.462, sh, .006), b.torso(.845, 1.05, g2, .010)); m.add(b.trouser(-.10, .99, g2, lambda t: .012+.012*smooth(t, .3, .9)), b.shoe(blk, blk, 1.02, .9), b.trouser(.93, 1.03, blk, .008, steps=4))
     m.add(b.torso(1.03, 1.36, lambda y, a: g1, .012)); m.add(torus(v3(0, 1.472, -.010)*k, .064*k, .012*k, sh, weights='UpperChest', squash=1.9, axis=(0, 1, .12)))
     m.add(tube([v3(0, 1.455, .070)*k, v3(0, 1.43, .100)*k, v3(0, 1.34, .140)*k, v3(0, 1.20, .135)*k], [(.014*k, .009), (.017*k, .010), (.026*k, .006), (.030*k, .005)], tie, b.torso_w, k=8, steps=12))
     gap = lambda y: 4+26*smooth(y, 1.16, 1.44); m.add(b.jacket(.99, 1.462, lambda y, a: g2 if (a < gap(y)+15 or a > 345-gap(y)) and y > 1.15 else g1, .024, gap, .012, inner=g2, k=48)); m.add(b.skirt(1.02, .86, .045, g1, .024, (6, 354), 40, .010, chains=6, segs=1, name='SwayCoatJ', inner=g2))
@@ -219,7 +219,24 @@ def thole():
     m.add(locks(b, B, hair2, H, b.hp(0, .3, 0), root=.8, blend=.3))
     wr = '#b98a78'; face = dict(w=.170, h=.088, iris='#8f8ab8', dark='#3a3458', light='#d5cff0', browc='#8d909c', shade=wr, brow=17, browy=1.25, tilt=.06, irisw=.9, ey=.44, under=f'<g stroke="{wr}" stroke-width="5" fill="none" stroke-linecap="round"><path d="M392 720 Q380 760 392 800 M632 720 Q644 760 632 800 M270 590 Q320 606 372 594 M754 590 Q704 606 652 594 M440 330 Q512 318 584 330 M456 296 Q512 286 568 296"/></g>')
     return b, m, face
-CAST = {'ivo': ivo, 'maren': maren, 'bram': bram, 'samira': samira, 'ovi': ovi, 'thole': thole}
+def hair_sway(b, m, sectors=9):
+    """Gives rigid hair its own spring bones: locks are grouped by where their tips hang, roots stay fixed to the head."""
+    H = b.headh; o = b.head_origin(); G = {}
+    for p in m.parts:
+        if p.W != 'Head' or p.strand is None or p.mats[0].metal != HAIR: continue
+        P, k = p.strand; r, t = (P[0]-o)/H, (P[-1]-o)/H
+        if r[1] < .45 and r[2] > .12: continue          # beards and moustaches follow the jaw
+        az = np.degrees(np.arctan2(t[0], t[2]+.04)) % 360; G.setdefault(('T', int(az//90)) if t[1] > .80 else ('S', int(az/360*sectors)), []).append(p)
+    for (kind, i), ps in sorted(G.items()):
+        at = lambda q: np.mean([p.strand[0][int(round(q*(len(p.strand[0])-1)))] for p in ps], axis=0); n = f'SwayHair{kind}{i}'
+        b.add_bone(n+'_0', at(.30), 'Head'); b.add_bone(n+'_1', at(.68), n+'_0')
+        for p in ps:
+            P, k = p.strand; u = np.r_[np.repeat(np.linspace(0, 1, len(P)), k), 0, 1]; w = smooth(u, .18, .62); x = smooth(u, .52, .92)
+            p.W = [{a: c for a, c in (('Head', 1-e), (n+'_0', e*(1-f)), (n+'_1', e*f)) if c > 1e-3} for e, f in zip(w, x)]
+def _swaying(fn, sectors):
+    def make(): b, m, f = fn(); hair_sway(b, m, sectors); return b, m, f
+    return make
+CAST = {k: _swaying(f, n) for k, f, n in (('ivo', ivo, 9), ('maren', maren, 9), ('bram', bram, 8), ('samira', samira, 12), ('ovi', ovi, 9), ('thole', thole, 8))}
 WEAPON = {'ivo': 'sword', 'maren': 'lance', 'bram': 'axe', 'samira': 'magic', 'ovi': 'sword', 'thole': 'magic'}
 PALETTE = {  # accent, body, steel, wrap
     'ivo': ('#ffd400', '#2b2c38', '#c9cedb', '#16161d'), 'maren': ('#12c8c0', '#33505c', '#dfe8ec', '#f0ead8'), 'bram': ('#5fbf3a', '#6d4a2f', '#c3c8c4', '#d8c79c'),
