@@ -2,6 +2,9 @@ extends Control
 ## Title screen: one word torn across the seam between two worlds.
 
 const WORD := "AMALGAMATION"
+const CAST: Array[StringName] = [&"ivo", &"maren", &"bram", &"samira"]
+## Seconds each hero stays on screen.
+const TURN := 7.0
 
 var menu: ShardList
 var list: ShardList
@@ -12,6 +15,9 @@ var _mat: ShaderMaterial
 var _t := 0.0
 var _accent := Color("ffd400")
 var _hint := ""
+var _live: LivePortrait
+var _shown := &""
+var _swap := 0.0
 
 
 func _ready() -> void:
@@ -25,6 +31,8 @@ func _ready() -> void:
 	_mat.set_shader_parameter("seam_at", 0.16)
 	_back.material = _mat
 	add_child(_back)
+	_live = LivePortrait.new()
+	add_child(_live)
 	menu = ShardList.new()
 	menu.row_size = Vector2(380, 62)
 	menu.font_size = 36
@@ -122,9 +130,10 @@ func _on_list_chosen(i: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# The other world drifts through every hero's colour.
-	var ids := Db.ids(&"characters")
-	var want := Db.character(ids[int(_t / 6.0) % ids.size()]).color
+	# The other world drifts through the heroes and their colours.
+	var id := CAST[int(_t / TURN) % CAST.size()]
+	var want := Db.character(id).color
+	_pose_hero(id, delta)
 	_accent = _accent.lerp(want, 1.0 - exp(-1.5 * delta))
 	menu.accent = _accent
 	list.accent = _accent
@@ -132,6 +141,21 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("open", 1.0 - exp(-_t * 3.0))
 	_mat.set_shader_parameter("clock", _t)
 	queue_redraw()
+
+
+## Each hero steps in below the word, and steps out before the next one.
+func _pose_hero(id: StringName, delta: float) -> void:
+	var left := TURN - fmod(_t, TURN)
+	if id != _shown:
+		_shown = id
+		_swap = 0.0
+		_live.show_hero(id)
+	_swap = UiKit.damp(_swap, 0.0 if left < 0.45 or list.visible else 1.0, 7.0, delta)
+	var h := 0.92
+	var w := h * size.y * LivePortrait.SIZE.x / LivePortrait.SIZE.y / size.x
+	_mat.set_shader_parameter("art", _live.get_texture())
+	_mat.set_shader_parameter("art_box", Vector4(0.775 - w * 0.5 + (1.0 - _swap) * 0.1, 0.2, w, h))
+	_mat.set_shader_parameter("art_alpha", clampf(_swap * 1.4, 0.0, 1.0))
 
 
 func _draw() -> void:
