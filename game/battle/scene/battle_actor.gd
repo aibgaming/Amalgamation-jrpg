@@ -13,6 +13,8 @@ var _hover_to := 0.0
 var _time := randf() * 5.0
 var _jolt := Vector3.ZERO
 var _tween: Tween
+## At or under this share of health a hero can barely stand.
+const LOW_HP := 0.25
 
 
 func setup(p_unit: BattleUnit, spot: Vector3, facing: float) -> void:
@@ -38,7 +40,7 @@ func setup(p_unit: BattleUnit, spot: Vector3, facing: float) -> void:
 func play(clip: String, speed := 1.0) -> void:
 	const FALLBACK := {"guard_battle": "ready_defend", "walk_slow": "walk", "death": "hit", "airborne": "hit",
 		"stunned": "hit", "skill": "attack", "cast_big": "cast", "item": "cast", "ready_item": "ready_skill",
-		"ready_skill": "battle_idle", "ready_shoot": "ready_attack", "ready_defend": "battle_idle", "revive": "battle_idle"}
+		"ready_skill": "battle_idle", "ready_shoot": "ready_attack", "ready_defend": "battle_idle", "revive": "battle_idle", "low_hp": "battle_idle"}
 	while not visual.play(clip, 0.1, speed):
 		if not FALLBACK.has(clip):
 			return
@@ -66,6 +68,8 @@ func rest() -> void:
 		play("stunned" if not unit.is_party else "low_hp")
 	elif unit.guarding:
 		play("guard_battle")
+	elif unit.is_party and unit.hp <= unit.max_hp * LOW_HP:
+		play("low_hp")
 	else:
 		play("battle_idle")
 

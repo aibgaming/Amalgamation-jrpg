@@ -20,6 +20,7 @@ var _pending: StringName
 var _caster: PartyMember
 var _preview := {}
 var _swap := 1.0
+var _art := {}
 
 
 func _ready() -> void:
@@ -395,38 +396,41 @@ func _worth(slot: StringName, id: StringName) -> int:
 func _process(delta: float) -> void:
 	super(delta)
 	_swap = UiKit.damp(_swap, 1.0, 10.0, UiKit.real(delta))
+	_pose_portrait()
 
 
 func _draw() -> void:
 	var title: String = {"hero": _first_name(), "skill_target": "Heal whom?", "item_target": "Use on whom?",
 		"gear": String(_slot).capitalize(), "slots": "Equip"}.get(mode, SECTION_LABELS.get(mode, ""))
 	draw_title(title)
-	match mode:
-		"settings", "save", "load", "title":
-			pass
-		_:
-			_draw_portrait()
-			if mode in ["slots", "gear", "hero", "party", "skills"]:
-				_draw_stats()
+	if mode in ["slots", "gear", "hero", "party", "skills"]:
+		_draw_stats()
 	if mode in ["skills", "slots", "gear", "hero"] and list.active:
 		UiKit.text(self, Vector2(1230, 196), "%s / %s  change hero" % [Controls.label(&"page_left"), Controls.label(&"page_right")], 24, UiKit.ASH, 2)
 	draw_footer()
 
 
-func _draw_portrait() -> void:
-	var art := Assets.splash(hero.id, &"portrait")
-	if art == null:
+## The hero stands behind the torn seam, so the backdrop draws the figure.
+func _pose_portrait() -> void:
+	if not _art.has(hero.id):
+		_art[hero.id] = Assets.splash(hero.id, &"portrait")
+	var art: Texture2D = _art[hero.id]
+	if art == null or mode in ["settings", "save", "load", "title"]:
+		_mat.set_shader_parameter("art_alpha", 0.0)
 		return
-	var h := size.y * 0.94
-	var w := h * art.get_width() / art.get_height()
-	var x := size.x - w * 0.5 - 330 + (1.0 - _swap) * 160
-	draw_texture_rect(art, Rect2(x - w * 0.5 + 26 + (1.0 - _swap) * 300, size.y - h + 14, w, h), false, Color(UiKit.INK, 0.55 * _open))
-	draw_texture_rect(art, Rect2(x - w * 0.5, size.y - h, w, h), false, Color(1, 1, 1, _open * clampf(_swap * 1.5, 0.0, 1.0)))
+	# The face sits above the stats; the rest of the figure stays behind them.
+	var h := 1.1
+	var w := h * size.y * art.get_width() / art.get_height() / size.x
+	var late := 1.0 - _swap
+	_mat.set_shader_parameter("art", art)
+	_mat.set_shader_parameter("art_box", Vector4(1.0 - (350.0 - late * 160.0) / size.x - w * 0.5, -0.02, w, h))
+	_mat.set_shader_parameter("art_shadow", Vector2((24.0 + late * 300.0) / size.x, 14.0 / size.y))
+	_mat.set_shader_parameter("art_alpha", clampf(_swap * 1.5, 0.0, 1.0))
 
 
 func _draw_stats() -> void:
 	var m := hero
-	var pos := Vector2(size.x - 560, 236)
+	var pos := Vector2(size.x - 560, 596)
 	var now := _sheet()
 	var w := 440.0
 	UiKit.shard(self, pos + Vector2(60, -66), Vector2(w, 60), UiKit.PAPER, UiKit.LEAN, 14)
@@ -436,17 +440,17 @@ func _draw_stats() -> void:
 	var labels := STAT_LABELS.merged({&"power": "Weapon", &"armor": "Armor"})
 	for i in keys.size():
 		var k: StringName = keys[i]
-		var p := pos + Vector2(46 - i * 11.0, 4 + i * 46)
-		UiKit.shard(self, p, Vector2(w, 40), Color(UiKit.INK, 0.92))
-		UiKit.text(self, p + Vector2(28, 30), labels[k], 26, UiKit.ASH)
+		var p := pos + Vector2(46 - i * 9.1, 4 + i * 38)
+		UiKit.shard(self, p, Vector2(w, 33), Color(UiKit.INK, 0.92))
+		UiKit.text(self, p + Vector2(28, 25), labels[k], 24, UiKit.ASH)
 		var v: int = now[k]
 		var text := "%d / %d" % [m.hp if k == &"hp" else m.mp, v] if i < 2 else str(v)
 		var changed: bool = not _preview.is_empty() and _preview[k] != v
-		UiKit.text(self, p + Vector2(w - (120 if changed else 20), 30), text, 28, UiKit.PAPER, 2)
+		UiKit.text(self, p + Vector2(w - (120 if changed else 20), 26), text, 26, UiKit.PAPER, 2)
 		if changed:
 			var up: bool = _preview[k] > v
-			UiKit.text(self, p + Vector2(w - 20, 30), "> %d" % _preview[k], 28, UiKit.HEAL if up else UiKit.ALERT, 2)
-	var y := pos.y + 4 + keys.size() * 46 + 10
+			UiKit.text(self, p + Vector2(w - 20, 26), "> %d" % _preview[k], 26, UiKit.HEAL if up else UiKit.ALERT, 2)
+	var y := pos.y + 4 + keys.size() * 38 + 8
 	UiKit.bar(self, Vector2(pos.x - 50, y), Vector2(w, 8), float(m.xp) / Formulas.xp_to_next(m.level), 0.0, UiKit.PAPER, Color(UiKit.INK, 0.9))
 	UiKit.shard(self, Vector2(pos.x - 64, y + 12), Vector2(w, 32), Color(UiKit.INK, 0.92))
 	UiKit.text(self, Vector2(pos.x - 76 + w, y + 36), "%d XP to next level" % (Formulas.xp_to_next(m.level) - m.xp), 22, UiKit.PAPER, 2)
