@@ -114,3 +114,11 @@ func test_combat_music_follows_the_fight() -> void:
 	enemy.queue_free()
 	await steps(200)
 	check_eq(Audio.current_bgm, &"dungeon_kilowatt", "dungeon music returns")
+
+
+func test_boss_bodies_fit_their_models() -> void:
+	await open_arena()
+	var guardian := await foe(&"tenant", 6.0)
+	var person := await foe(&"ovi", 12.0)
+	check(guardian.body_radius > 0.8, "guardian is large")
+	check(person.body_radius < 0.5, "Ovi is the size of a person")

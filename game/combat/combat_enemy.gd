@@ -7,6 +7,9 @@ signal alert_changed(mode: Mode)
 
 enum Mode { IDLE, SUSPICIOUS, COMBAT, RETURN }
 
+## Guardians are twice as tall as a person. Bosses listed here differ.
+const BOSS_SIZE := {&"ovi": 1.0}
+
 @export var enemy_id: StringName = &"stray"
 ## Marks this enemy as beaten in GameState.
 @export var spawn_id: StringName = &""
@@ -58,7 +61,7 @@ func _ready() -> void:
 	weapon = StringName(def.types[0])
 	light = def.weight == &"light"
 	sight_range = def.aggro_range
-	var size := 2.0 if def.weight == &"boss" else float(pattern.scale)
+	var size := float(BOSS_SIZE.get(enemy_id, 2.0)) if def.weight == &"boss" else float(pattern.scale)
 	setup_body(0.42 * size, 1.8 * size)
 	visual = CombatVisual.create(Assets.enemy_model(enemy_id), size, def.tint)
 	add_child(visual)
