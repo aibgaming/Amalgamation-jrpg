@@ -70,7 +70,7 @@ void fragment() {
 	EMISSION = ALBEDO * (ambient + glow) + flash.rgb * flash.a * 0.8;
 	if (!use_face && backlight.a > 0.0) {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;    // top edges brighter than the underside
-		EMISSION += backlight.rgb * backlight.a * smoothstep(0.62, 0.72, 1.0 - nv) * (0.55 + 0.45 * up);
+		EMISSION += backlight.rgb * backlight.a * smoothstep(0.44, 0.56, 1.0 - nv) * (0.55 + 0.45 * up);
 	}
 	ROUGHNESS = 1.0;
 }
