@@ -18,6 +18,8 @@ var dungeon_exit := Vector3(0, 0.1, -44)
 var dungeon_flag := ""
 var crowd_paths: Array = []
 var crowd_looks: Array = []
+## Townsfolk bodies the crowd cycles through.
+var crowd_kinds: Array = Townsfolk.KINDS
 ## [flag needed, flag that blocks it, scene id], checked whenever the field is idle.
 var auto_scenes: Array = []
 
@@ -204,7 +206,7 @@ func person(id: String, pos: Vector3, yaw: float, label: String, talk: Array, lo
 	it.position = pos
 	it.prompt = "Talk to " + label
 	it.talk = talk
-	it.figure = WorldFigure.make(id, look)
+	it.figure = WorldFigure.make(id, look, hash(label))
 	it.figure.rotation.y = yaw
 	it.add_child(it.figure)
 	it.used.connect(func() -> void: _talk(it, hide_if))
@@ -215,7 +217,9 @@ func person(id: String, pos: Vector3, yaw: float, label: String, talk: Array, lo
 func _talk(it: WorldInteractable, hide_if: String) -> void:
 	var to := player.global_position - it.global_position
 	create_tween().tween_property(it.figure, "rotation:y", it.figure.rotation.y + angle_difference(it.figure.rotation.y, atan2(-to.x, -to.z)), 0.25)
+	it.figure.acting = "talk"
 	play_scene(it.current_scene(), func() -> void:
+		it.figure.acting = ""
 		if hide_if != "" and WorldBridge.flag(hide_if):
 			_items.erase(it)
 			it.queue_free()
@@ -311,8 +315,13 @@ func _dungeon_door() -> void:
 func _crowd() -> void:
 	for i in crowd_paths.size():
 		var path: Array = crowd_paths[i]
-		var look: Dictionary = crowd_looks[i % crowd_looks.size()] if not crowd_looks.is_empty() else {}
-		var f := WorldFigure.make("", look)
+		var look: Dictionary = crowd_looks[i % crowd_looks.size()].duplicate() if not crowd_looks.is_empty() else {}
+		look["kind"] = crowd_kinds[i % crowd_kinds.size()]
+		if i >= crowd_looks.size():
+			# Same clothes palette, different person.
+			look.erase("skin")
+			look.erase("hair")
+		var f := WorldFigure.make("", look, i)
 		add_child(f)
 		f.position = path[0]
 		_walkers.append({"fig": f, "path": path, "i": 1, "speed": 1.1 + (i % 4) * 0.25, "wait": 0.0})

@@ -86,15 +86,20 @@ func _build() -> void:
 	_terminal()
 	_floating()
 	_far()
+	crowd_kinds = ["raincoat", "worker", "jacket", "dress", "boy", "elder"]
 	crowd_looks = [
 		{"coat": "ffffff", "trim": "ff7a66", "legs": "2a6a80", "skin": "8a5638", "hair": "1a1a20"},
 		{"coat": "12a8a8", "trim": "fff0e0", "legs": "0e4a56", "skin": "c08a60", "hair": "ff7a66"},
 		{"coat": "ffc04a", "trim": "12a8a8", "legs": "3a4a5a", "skin": "6a4028", "hair": "2a1a14"},
 	]
 	crowd_paths = [
-		[at(12, 24), at(12, 20), at(13, 18), at(12, 21)], [at(9, 9), at(15, 9), at(15, 14), at(9, 14)],
-		[at(3, 12), at(9, 12), at(5, 12)], [at(21, 12), at(16, 12), at(19, 12)], [at(5, 7), at(8, 8), at(18, 8), at(12, 8)],
-		[at(12, 5), at(12, 9), at(10, 11), at(12, 7)], [at(5, 15), at(5, 12), at(7, 12), at(5, 14)],
+		[Vector3(0, 0, 42), Vector3(0, 0, 26), Vector3(1.5, 0, 19.5), Vector3(4, 0, 18), Vector3(1.5, 0, 19.5), Vector3(0, 0, 30)],
+		[Vector3(-13, 0, -18), Vector3(-13, 0, -18.5), Vector3(-13, 0, -19), Vector3(12, 0, -19), Vector3(13, 0, -19), Vector3(13, 0, -18), Vector3(13, 0, -17.5), Vector3(12, 0, 2), Vector3(-12, 0, 2)],
+		[Vector3(-36, 0, -6), Vector3(-12, 0, -6), Vector3(-28, 0, -6)],
+		[Vector3(36, 0, -6), Vector3(16, 0, -6), Vector3(28, 0, -6)],
+		[Vector3(-28, 0, -26), Vector3(-21, 0, -23), Vector3(-16, 0, -22), Vector3(24, 0, -22), Vector3(0, 0, -22), Vector3(-23, 0, -23.5)],
+		[Vector3(0, 0, -34), Vector3(0, 0, -18), Vector3(-8, 0, -10), Vector3(0, 0, -26)],
+		[Vector3(-28, 0, 6), Vector3(-28, 0, -6), Vector3(-20, 0, -6), Vector3(-26.5, 0, -4.5), Vector3(-28, 0, 2)],
 	]
 
 
@@ -373,11 +378,11 @@ func _far() -> void:
 
 
 func _people() -> void:
-	person("", at(12, 7.3) + Vector3(1.2, 0, 0), PI - 0.5, "the harbourmaster", [["", "ut_harbour_1"], ["ut_harbour", "ut_harbour_2"], ["undertow_clear", "ut_harbour_3"]], {"coat": "1a3a5a", "trim": "ffd400", "legs": "12283e", "skin": "8a5638", "hair": "ffffff", "w": 1.15})
-	person("", at(9.2, 9.65), 0.0, "the fishmonger", [["", "ut_fish_1"], ["undertow_clear", "ut_fish_2"]], {"coat": "ff7a66", "trim": "fff8ec", "legs": "2a5a70", "skin": "c08a60", "hair": "2a1a14", "w": 1.2})
-	person("", at(4, 11.2), -1.0, "Grandmother Sol", [["", "ut_gran_1"], ["undertow_clear", "ut_gran_2"]], {"coat": "12a8a8", "trim": "ffc04a", "legs": "0e4a56", "skin": "7a4a30", "hair": "f0f4f8", "h": 0.9})
-	person("", at(20.5, 12.6), 1.4, "the lighthouse keeper", [["", "ut_light_1"], ["undertow_clear", "ut_light_2"]], {"coat": "ffe08a", "trim": "ff5a4a", "legs": "4a5a6a", "skin": "f0c8a8", "hair": "c85a2a", "h": 1.06})
-	person("", at(10.3, 20.6), 0.4, "the ticket boy", [["", "ut_boy_1"], ["ut_harbour", "ut_boy_2"]], {"coat": "2a6a9a", "trim": "ffffff", "legs": "1a3a5a", "skin": "a0683e", "hair": "1a1018", "h": 0.74})
+	person("", at(12, 7.3) + Vector3(1.2, 0, 0), PI - 0.5, "the harbourmaster", [["", "ut_harbour_1"], ["ut_harbour", "ut_harbour_2"], ["undertow_clear", "ut_harbour_3"]], {"kind": "coat", "pose": "look", "coat": "1a3a5a", "trim": "ffd400", "legs": "12283e", "skin": "8a5638", "hair": "ffffff"})
+	person("", at(9.2, 9.65), 0.0, "the fishmonger", [["", "ut_fish_1"], ["undertow_clear", "ut_fish_2"]], {"kind": "worker", "pose": "work", "coat": "ff7a66", "trim": "fff8ec", "legs": "2a5a70", "skin": "c08a60", "hair": "2a1a14"})
+	person("", at(4, 11.2), -1.0, "Grandmother Sol", [["", "ut_gran_1"], ["undertow_clear", "ut_gran_2"]], {"kind": "dress", "pose": "relax", "coat": "12a8a8", "trim": "ffc04a", "legs": "0e4a56", "skin": "7a4a30", "hair": "f0f4f8", "h": 0.9})
+	person("", at(20.5, 12.6), 1.4, "the lighthouse keeper", [["", "ut_light_1"], ["undertow_clear", "ut_light_2"]], {"kind": "raincoat", "pose": "look", "coat": "ffe08a", "trim": "ff5a4a", "legs": "4a5a6a", "skin": "f0c8a8", "hair": "c85a2a", "h": 1.06})
+	person("", at(10.3, 20.6), 0.4, "the ticket boy", [["", "ut_boy_1"], ["ut_harbour", "ut_boy_2"]], {"kind": "boy", "pose": "wave", "coat": "2a6a9a", "trim": "ffffff", "legs": "1a3a5a", "skin": "a0683e", "hair": "1a1018"})
 	person("elin", at(13.3, 0.6), 2.7, "???", [["", "ut_elin_1"], ["undertow_clear", "ut_elin_2"]])
 
 

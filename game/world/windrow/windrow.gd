@@ -45,17 +45,18 @@ func _build() -> void:
 	_grass()
 	bounds(-44, -53, 46, 64)
 	drift(140, Vector3(40, 5, 50), Vector3(0, 5, 5), Color("fff8d0"), 0.06, Vector3(1.2, 0.15, 0.4), 9.0)
+	crowd_kinds = ["worker", "dress", "elder", "boy", "jacket", "girl"]
 	crowd_looks = [
 		{"coat": "d8a04a", "trim": "fff2c4", "legs": "6a4a30", "skin": "e0b08c", "hair": "8a4a24"},
 		{"coat": "5a8ab8", "trim": "ffffff", "legs": "4a3a30", "skin": "a87048", "hair": "2a1a14"},
 		{"coat": "c85a4a", "trim": "f4e6c0", "legs": "3a4a5a", "skin": "f0c8a8", "hair": "e0c070"},
 	]
 	crowd_paths = [
-		[Vector3(3, 0, 50), Vector3(1.5, 0, 20), Vector3(8, 0, 6), Vector3(1.5, 0, 24)],
+		[Vector3(3, 0, 50), Vector3(1.5, 0, 20), Vector3(7.5, 0, 10), Vector3(8, 0, 6), Vector3(7.5, 0, 11), Vector3(1.5, 0, 24)],
 		[Vector3(-30, 0, 2.5), Vector3(-10, 0, 3), Vector3(-5, 0, 11), Vector3(-14, 0, 0)],
 		[Vector3(30, 0, 8), Vector3(9, 0, 4), Vector3(4, 0, -4), Vector3(16, 0, 3.5)],
-		[Vector3(-2, 0, -24), Vector3(-2, 0, -6), Vector3(6, 0, 10), Vector3(1, 0, -10)],
-		[Vector3(-8, 0, 8), Vector3(8, 0, 9), Vector3(7, 0, -2), Vector3(-8, 0, -2)],
+		[Vector3(-2, 0, -24), Vector3(-2, 0, -6), Vector3(4, 0, 11), Vector3(6, 0, 11), Vector3(3.5, 0, 11), Vector3(1, 0, -10)],
+		[Vector3(-8, 0, 8), Vector3(7.5, 0, 7), Vector3(8, 0, 9), Vector3(7, 0, -2), Vector3(-7, 0, -2.5), Vector3(-8, 0, -2)],
 	]
 
 
@@ -344,10 +345,10 @@ func _grass() -> void:
 
 func _people() -> void:
 	person("bram", Vector3(18.3, 0, 24.5), -2.2, "the orchard keeper", [["", "wr_bram"]], {}, "join_bram")
-	person("", Vector3(13, 0, 7.4), 0.0, "Widow Pell", [["", "wr_pell_1"], ["windrow_clear", "wr_pell_2"], ["ochre_clear", "wr_pell_3"]], {"coat": "4a3a5a", "trim": "f4e6c0", "legs": "2a2230", "skin": "f0c8a8", "hair": "dcdcdc", "h": 0.92})
-	person("", Vector3(-7.5, 0, 6), -1.3, "the miller", [["", "wr_miller_1"], ["windrow_clear", "wr_miller_2"]], {"coat": "fff6e4", "trim": "c8583e", "legs": "6a5040", "skin": "c08058", "hair": "3a2418", "w": 1.3})
-	person("", Vector3(3.6, 0, 47), 0.3, "the gate warden", [["", "wr_warden_1"], ["join_bram", "wr_warden_2"], ["windrow_clear", "wr_warden_3"]], {"coat": "5a7a4a", "trim": "ffd84a", "legs": "3a3228", "skin": "e0a884", "hair": "a85a2a"})
-	person("", Vector3(-3.5, 0, -17), 2.6, "the girl with a stick", [["", "wr_girl_1"], ["windrow_clear", "wr_girl_2"]], {"coat": "ff8a5a", "trim": "ffffff", "legs": "7a5236", "skin": "f0c8a8", "hair": "e8b84a", "h": 0.7})
+	person("", Vector3(13, 0, 7.4), 0.0, "Widow Pell", [["", "wr_pell_1"], ["windrow_clear", "wr_pell_2"], ["ochre_clear", "wr_pell_3"]], {"kind": "dress", "pose": "relax", "coat": "4a3a5a", "trim": "f4e6c0", "legs": "2a2230", "skin": "f0c8a8", "hair": "dcdcdc", "h": 0.92})
+	person("", Vector3(-7.5, 0, 6), -1.3, "the miller", [["", "wr_miller_1"], ["windrow_clear", "wr_miller_2"]], {"kind": "worker", "pose": "work", "coat": "fff6e4", "trim": "c8583e", "legs": "6a5040", "skin": "c08058", "hair": "3a2418"})
+	person("", Vector3(3.6, 0, 47), 0.3, "the gate warden", [["", "wr_warden_1"], ["join_bram", "wr_warden_2"], ["windrow_clear", "wr_warden_3"]], {"kind": "jacket", "pose": "look", "coat": "5a7a4a", "trim": "ffd84a", "legs": "3a3228", "skin": "e0a884", "hair": "a85a2a"})
+	person("", Vector3(-3.5, 0, -17), 2.6, "the girl with a stick", [["", "wr_girl_1"], ["windrow_clear", "wr_girl_2"]], {"kind": "girl", "pose": "look", "coat": "ff8a5a", "trim": "ffffff", "legs": "7a5236", "skin": "f0c8a8", "hair": "e8b84a"})
 	person("elin", Vector3(-6.4, 0, -28.5), 2.4, "???", [["", "wr_elin_1"], ["windrow_clear", "wr_elin_2"]])
 
 
