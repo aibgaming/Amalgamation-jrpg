@@ -5,11 +5,15 @@ extends RefCounted
 
 const SHADER_DIR := "res://game/world/shaders/"
 
+## Collision layer of railings: they stop people but not the camera.
+const RAIL := 1 << 8
+
 var root: Node3D
 var rng := RandomNumberGenerator.new()
 var materials: Dictionary = {}
 var _tools: Dictionary = {}
 var _body: StaticBody3D
+var _rails: StaticBody3D
 
 
 func _init(p_root: Node3D, p_seed: int = 1) -> void:
@@ -18,6 +22,10 @@ func _init(p_root: Node3D, p_seed: int = 1) -> void:
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	root.add_child(_body)
+	_rails = StaticBody3D.new()
+	_rails.name = "Rails"
+	_rails.collision_layer = RAIL
+	root.add_child(_rails)
 	add_material("toon", "toon")
 	add_material("glow", "glow")
 	add_material("sign", "glow", {"flicker": 0.7, "energy": 2.0})
@@ -94,14 +102,14 @@ func box(mat: String, pos: Vector3, size: Vector3, col: Color, rot_y := 0.0, sol
 		collider(pos + y * 0.5, size, rot_y)
 
 
-func collider(center: Vector3, size: Vector3, rot_y := 0.0) -> void:
+func collider(center: Vector3, size: Vector3, rot_y := 0.0, rail := false) -> void:
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = size
 	cs.shape = sh
 	cs.position = center
 	cs.rotation.y = rot_y
-	_body.add_child(cs)
+	(_rails if rail else _body).add_child(cs)
 
 
 ## Tapered cylinder. sides = 4 gives a pyramid or obelisk.

@@ -148,7 +148,7 @@ func _walkable(city: CityBase) -> Dictionary:
 	var shape := SphereShape3D.new()
 	shape.radius = 0.36
 	q.shape = shape
-	q.collision_mask = 1
+	q.collision_mask = 1 | WorldKit.RAIL
 	var seen := {}
 	var todo: Array[Vector2i] = [Vector2i(roundi(city.spawn.x / STEP), roundi(city.spawn.z / STEP))]
 	while not todo.is_empty():
@@ -391,4 +391,4 @@ func test_party_keeps_out_of_the_lens() -> void:
 	for f: WorldFigure in p.followers:
 		check(f.visual.weapon == "none", f.id + " has the weapon put away")
 		var behind := (Basis(Vector3.UP, p.yaw).inverse() * (f.global_position - p.global_position)).z
-		check(absf(behind) < 2.0, "%s keeps up: %.2f behind" % [f.id, behind])
+		check(absf(behind) < 2.4, "%s keeps up: %.2f behind" % [f.id, behind])

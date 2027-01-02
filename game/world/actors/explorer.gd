@@ -26,7 +26,7 @@ var _last_yaw := 0.0
 func _ready() -> void:
 	add_to_group("player")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | WorldKit.RAIL
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -172,7 +172,7 @@ func _beside(from: Vector3, offset: Vector3) -> Vector3:
 	q.shape = _shape
 	q.transform.origin = from + Vector3.UP * 0.8
 	q.motion = offset
-	q.collision_mask = 1
+	q.collision_mask = 1 | WorldKit.RAIL
 	return from + offset * get_world_3d().direct_space_state.cast_motion(q)[0]
 
 
