@@ -72,11 +72,11 @@ def mask(b, mat, y0=.02, y1=.92, off=.035, wrap=78, chin=0., cut=None, eye=EYE, 
         g = copy.deepcopy(q).xf(scale=(.45, .45, 1)).xf(None, v3(x, y, z+.010)); g.mats = [VIO]*len(g.F); p.append(g.xf(scale=H, t=b.head_origin()))
     return p
 def crack(b, pts, bone, r=.006, mat=VIO): return tube(pts, [r*.3]+[r]*(len(pts)-2)+[r*.3], mat, bone, k=6, steps=len(pts)*2)
-def remnant(b, m, bands=True, feet=True, hands=True, fade=True):
+def remnant(b, m, bands=True, feet=True, hands=True, legs=True):
     """Ink body shared by all two-legged Remnants."""
     k = b.k; m.add(b.neck_part(INK), b.torso(.845, 1.46, lambda y, a: VIO if bands and (1.135 < y < 1.142) else INK, 0, cuts=(1.135, 1.142)))
     m.add(b.sleeve(-.07, 1.03, lambda t, a: VIO if bands and .50 < t < .515 else (INK2 if t > .62 else INK), 0, cuts=(.50, .515, .62)))
-    m.add(b.trouser(-.10, 1.02, lambda t, a: VIO if bands and .50 < t < .512 else (INK2 if t > .6 else INK), 0, cuts=(.50, .512, .6)))
+    if legs: m.add(b.trouser(-.10, 1.02, lambda t, a: VIO if bands and .50 < t < .512 else (INK2 if t > .6 else INK), 0, cuts=(.50, .512, .6)))
     if hands: m.add(b.hand_parts(INK2, INK))
     if feet: m.add(b.shoe(INK2, INK, 1., .8))
 def rag(seed, lo=.55, freq=5):
@@ -150,13 +150,18 @@ def mauler():
     return b, m, 'gauntlet', humanoid('gauntlet', 1.45, .28, hunch=16, wide=.08, low=.06, heavy='heavy_3'), None
 
 ALL = {'stray': stray, 'pike': pike, 'warden': warden, 'mauler': mauler}
-SIZE = {'warden': 1.45, 'mauler': 1.5}
+SIZE = {'warden': 1.45, 'mauler': 1.5}; MAKE = {}      # MAKE: enemies with a weapon of their own design
+def register():
+    import creatures, bosses
+    for q in (creatures, bosses): ALL.update(q.ALL); PALETTE.update(q.PALETTE); SIZE.update(getattr(q, 'SIZE', {})); MAKE.update(getattr(q, 'MAKE', {}))
 def build(e, export, meta):
+    """Returns a face-sheet job for enemies with a human face, else None."""
     import os
-    b, m, w, cl, face = ALL[e](); s = rig.Solver(b); export(f'assets/enemies/{e}', e, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl), w)
-    d = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../assets/characters/weapons')); pal = PALETTE.get(e)
+    b, m, w, cl, sol = ALL[e](); s = (sol if isinstance(sol, type) else rig.Solver)(b); export(f'assets/enemies/{e}', e, m, b.skeleton(), {n: s.bake(c) for n, c in cl.items()}, meta(cl), w)
+    d = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../assets')); pal = PALETTE.get(e)
     if pal:
         for side in ((1, -1) if w == 'gauntlet' else (1,)):
-            wm = getattr(weapons, w)(*pal, **({'side': side} if w == 'gauntlet' else {})); z = SIZE.get(e, 1)
+            wm = MAKE.get(e, getattr(weapons, w))(*pal, **({'side': side} if w == 'gauntlet' else {})); z = SIZE.get(e, 1)
             for p in wm.parts: p.xf(scale=z)
-            glb.write(f"{d}/{w}{'_l' if side < 0 else ''}_{e}.glb", wm.bake(), name=w)
+            glb.write(f"{d}/characters/weapons/{w}{'_l' if side < 0 else ''}_{e}.glb", wm.bake(), name=w)
+    if isinstance(sol, dict): import faces; return [(faces.sheet(sol), f'{d}/enemies/{e}/face.png', 3072, 2048)]

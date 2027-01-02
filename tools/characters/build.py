@@ -37,11 +37,12 @@ def all_weapons():
                 m = fn(*pal, **({'side': side} if w == 'gauntlet' else {})); glb.write(f"{d}/{w}{'_l' if side < 0 else ''}_{cid}.glb", m.bake(), name=w)
 def one(c):
     import enemies
+    enemies.register()
     return ([hero(c)] if c in heroes.CAST else [])+((enemies.build(c, export, meta) or []) if c in enemies.ALL else [])
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if x[0] != '-']
-    import enemies
+    import enemies; enemies.register()
     from multiprocessing import Pool
-    with Pool(4) as pool: jobs = [j for js in pool.map(one, [c for c in [*heroes.CAST, *enemies.ALL] if not a or c in a], chunksize=1) for j in js]
+    with Pool(4) as pool: jobs = [j for js in pool.map(one, [c for c in dict.fromkeys([*heroes.CAST, *enemies.ALL]) if not a or c in a], chunksize=1) for j in js]
     if '--weapons' in sys.argv or not a: all_weapons()
     if jobs: faces.rasterise(jobs)

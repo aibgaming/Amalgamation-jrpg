@@ -124,7 +124,7 @@ class Solver:
             n0 = c+'_0'; o = s.J[n0]-s.J['Hips']; dc = unit(np.array([o[0], 0, o[2]])); tilt = 0
             for S, m in (('Left', 1), ('Right', -1)):
                 side = smooth(dc[0]*m, -.35, .35); t = Hr.T@unit(X[S+'LowerLeg']-X[S+'UpperLeg']); tilt = max(tilt, np.degrees(np.arctan2(t@dc, -t[1]))*side)
-            tilt = np.clip(tilt, 0, 100); R = Hr@axang(np.cross([0, 1, 0], dc), -np.radians(tilt)*.9); G[n0] = R; X[n0] = X['Hips']+Hr@s.off[n0]
+            tilt = np.clip(tilt, 0, getattr(s.b, 'coat_max', 100)); R = Hr@axang(np.cross([0, 1, 0], dc), -np.radians(tilt)*.9); G[n0] = R; X[n0] = X['Hips']+Hr@s.off[n0]
         fl = P['fl']
         if np.abs(fl).max() > .01:
             M = ry(fl[1])@rx(fl[0])@rz(fl[2]); c0 = X['Hips'].copy()
