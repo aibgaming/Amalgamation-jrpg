@@ -245,3 +245,28 @@ func test_a_guest_can_be_seen_but_not_changed() -> void:
 	check_eq(menu.hero.id, &"ivo", "other pages go back to the party")
 	GameState.set_guest(&"")
 	_close(field)
+
+
+func test_shop_shows_who_gains_most() -> void:
+	GameState.active.assign([&"ivo", &"maren", &"bram", &"samira"])
+	check_eq(ShopMenu.best_for(&"rebar_pike").id, &"maren", "only Maren can use a pike")
+	GameState.member(&"bram").hp = 1
+	check_eq(ShopMenu.best_for(&"potion").id, &"bram", "medicine goes to whoever is hurt worst")
+	GameState.restore_party()
+
+
+func test_save_page_shows_where_each_slot_was_made() -> void:
+	var field := _field()
+	GameState.location = &"ochre"
+	SaveManager.save(2)
+	GameState.location = &"windrow"
+	Menus.open("save")
+	var menu := Menus.pause
+	menu._describe(2)
+	check_eq(menu._photo, &"ochre", "the place in the save")
+	menu._show_mode("title")
+	check_eq(menu._photo, &"windrow", "otherwise where the party is")
+	menu._show_mode("party")
+	check_eq(menu._photo, &"", "heroes come back after")
+	SaveManager.delete(2)
+	_close(field)

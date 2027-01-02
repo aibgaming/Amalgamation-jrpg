@@ -23,6 +23,8 @@ var _caster: PartyMember
 var _preview := {}
 var _swap := 1.0
 var _live: LivePortrait
+## The place pictured instead of a hero on the save, load and title pages.
+var _photo: StringName
 ## The numbers on the stat sheet as drawn; they roll toward the real ones.
 var _rolled := {}
 
@@ -95,6 +97,19 @@ func _show_mode(to: String, start := 0) -> void:
 	_preview = {}
 	_fill(start)
 	_describe(list.index)
+	if not _shows_place():
+		_accent_to = hero.def().color
+
+
+func _shows_place() -> bool:
+	return mode in ["save", "load", "title"]
+
+
+func _show_place(id: StringName) -> void:
+	if id != _photo:
+		_photo = id
+		_swap = 0.0
+	_accent_to = WorldData.accent(id) if Db.has_def(&"locations", id) else hero.def().color
 
 
 ## Rebuilds the list in place after something changed.
@@ -217,6 +232,13 @@ func _describe(i: int) -> void:
 	_live.glance(1.0 - 2.0 * i / maxf(1.0, list.rows.size() - 1))
 	hint = ""
 	_preview = {}
+	if _shows_place():
+		var saved := SaveRows.place_of(i) if mode != "title" else &""
+		# Saving over an empty slot would record where the party stands now.
+		_show_place(saved if saved or mode == "load" else GameState.location)
+	elif _photo:
+		_photo = &""
+		_swap = 0.0
 	if list.rows.is_empty():
 		hint = {"gear": "Nothing else fits this slot.", "items": "The bag is empty."}.get(mode, "")
 		return
@@ -486,6 +508,8 @@ func _draw() -> void:
 	draw_title(title)
 	if mode in ["slots", "gear", "hero", "party", "swap", "skills"]:
 		_draw_stats()
+	if _shows_place() and Db.has_def(&"locations", _photo):
+		_draw_place()
 	if mode in ["skills", "slots", "gear", "hero"] and list.active:
 		UiKit.text(self, Vector2(1230, 196), "%s / %s  change hero" % [Controls.label(&"page_left"), Controls.label(&"page_right")], 24, UiKit.ASH, 2)
 	draw_footer()
@@ -500,15 +524,24 @@ func _roll(delta: float) -> void:
 		_rolled[k] = UiKit.damp(_rolled.get(k, 0.0), to[k], 14.0, delta)
 
 
-## The hero stands behind the torn seam, so the backdrop draws the figure.
+## The hero, or the place, stands behind the torn seam, so the backdrop draws the figure.
 func _pose_portrait() -> void:
-	if mode in ["settings", "save", "load", "title"]:
+	if _shows_place():
 		_live.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_mat.set_shader_parameter("art_alpha", 0.0)
+		pose_photo(_photo, _swap)
 		return
 	_live.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_live.cast(hero)
 	_live.pose(_mat, size, _swap)
+
+
+func _draw_place() -> void:
+	var text := Db.location(_photo).name
+	var w := UiKit.text_width(text, 46) + 90
+	var p := Vector2(size.x - w - 50 + (1.0 - _swap * _open) * 400.0, size.y - 190)
+	UiKit.shard(self, p + Vector2(9, 8), Vector2(w, 68), _accent)
+	UiKit.shard(self, p, Vector2(w, 68), UiKit.INK, UiKit.LEAN, 14)
+	UiKit.text(self, p + Vector2(50, 50), text, 46, UiKit.PAPER)
 
 
 func _draw_stats() -> void:
@@ -522,10 +555,14 @@ func _draw_stats() -> void:
 	UiKit.text(self, pos + Vector2(w + 50, -23), "LV %d" % m.level, 34, UiKit.INK, 2)
 	var keys := [&"hp", &"mp", &"power", &"armor", &"strength", &"magic", &"endurance", &"agility", &"luck"]
 	var labels := STAT_LABELS.merged({&"power": "Weapon", &"armor": "Armor"})
+	# One solid sheet under every row, so the figure never shows between the numbers.
+	var tall := keys.size() * 38 + 58.0
+	UiKit.shard(self, pos + Vector2(54 - tall * UiKit.LEAN, 0), Vector2(w, tall), UiKit.INK)
 	for i in keys.size():
 		var k: StringName = keys[i]
 		var p := pos + Vector2(46 - i * 9.1, 4 + i * 38)
-		UiKit.shard(self, p, Vector2(w, 33), Color(UiKit.INK, 0.92))
+		if i % 2 == 0:
+			UiKit.shard(self, p, Vector2(w, 33), UiKit.INK_SOFT)
 		UiKit.text(self, p + Vector2(28, 25), labels[k], 24, UiKit.ASH)
 		var v: int = now[k]
 		var shown := roundi(_rolled.get(k, v))
@@ -537,7 +574,6 @@ func _draw_stats() -> void:
 			UiKit.text(self, p + Vector2(w - 20, 26), "> %d" % _preview[k], 26, UiKit.HEAL if up else UiKit.ALERT, 2)
 	var y := pos.y + 4 + keys.size() * 38 + 8
 	UiKit.bar(self, Vector2(pos.x - 50, y), Vector2(w, 8), _rolled.get(&"xp_share", 0.0), 0.0, UiKit.PAPER, Color(UiKit.INK, 0.9))
-	UiKit.shard(self, Vector2(pos.x - 64, y + 12), Vector2(w, 32), Color(UiKit.INK, 0.92))
 	UiKit.text(self, Vector2(pos.x - 76 + w, y + 36), "%d XP to next level" % (Formulas.xp_to_next(m.level) - m.xp), 22, UiKit.PAPER, 2)
 	# Affinities: what hurts more and what hurts less.
 	var x := pos.x - 66
