@@ -107,8 +107,8 @@ func _process(delta: float) -> void:
 	if _cine_time > 0.0 and is_instance_valid(_cine_target):
 		_cine_time -= delta
 		wanted_focus = (player.center() + _cine_target.center()) * 0.5
-		wanted_distance = 3.4 if not _cine_air else 4.2
-		look = Basis(Vector3.UP, player.rotation.y + 0.9) * Basis(Vector3.RIGHT, 0.12 if not _cine_air else 0.35)
+		wanted_distance = 2.8 if not _cine_air else 3.6
+		look = Basis(Vector3.UP, player.rotation.y + 1.2) * Basis(Vector3.RIGHT, 0.12 if not _cine_air else 0.35)
 		roll = 0.14
 	# Height follows more softly than sideways movement, so jumps and stairs do not jolt the view.
 	var height := lerpf(_focus.y, wanted_focus.y, 1.0 - exp(-8.0 * delta))
@@ -140,7 +140,7 @@ func _fade_blockers(delta: float) -> void:
 		var share := lens.distance_to(near) / maxf(lens.distance_to(chest), 0.1)
 		var in_way := share < 0.85 and near.distance_to(middle) < enemy.body_radius + 0.55
 		var at_lens := lens.distance_to(middle) < enemy.body_radius + 1.6
-		enemy.visual.see_through((in_way or at_lens) and _cine_time <= 0.0, delta)
+		enemy.visual.see_through((in_way or at_lens) and not (_cine_time > 0.0 and enemy == _cine_target), delta)
 
 
 ## Moves the camera in front of any wall or pillar that would hide the character. It stays on

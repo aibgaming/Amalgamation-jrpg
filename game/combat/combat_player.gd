@@ -12,6 +12,9 @@ signal parried(enemy: CombatActor)
 signal guard_broken
 signal move_started(move: CombatMove)
 
+## Shares of the deathblow at which the weapon goes in and comes out.
+const FINISHER_IN := 0.15
+const FINISHER_OUT := 0.55
 const BUFFER_TIME := 0.22
 ## Stick tilt up to which the character walks.
 const WALK_INPUT := 0.5
@@ -62,6 +65,7 @@ var _grapple_target: CombatEnemy
 var _grapple_pulls_self := false
 var _grapple_wait := 0.0
 var _finisher_target: CombatActor
+var _finisher_hit := false
 var _finisher_struck := false
 var _finisher_sounded := false
 var _stride := 0.0
@@ -709,6 +713,7 @@ func _start_finisher() -> bool:
 	if found == null:
 		return false
 	_finisher_target = found
+	_finisher_hit = false
 	_finisher_struck = false
 	_finisher_sounded = false
 	_finisher_from = global_position
@@ -723,7 +728,7 @@ func _start_finisher() -> bool:
 
 
 func _finisher_length() -> float:
-	return 0.35 if Settings.skip_animations() else 1.05 / Settings.animation_speed()
+	return 0.35 if Settings.skip_animations() else 1.25 / Settings.animation_speed()
 
 
 func _tick_finisher(_delta: float) -> void:
@@ -732,25 +737,30 @@ func _tick_finisher(_delta: float) -> void:
 	if not is_instance_valid(_finisher_target):
 		set_state(State.FREE)
 		return
-	var strike_at := state_length * 0.45
+	# The weapon goes in, holds, and is torn out, as in the deathblow clip.
+	var hit_at := state_length * FINISHER_IN
+	var strike_at := state_length * FINISHER_OUT
 	var goal := _finisher_target.global_position \
-			- facing * (_finisher_target.body_radius + body_radius + 0.45)
+			- facing * (_finisher_target.body_radius + body_radius + 0.6)
 	if _finisher_target.is_airborne():
 		goal.y = _finisher_target.global_position.y + 0.3
 	else:
 		goal.y = _finisher_target.global_position.y
 	# The sound builds up for 0.2 seconds before its impact.
-	if not _finisher_sounded and state_time >= strike_at - 0.2:
+	if not _finisher_sounded and state_time >= hit_at - 0.2:
 		_finisher_sounded = true
 		Audio.play_sfx(&"deathblow")
-	if state_time < strike_at:
-		var t := clampf(state_time / strike_at, 0.0, 1.0)
+	if state_time < hit_at:
+		var t := clampf(state_time / hit_at, 0.0, 1.0)
 		global_position = _finisher_from.lerp(goal, t * t)
 		if _finisher_target.is_airborne():
 			global_position.y += sin(t * PI) * 1.2
-	elif not _finisher_struck:
-		_finisher_struck = true
+	elif not _finisher_hit:
+		_finisher_hit = true
 		global_position = goal
+		director.finisher_contact(_finisher_target)
+	elif state_time >= strike_at and not _finisher_struck:
+		_finisher_struck = true
 		director.finisher_strike(self, _finisher_target)
 	if state_time >= state_length:
 		var ended := _finisher_target

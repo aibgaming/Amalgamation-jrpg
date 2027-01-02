@@ -92,6 +92,26 @@ func test_weak_enemies_die_to_a_deathblow() -> void:
 	close()
 
 
+func test_deathblow_goes_in_before_it_is_torn_out() -> void:
+	await open_arena()
+	for member in GameState.active_members():
+		member.set_level(6)
+	player.refresh_stats()
+	var enemy := await foe(&"stray")
+	stun(enemy)
+	player.press(&"engage")
+	await until(func() -> bool: return player._finisher_hit, 60)
+	check(enemy.is_alive(), "held on the weapon first")
+	check(player.director.is_finishing(), "gauges stay hidden in the close-up")
+	var apart := player.global_position.distance_to(enemy.global_position)
+	check(apart < enemy.body_radius + player.body_radius + 0.8, "within reach, %.1f m" % apart)
+	await until(func() -> bool: return not enemy.is_alive(), 60)
+	check(player._finisher_struck, "dies when it is torn out")
+	await steps(60)
+	check(not player.director.is_finishing(), "gauges come back")
+	close()
+
+
 func test_equal_level_enemy_is_stunned_instead_of_killed() -> void:
 	await open_arena()
 	var enemy := await foe(&"stray")

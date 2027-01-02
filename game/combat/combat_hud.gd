@@ -110,15 +110,18 @@ func _draw_hud() -> void:
 		_canvas.draw_rect(Rect2(Vector2.ZERO, size), _flash)
 	if player.director.in_encounter:
 		return
-	for enemy in player.director.enemies:
-		_draw_enemy(enemy)
-	_draw_notices()
+	# The deathblow close-up is kept clear of marks and numbers.
+	var closeup := player.director.is_finishing()
+	if not closeup:
+		for enemy in player.director.enemies:
+			_draw_enemy(enemy)
+		_draw_notices()
 	if player.combat_enabled and _busy > 0.01:
 		_canvas.draw_set_transform(Vector2(128.0 - (1.0 - _busy) * 90.0, size.y - 96.0))
 		_canvas.modulate.a = 1.0
 		_draw_player()
 		_canvas.draw_set_transform(Vector2.ZERO)
-	if _combo_alpha > 0.02 and _combo_shown > 1:
+	if not closeup and _combo_alpha > 0.02 and _combo_shown > 1:
 		_draw_combo(size)
 	_draw_prompt(size)
 
