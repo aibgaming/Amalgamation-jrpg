@@ -18,6 +18,14 @@ var travelling := false
 var _warm: Dictionary = {}           ## path -> Resource once loaded, null while loading
 
 
+## Every label uses the game's own font. This is not a project setting because a fresh
+## copy of the project opens before the font has been imported.
+func _init() -> void:
+	var font: Font = load("res://game/ui/fonts/merge_display.ttf")
+	ThemeDB.fallback_font = font
+	ThemeDB.get_default_theme().default_font = font
+
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	add_child(curtain)

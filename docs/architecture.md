@@ -124,3 +124,5 @@ same script. A test extends `TestCase`, has `test_*` methods that may `await`, a
 - `SceneRouter.warm(paths)` loads resources ahead of time and keeps them.
 - `Shatter.capture(parent, accent)` breaks the current picture into shards over the next scene. It opens every battle, from `Encounters`. `SceneTear` (menus) closes every battle. Each moment has one effect.
 - Hold `walk` (Ctrl or Alt) to cap `Controls.move_vector()` at `Controls.WALK_LENGTH`. A stick does the same when tilted lightly.
+- The project's default font is `game/ui/fonts/merge_display.ttf`, so plain labels match the menus. It has no `[ ] { } # *` or backslash; the engine fills those in.
+- 2D art is drawn smaller than it is made: keep `mipmaps/generate=true` in the `.import` file of any picture shown in the interface.
