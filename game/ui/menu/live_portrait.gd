@@ -16,6 +16,10 @@ var _time := 0.0
 var _mood := 0.0
 var _resting := "auto"
 var _push := 0.0
+## Where the eyes are and where they are going, in set_gaze() terms.
+var _gaze := Vector2.ZERO
+var _look := Vector2.ZERO
+var _look_t := 0.0
 
 
 func _init() -> void:
@@ -25,7 +29,7 @@ func _init() -> void:
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = UPDATE_ALWAYS
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32, 28, 0)
+	sun.rotation_degrees = Vector3(-26, 10, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 6.0
 	add_child(sun)
@@ -69,6 +73,12 @@ func react(expression: String) -> void:
 		_gust(0.6)
 
 
+## The hero glances at what the player picked. y runs from -1 (bottom) to 1 (top).
+func glance(y: float) -> void:
+	_look = Vector2(-0.85, clampf(y, -1.0, 1.0) * 0.5)
+	_look_t = 1.1
+
+
 func _gust(strength: float) -> void:
 	_push = strength
 
@@ -83,9 +93,17 @@ func _process(delta: float) -> void:
 		_mood -= delta
 		if _mood <= 0.0:
 			_now.set_expression(_resting)
+	_look_t -= delta
+	if _look_t <= 0.0:
+		# Mostly at the player, with a look away now and then.
+		_look = Vector2.ZERO if randf() < 0.6 else Vector2(randf_range(-0.7, 0.7), randf_range(-0.25, 0.3))
+		_look_t = randf_range(0.9, 2.8)
+	_gaze = _gaze.lerp(_look, 1.0 - exp(-18.0 * delta))
+	if _now.has_method(&"set_gaze"):
+		_now.call(&"set_gaze", _gaze)
 	if _now.has_method(&"set_wind"):
 		var breeze := 0.35 + 0.25 * sin(_time * 0.9) + 0.15 * sin(_time * 2.3)
-		_now.call(&"set_wind", Vector3(-1.0, 0.1, 0.25) * (breeze + _push * 2.5))
+		_now.call(&"set_wind", Vector3(-1.0, 0.1, 0.25) * (breeze + _push * 0.8))
 	# The lens drifts a little, so the figure never reads as a still.
 	var drift := Vector3(sin(_time * 0.43) * 0.035, sin(_time * 0.31) * 0.015, 0)
 	var at := _focus + Vector3(0, -0.19, 0)
