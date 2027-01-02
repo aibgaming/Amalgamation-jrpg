@@ -31,6 +31,13 @@ def parasol(c='#a06cff', body='#2c2140', steel='#e4d8ff', wrap='#6a3fc8', open_=
         m.add(torus((0, .38, 0), .052, .009, ln, k=20, j=6)); m.add(bows(.38, .056)); y = .82; m.tip = (0, 1.06, 0)
     m.add(tube([(0, y, 0), (0, y+.05, 0), (0, m.tip[1], 0)], [.014, .011, .0015], Mat(steel, 1.), None, k=8, steps=6), torus((0, y+.012, 0), .014, .006, ln, k=14, j=6)); return m
 
+def crayon():
+    """Her stand-in for the heroes' grapple pistol: a big violet crayon, held like a wand, pointing along +Z."""
+    m = Model(); wax, paper, line = Mat('#8a4cff', .5, .25), Mat('#6a3fc8'), Mat('#f4eeff')
+    m.add(tube([(0, 0, -.07), (0, 0, .05), (0, 0, .15)], [.019]*3, paper, None, k=14, up=(0, 1, 0), steps=4), tube([(0, 0, .15), (0, 0, .165), (0, 0, .215)], [.0175, .0165, .006], wax, None, k=14, up=(0, 1, 0), steps=5), tube([(0, 0, -.085), (0, 0, -.075), (0, 0, -.068)], [.017]*3, wax, None, k=14, up=(0, 1, 0), steps=3))
+    for z in (-.055, .135): m.add(torus((0, 0, z), .0185, .0035, line, axis=(0, 0, 1), k=18, j=6))
+    m.tip = (0, 0, .215); return m
+
 def _soft(ch, v, spin):
     v = tuple(float(x) for x in v)
     if ch in ('lf', 'rf'): return (v[0]*.72, v[1]*.50, v[2]*.55, v[3]*.6, v[4]*.7)
@@ -90,5 +97,6 @@ def clips(own):
         kb = {**hold, **kb}
         for n, L, st, lift, bob_, lean, arm, sf in (('run', .50, .62, .16, .028, 8, .30, .42), ('sprint', .42, .80, .20, .034, 11, .34, .36)): c[f'{w}_{n}'] = C.gait(L, st, lift, bob_, lean, arm, stance=sf, heel=56, toe=4, drop=.03, width=.05, hipyaw=8, twist=8, base=kb)
         for n, L, st, lift, arm in (('walk', .92, .40, .07, .22), ('walk_slow', 1.3, .32, .05, .14)): c[f'{w}_{n}'] = C.gait(L, st, lift, .014, 1, arm, stance=.58, heel=36, toe=12, width=.045, hipyaw=8, twist=6, low=-.90, base=kb)
+    for n in ('battle_idle', 'ready_attack', 'attack', 'guard'): c[n] = c['lance_'+n]         # she carries no weapon until set_weapon()
     c['sprint'] = C.gait(.42, .80, .20, .034, 11, .34, stance=.36, heel=58, toe=4, drop=.03, width=.05, hipyaw=10, twist=10)
     return c
