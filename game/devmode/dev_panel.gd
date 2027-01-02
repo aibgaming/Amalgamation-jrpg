@@ -204,7 +204,8 @@ func _tab_battle() -> void:
 	var opening := _options(left, "Opening", EncounterRequest.OPENINGS, &"neutral", &"", func(_id): pass)
 	var places: Array = Db.ids(&"locations")
 	var arena := _options(left, "Place", places, GameState.location if GameState.location else places[0], &"locations", func(_id): pass)
-	var start := _button(left, "Start battle", func():
+	# Built while the panel is still open, because the choices go away with it.
+	var build := func() -> EncounterRequest:
 		var r := EncounterRequest.new()
 		for p in picks:
 			var id: StringName = p.get_selected_metadata()
@@ -213,13 +214,18 @@ func _tab_battle() -> void:
 				r.is_boss = r.is_boss or Db.enemy(id).weight == &"boss"
 		r.opening = opening.get_selected_metadata()
 		r.arena = arena.get_selected_metadata()
-		r.character_id = GameState.leader_id()
-		r.weapon_type = GameState.member(r.character_id).weapon_type()
 		if r.is_boss:
 			r.bgm = &"boss"
+		return r
+	var row := _row(left)
+	_button(row, "Start battle", func():
+		var r: EncounterRequest = build.call()
 		DevMode.toggle()
-		Encounters.start(r))
-	start.disabled = Encounters.is_active()
+		_fight(r)).disabled = Encounters.is_active()
+	_button(row, "Choose party first", func():
+		var r: EncounterRequest = build.call()
+		DevMode.toggle()
+		Menus.pick_party(_fight.bind(r))).disabled = Encounters.is_active()
 	var right := _section(cols, "Right now")
 	_button(right, "Win this battle", _end_battle.bind(&"victory")).disabled = not Encounters.is_active()
 	_button(right, "Leave this battle", _end_battle.bind(&"escaped")).disabled = not Encounters.is_active()
@@ -261,6 +267,16 @@ func _edit_data(table: StringName, id: StringName) -> void:
 	_table = table
 	_entry = id
 	show_tab("Data")
+
+
+static func _fight(r: EncounterRequest) -> void:
+	# Heroes picked before they join stay in the party when the story checks it.
+	for id in GameState.active:
+		if not GameState.has_joined(id):
+			GameState.set_flag(StringName("dev_" + id))
+	r.character_id = GameState.leader_id()
+	r.weapon_type = GameState.member(r.character_id).weapon_type()
+	Encounters.start(r)
 
 
 func _end_battle(outcome: StringName) -> void:
